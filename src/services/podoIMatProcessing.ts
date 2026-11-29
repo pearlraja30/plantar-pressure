@@ -205,6 +205,13 @@ export function isPointInPolygon(pt: Point2D, polygon: Point2D[]): boolean {
   return inside;
 }
 
+export function normalizeAngleRad(angle: number): number {
+  let a = angle;
+  while (a > Math.PI) a -= 2 * Math.PI;
+  while (a < -Math.PI) a += 2 * Math.PI;
+  return a;
+}
+
 export function findPolygonIntersections(polygon: Point2D[], linePt: Point2D, lineDir: Point2D): Point2D[] {
   const results: Point2D[] = [];
   const n = polygon.length;
@@ -230,11 +237,12 @@ export async function processPodoIMatScan(
   options: {
     dpi?: number;
     maxDimension?: number;
+    paperHeightMm?: number;
+    skipHorizontalFlip?: boolean;
   } = {}
 ): Promise<PodoIMatScanResult> {
   const t0 = performance.now();
   const dpi = options.dpi || 300;
-  const mmPerPixel = 25.4 / dpi;
   const maxDim = options.maxDimension || 1400;
 
   let origWidth = ('naturalWidth' in imageSource ? imageSource.naturalWidth : imageSource.width) || imageSource.width;
@@ -250,6 +258,14 @@ export async function processPodoIMatScan(
   }
   const width = Math.round(origWidth * scale);
   const height = Math.round(origHeight * scale);
+
+  // Calibrate mmPerPixel using configured sheet height on preview-res scans or true DPI on full scans
+  let mmPerPixel = 25.4 / dpi;
+  const aspectRatio = origHeight / Math.max(1, origWidth);
+  if (origHeight <= 1800 && aspectRatio > 1.25 && aspectRatio < 2.25) {
+    const targetHeightMm = options.paperHeightMm || 297.0;
+    mmPerPixel = targetHeightMm / Math.max(1, origHeight);
+  }
   const scaledMmPerPixel = mmPerPixel / scale;
 
   const prepCanvas = document.createElement('canvas');
@@ -259,8 +275,10 @@ export async function processPodoIMatScan(
 
   // Step 01: Horizontal Flip
   prepCtx.save();
-  prepCtx.translate(width, 0);
-  prepCtx.scale(-1, 1);
+  if (!options.skipHorizontalFlip) {
+    prepCtx.translate(width, 0);
+    prepCtx.scale(-1, 1);
+  }
   prepCtx.drawImage(imageSource, 0, 0, width, height);
   prepCtx.restore();
 
@@ -273,6 +291,11 @@ export async function processPodoIMatScan(
   const grayscale = new Float32Array(width * height);
   for (let i = 0; i < width * height; i++) {
     const idx = i * 4;
+    const a = srcData[idx + 3];
+    if (a < 128) {
+      grayscale[i] = 0;
+      continue;
+    }
     const lum = 0.299 * srcData[idx] + 0.587 * srcData[idx + 1] + 0.114 * srcData[idx + 2];
     grayscale[i] = (255.0 - lum) / 255.0; // Inverted darkness [0.0 - 1.0]
   }
@@ -329,8 +352,8 @@ export async function processPodoIMatScan(
   overallCtx.putImageData(overallImgData, 0, 0);
   const overallImageBase64 = overallCanvas.toDataURL('image/png');
 
-  // Filter significant foot outlines (area threshold >= 1200 px)
-  const validOutlines = rawOutlines.filter((pts) => pts.length >= 30 && computePolygonArea(pts) > 1200);
+  // Filter significant foot outlines (area threshold >= 900 px)
+  const validOutlines = rawOutlines.filter((pts) => pts.length >= 20 && computePolygonArea(pts) > 900);
 
   // --------------------------------------------------------------------------
   // STEP 09: FOREACH recognized foot outline DO
@@ -415,14 +438,18 @@ export async function processPodoIMatScan(
 
     let determinedSide: 'Left' | 'Right' = 'Right';
     if (perpIntersections.length >= 2) {
-      const d1 = Math.hypot(perpIntersections[0].x - empiricalMean.x, perpIntersections[0].y - empiricalMean.y);
-      const d2 = Math.hypot(perpIntersections[1].x - empiricalMean.x, perpIntersections[1].y - empiricalMean.y);
-      const fartherPt = d1 > d2 ? perpIntersections[0] : perpIntersections[1];
-      const lateralDot = (fartherPt.x - empiricalMean.x) * perpDir.x + (fartherPt.y - empiricalMean.y) * perpDir.y;
-      // In anatomical projection: lateral border extends farther from PCA centroid
-      determinedSide = lateralDot > 0 ? 'Left' : 'Right';
+      let minProj = Infinity;
+      let maxProj = -Infinity;
+      for (const pt of perpIntersections) {
+        const proj = (pt.x - empiricalMean.x) * perpDir.x + (pt.y - empiricalMean.y) * perpDir.y;
+        if (proj < minProj) minProj = proj;
+        if (proj > maxProj) maxProj = proj;
+      }
+      // Lateral border extends farther from the foot axis at the midfoot than the recessed medial arch.
+      // With footAxisDir pointing anteriorly (-Y), perpDir points right (+X):
+      // farther on +perpDir => Right foot; farther on -perpDir => Left foot.
+      determinedSide = Math.abs(maxProj) > Math.abs(minProj) ? 'Right' : 'Left';
     } else {
-      // Spatial centroid fallback
       determinedSide = empiricalMean.x < width / 2 ? 'Left' : 'Right';
     }
     stepLog.push({
@@ -435,10 +462,10 @@ export async function processPodoIMatScan(
     // STEP 19: compute oriented angle between foot orientation and positive y-axis
     // STEP 20: rotate the foot outline around its empirical mean by this angle
     // ------------------------------------------------------------------------
-    // Target is positive Y in standard coordinates (or -Y in screen coordinates where toes point up)
+    // Target is anterior Y (-Y in canvas coordinates where toes point straight up)
     const currentAngle = Math.atan2(footAxisDir.y, footAxisDir.x);
-    const targetAngle = -Math.PI / 2; // Straight up towards toes
-    const rotationAngle = targetAngle - currentAngle;
+    const targetAngle = -Math.PI / 2;
+    const rotationAngle = normalizeAngleRad(targetAngle - currentAngle);
 
     const normalizedOutline = outline.map((pt) => rotatePoint(pt, empiricalMean, rotationAngle));
     stepLog.push({
@@ -452,18 +479,7 @@ export async function processPodoIMatScan(
     // STEP 22: rotate the overall foot image around this pixel by the same angle
     // STEP 23: crop out foot image from the rotated overall foot image
     // ------------------------------------------------------------------------
-    const rotatedCanvas = document.createElement('canvas');
-    rotatedCanvas.width = width;
-    rotatedCanvas.height = height;
-    const rotCtx = rotatedCanvas.getContext('2d')!;
-    rotCtx.save();
-    rotCtx.translate(empiricalMean.x, empiricalMean.y);
-    rotCtx.rotate(rotationAngle);
-    rotCtx.translate(-empiricalMean.x, -empiricalMean.y);
-    rotCtx.drawImage(overallCanvas, 0, 0);
-    rotCtx.restore();
-
-    // Compute bounding box of normalized outline
+    // Compute bounding box of normalized outline first so rotation never clips toes or heel
     let nMinX = Infinity;
     let nMaxX = -Infinity;
     let nMinY = Infinity;
@@ -476,27 +492,38 @@ export async function processPodoIMatScan(
     }
 
     const pad = 20;
-    const cropX = Math.max(0, Math.floor(nMinX - pad));
-    const cropY = Math.max(0, Math.floor(nMinY - pad));
-    const cropW = Math.min(width - cropX, Math.ceil(nMaxX - nMinX + pad * 2));
-    const cropH = Math.min(height - cropY, Math.ceil(nMaxY - nMinY + pad * 2));
+    const cropX = Math.floor(nMinX - pad);
+    const cropY = Math.floor(nMinY - pad);
+    const cropW = Math.max(1, Math.ceil(nMaxX - nMinX + pad * 2));
+    const cropH = Math.max(1, Math.ceil(nMaxY - nMinY + pad * 2));
 
     const cropCanvas = document.createElement('canvas');
     cropCanvas.width = cropW;
     cropCanvas.height = cropH;
     const cropCtx = cropCanvas.getContext('2d')!;
-    cropCtx.drawImage(rotatedCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+    cropCtx.save();
+    cropCtx.translate(-cropX, -cropY);
+    cropCtx.translate(empiricalMean.x, empiricalMean.y);
+    cropCtx.rotate(rotationAngle);
+    cropCtx.translate(-empiricalMean.x, -empiricalMean.y);
+    cropCtx.drawImage(overallCanvas, 0, 0);
+    cropCtx.restore();
     const footImageBase64 = cropCanvas.toDataURL('image/png');
 
     // ------------------------------------------------------------------------
     // STEP 24: cut off the upper third of the foot outline to get its heel part
     // STEP 25: compute principal component of this heel part to get heel axis
     // ------------------------------------------------------------------------
-    const footHeight = nMaxY - nMinY;
-    const heelCutoffY = nMinY + (2 / 3) * footHeight; // Lower third (remember Y increases downwards)
+    const footHeight = Math.max(1, nMaxY - nMinY);
+    const heelCutoffY = nMinY + (2 / 3) * footHeight; // Keep posterior heel third (Y increases downwards)
     const heelPoints = normalizedOutline.filter((pt) => pt.y >= heelCutoffY);
-    const heelPCA = computePCA(heelPoints);
-    const heelAxisDir = heelPCA.direction;
+    const heelPCA = heelPoints.length >= 3
+      ? computePCA(heelPoints)
+      : { mean: { x: empiricalMean.x, y: nMinY + 0.82 * footHeight }, direction: { x: 0, y: -1 }, eigenvalue: 0 };
+    let heelAxisDir = heelPCA.direction;
+    if (heelAxisDir.y > 0) {
+      heelAxisDir = { x: -heelAxisDir.x, y: -heelAxisDir.y };
+    }
     const heelAxisMean = heelPCA.mean;
     stepLog.push({
       step: 25,
@@ -519,7 +546,7 @@ export async function processPodoIMatScan(
       heelVertex = heelIntersections[0];
     }
 
-    // Farthest toe vertex (topmost along normalized Y)
+    // Farthest toe vertex on the foot outline from the heel vertex
     let toeVertex: Point2D = { x: heelAxisMean.x, y: nMinY };
     let maxDist = 0;
     for (const pt of normalizedOutline) {
@@ -549,7 +576,7 @@ export async function processPodoIMatScan(
     // STEP 32: find intersections of the foot outline with this line
     // STEP 33: mark these intersections as the heel breadth segment
     // ------------------------------------------------------------------------
-    // Anatomical heel center is ~18% anterior from posterior heel vertex
+    // Anatomical heel center is ~18% anterior from posterior heel vertex along foot length segment
     const heelCentre: Point2D = {
       x: heelVertex.x + 0.18 * (toeVertex.x - heelVertex.x),
       y: heelVertex.y + 0.18 * (toeVertex.y - heelVertex.y),
@@ -560,7 +587,11 @@ export async function processPodoIMatScan(
 
     let heelBreadthSegment: Segment2D;
     if (heelBreadthIntersections.length >= 2) {
-      heelBreadthIntersections.sort((a, b) => a.x - b.x);
+      heelBreadthIntersections.sort(
+        (a, b) =>
+          (a.x - heelCentre.x) * heelBreadthDir.x + (a.y - heelCentre.y) * heelBreadthDir.y -
+          ((b.x - heelCentre.x) * heelBreadthDir.x + (b.y - heelCentre.y) * heelBreadthDir.y)
+      );
       const p1 = heelBreadthIntersections[0];
       const p2 = heelBreadthIntersections[heelBreadthIntersections.length - 1];
       const breadthPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
@@ -584,18 +615,26 @@ export async function processPodoIMatScan(
     // STEP 35: find the rightmost vertex on the foot outline from its axis
     // STEP 36: mark these vertices as the ball breadth segment
     // ------------------------------------------------------------------------
-    // In forefoot/metatarsal region (between 58% and 78% of foot length from heel)
-    const metatarsalMinY = heelVertex.y - 0.78 * footLengthPx;
-    const metatarsalMaxY = heelVertex.y - 0.58 * footLengthPx;
-    const metatarsalPts = normalizedOutline.filter((pt) => pt.y >= metatarsalMinY && pt.y <= metatarsalMaxY);
+    // Forefoot/metatarsal ball zone (55%-82% of foot length from heel, falling back to full outline)
+    const metatarsalMinY = heelVertex.y - 0.82 * footLengthPx;
+    const metatarsalMaxY = heelVertex.y - 0.55 * footLengthPx;
+    const ballCandidates = normalizedOutline.filter((pt) => pt.y >= metatarsalMinY && pt.y <= metatarsalMaxY);
+    const searchSet = ballCandidates.length >= 2 ? ballCandidates : normalizedOutline;
 
-    let ballP1: Point2D = { x: nMinX, y: (metatarsalMinY + metatarsalMaxY) / 2 };
-    let ballP2: Point2D = { x: nMaxX, y: (metatarsalMinY + metatarsalMaxY) / 2 };
-
-    if (metatarsalPts.length >= 2) {
-      metatarsalPts.sort((a, b) => a.x - b.x);
-      ballP1 = metatarsalPts[0];
-      ballP2 = metatarsalPts[metatarsalPts.length - 1];
+    let ballP1 = searchSet[0] || { x: nMinX, y: (metatarsalMinY + metatarsalMaxY) / 2 };
+    let ballP2 = searchSet[0] || { x: nMaxX, y: (metatarsalMinY + metatarsalMaxY) / 2 };
+    let minSignedX = Infinity;
+    let maxSignedX = -Infinity;
+    for (const pt of searchSet) {
+      const offsetFromAxis = pt.x - empiricalMean.x;
+      if (offsetFromAxis < minSignedX) {
+        minSignedX = offsetFromAxis;
+        ballP1 = pt;
+      }
+      if (offsetFromAxis > maxSignedX) {
+        maxSignedX = offsetFromAxis;
+        ballP2 = pt;
+      }
     }
 
     const ballBreadthPx = Math.hypot(ballP2.x - ballP1.x, ballP2.y - ballP1.y);
@@ -727,34 +766,72 @@ function gaussianBlur1D(src: Float32Array, w: number, h: number, sigma: number):
   return out;
 }
 
-function morphologicalClose(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
-  // Dilation
-  const dil = new Uint8Array(w * h);
+/**
+ * True 2D Separable Morphological Closing (2D Dilation followed by 2D Erosion)
+ */
+export function morphologicalClose(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  // 1. 2D Dilation (Horizontal pass then Vertical pass)
+  const dilH = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     const row = y * w;
     for (let x = 0; x < w; x++) {
       let maxV = 0;
-      for (let k = -r; k <= r; k++) {
-        const px = Math.min(w - 1, Math.max(0, x + k));
-        if (src[row + px] > maxV) {
-          maxV = src[row + px];
-          if (maxV === 1) break;
+      const xStart = Math.max(0, x - r);
+      const xEnd = Math.min(w - 1, x + r);
+      for (let px = xStart; px <= xEnd; px++) {
+        if (src[row + px] === 1) {
+          maxV = 1;
+          break;
         }
       }
-      dil[row + x] = maxV;
+      dilH[row + x] = maxV;
     }
   }
 
-  // Erosion
-  const closed = new Uint8Array(w * h);
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
+  const dil = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const yStart = Math.max(0, y - r);
+    const yEnd = Math.min(h - 1, y + r);
+    for (let x = 0; x < w; x++) {
+      let maxV = 0;
+      for (let py = yStart; py <= yEnd; py++) {
+        if (dilH[py * w + x] === 1) {
+          maxV = 1;
+          break;
+        }
+      }
+      dil[y * w + x] = maxV;
+    }
+  }
+
+  // 2. 2D Erosion (Horizontal pass then Vertical pass)
+  const erodH = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
       let minV = 1;
-      for (let k = -r; k <= r; k++) {
-        const py = Math.min(h - 1, Math.max(0, y + k));
-        if (dil[py * w + x] < minV) {
-          minV = dil[py * w + x];
-          if (minV === 0) break;
+      const xStart = Math.max(0, x - r);
+      const xEnd = Math.min(w - 1, x + r);
+      for (let px = xStart; px <= xEnd; px++) {
+        if (dil[row + px] === 0) {
+          minV = 0;
+          break;
+        }
+      }
+      erodH[row + x] = minV;
+    }
+  }
+
+  const closed = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const yStart = Math.max(0, y - r);
+    const yEnd = Math.min(h - 1, y + r);
+    for (let x = 0; x < w; x++) {
+      let minV = 1;
+      for (let py = yStart; py <= yEnd; py++) {
+        if (erodH[py * w + x] === 0) {
+          minV = 0;
+          break;
         }
       }
       closed[y * w + x] = minV;
@@ -763,52 +840,144 @@ function morphologicalClose(src: Uint8Array, w: number, h: number, r: number): U
   return closed;
 }
 
-function traceAllOutlines(bin: Uint8Array, w: number, h: number): Point2D[][] {
-  const visited = new Uint8Array(w * h);
-  const outlines: Point2D[][] = [];
+/**
+ * Step 06: Trace all genuine foot outlines in the closed binary image
+ * using 8-connected component BFS labeling + Moore-Neighbor contour tracing.
+ */
+export function traceAllOutlines(bin: Uint8Array, w: number, h: number): Point2D[][] {
+  const labels = new Int32Array(w * h);
+  const queue = new Int32Array(w * h);
+  interface CompInfo {
+    id: number;
+    area: number;
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    startX: number;
+    startY: number;
+  }
+  const components: CompInfo[] = [];
+  let nextLabel = 1;
 
-  for (let y = 2; y < h - 2; y += 2) {
-    for (let x = 2; x < w - 2; x += 2) {
-      const idx = y * w + x;
-      if (bin[idx] === 1 && visited[idx] === 0) {
-        // Simple radial boundary walk
-        const pts: Point2D[] = [];
-        let cx = x;
-        let cy = y;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const startIdx = y * w + x;
+      if (bin[startIdx] === 1 && labels[startIdx] === 0) {
+        const label = nextLabel++;
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = startIdx;
+        labels[startIdx] = label;
 
-        // Collect boundary points around cluster
-        for (let rad = 0; rad < 360; rad += 6) {
-          const ang = (rad * Math.PI) / 180;
-          let rayX = cx;
-          let rayY = cy;
-          for (let step = 0; step < 180; step += 2) {
-            const rx = Math.round(cx + Math.cos(ang) * step);
-            const ry = Math.round(cy + Math.sin(ang) * step);
-            if (rx < 0 || rx >= w || ry < 0 || ry >= h || bin[ry * w + rx] === 0) {
-              pts.push({ x: rayX, y: rayY });
-              break;
+        let area = 0;
+        let minX = x;
+        let maxX = x;
+        let minY = y;
+        let maxY = y;
+
+        while (head < tail) {
+          const curr = queue[head++];
+          const cx = curr % w;
+          const cy = (curr - cx) / w;
+          area++;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = cy + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = cx + dx;
+              if (nx < 0 || nx >= w) continue;
+              const nIdx = ny * w + nx;
+              if (bin[nIdx] === 1 && labels[nIdx] === 0) {
+                labels[nIdx] = label;
+                queue[tail++] = nIdx;
+              }
             }
-            rayX = rx;
-            rayY = ry;
           }
         }
 
-        if (pts.length > 20) {
-          outlines.push(pts);
-          // Mark bounding box visited
-          for (let vy = Math.max(0, y - 80); vy < Math.min(h, y + 80); vy++) {
-            for (let vx = Math.max(0, x - 80); vx < Math.min(w, x + 80); vx++) {
-              visited[vy * w + vx] = 1;
-            }
-          }
-        }
+        components.push({
+          id: label,
+          area,
+          minX,
+          maxX,
+          minY,
+          maxY,
+          startX: x,
+          startY: y,
+        });
       }
     }
   }
+
+  // Moore-Neighbor clockwise offsets starting from West (left)
+  const mooreDirs = [
+    [-1, 0], [-1, -1], [0, -1], [1, -1],
+    [1, 0], [1, 1], [0, 1], [-1, 1],
+  ];
+
+  const outlines: Point2D[][] = [];
+  for (const comp of components) {
+    if (comp.area < 150) continue;
+
+    // Trace boundary of this labeled component using Moore-Neighbor Tracing
+    const contour: Point2D[] = [];
+    let cx = comp.startX;
+    let cy = comp.startY;
+    let backDir = 0; // entered from West
+
+    const maxSteps = Math.min(comp.area * 4 + 100, w * h);
+    let steps = 0;
+    let foundStartAgain = false;
+
+    contour.push({ x: cx, y: cy });
+
+    while (steps < maxSteps && !foundStartAgain) {
+      steps++;
+      let moved = false;
+      for (let i = 0; i < 8; i++) {
+        const dirIdx = (backDir + i) % 8;
+        const nx = cx + mooreDirs[dirIdx][0];
+        const ny = cy + mooreDirs[dirIdx][1];
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h && labels[ny * w + nx] === comp.id) {
+          if (nx === comp.startX && ny === comp.startY && contour.length > 2) {
+            foundStartAgain = true;
+            moved = true;
+            break;
+          }
+          contour.push({ x: nx, y: ny });
+          cx = nx;
+          cy = ny;
+          // Backtrack direction is opposite of entry (+4), then +1 clockwise (+5 mod 8)
+          backDir = (dirIdx + 5) % 8;
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) break;
+    }
+
+    // Subsample dense contours cleanly (keeping ~120-250 vertices for fast PCA/intersections)
+    if (contour.length >= 16) {
+      const stride = Math.max(1, Math.floor(contour.length / 200));
+      const sampled: Point2D[] = [];
+      for (let i = 0; i < contour.length; i += stride) {
+        sampled.push(contour[i]);
+      }
+      outlines.push(sampled);
+    }
+  }
+
   return outlines;
 }
 
-function computePolygonArea(pts: Point2D[]): number {
+export function computePolygonArea(pts: Point2D[]): number {
   let area = 0;
   const n = pts.length;
   for (let i = 0; i < n; i++) {

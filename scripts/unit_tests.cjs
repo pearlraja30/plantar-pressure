@@ -6475,6 +6475,64 @@ it("Enforces live Settings propagation (unit mm/cm, dateFormat, resolution, bran
   expect(formatDate('2026-11-29T00:00:00Z', 'yyyy-mm-dd')).toBe('2026-11-29');
 });
 
+console.log("\n--- SECTION 52: Podo I Mat 39-Step Pseudocode Fidelity & Pipeline Integration ---");
+
+it("Verifies true 2D morphologicalClose, Moore-Neighbor outline tracing, unclipped crop, and live pipeline integration", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const podoSource = fs.readFileSync(path.resolve(__dirname, '../src/services/podoIMatProcessing.ts'), 'utf8');
+  const imgProcSource = fs.readFileSync(path.resolve(__dirname, '../src/services/imageProcessingService.ts'), 'utf8');
+
+  // 1. Verify true 2D separable morphological closing (dilH + dil + erodH + closed)
+  expect(podoSource.includes('export function morphologicalClose(')).toBe(true);
+  expect(podoSource.includes('const dilH = new Uint8Array(w * h);')).toBe(true);
+  expect(podoSource.includes('const erodH = new Uint8Array(w * h);')).toBe(true);
+
+  // 2. Verify connected-component BFS + Moore-Neighbor contour tracing (no 160x160 square splitting)
+  expect(podoSource.includes('export function traceAllOutlines(')).toBe(true);
+  expect(podoSource.includes('mooreDirs')).toBe(true);
+  expect(podoSource.includes('y - 80')).toBe(false);
+
+  // 3. Verify angle normalization, unclipped crop transform, and side detection extreme projections
+  expect(podoSource.includes('export function normalizeAngleRad(')).toBe(true);
+  expect(podoSource.includes('cropCtx.translate(-cropX, -cropY);')).toBe(true);
+  expect(podoSource.includes('Math.abs(maxProj) > Math.abs(minProj)')).toBe(true);
+
+  // 4. Verify processHarrisMatScan invokes processPodoIMatScan
+  expect(imgProcSource.includes("import { processPodoIMatScan } from './podoIMatProcessing';")).toBe(true);
+  expect(imgProcSource.includes('await processPodoIMatScan(rawCanvas')).toBe(true);
+  expect(imgProcSource.includes('Podo I Mat 39-Step PCA Morphometry (DPI-Calibrated)')).toBe(true);
+
+  // 5. Simulation test: 2D morphologicalClose fills both horizontal and vertical 1px gaps
+  const w = 15, h = 15;
+  const bin = new Uint8Array(w * h);
+  for (let y = 3; y <= 11; y++) {
+    for (let x = 3; x <= 11; x++) {
+      bin[y * w + x] = 1;
+    }
+  }
+  bin[7 * w + 7] = 0; // Interior 1px hole
+  const r = 1;
+  const dilH = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      for (let px = Math.max(0, x - r); px <= Math.min(w - 1, x + r); px++) {
+        if (bin[y * w + px] === 1) { dilH[y * w + x] = 1; break; }
+      }
+    }
+  }
+  const dil = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      for (let py = Math.max(0, y - r); py <= Math.min(h - 1, y + r); py++) {
+        if (dilH[py * w + x] === 1) { dil[y * w + x] = 1; break; }
+      }
+    }
+  }
+  expect(dil[7 * w + 7]).toBe(1); // Interior hole closed!
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

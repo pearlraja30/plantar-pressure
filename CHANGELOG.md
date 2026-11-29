@@ -24,6 +24,50 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.86] — 2026-11-29
+#### Podo I Mat 39-Step Image Processing Pseudocode Audit, Algorithmic Remediation & Live Pipeline Integration
+
+#### 1. Clinical & Operational Problem Statement
+- An end-to-end audit of `src/services/podoIMatProcessing.ts` and `src/services/imageProcessingService.ts` against the 39-step **Podo I Mat** pseudocode revealed that `processPodoIMatScan` was only re-exported and never executed during live scan processing (`processHarrisMatScan`), while several core steps in `podoIMatProcessing.ts` had algorithmic defects (1D-only dilation/erosion in morphological closing, naive 160×160 radial contour splitting in outline tracing, reversed lateral excursion side check, clipped rotation canvas, and unnormalized angles).
+
+#### 2. Why the Change Was Suggested
+- **Strict Pseudocode Conformance**: Clinical morphometry (foot length, heel breadth, ball breadth, foot side, and PCA orientation normalization) must faithfully execute Steps 01–39 of the Podo I Mat specification on every scanned footprint.
+- **Elimination of Geometric Artifacts**: True 2D morphological closing, connected-component Moore-Neighbor contour tracing, and unclipped rotated image extraction prevent fragmented outlines and clipped toes/heels.
+
+#### 3. Technical Root Cause Analysis
+- `src/services/imageProcessingService.ts`: `processHarrisMatScan` computed measurements using an unrotated bounding box instead of calling `processPodoIMatScan`.
+- `src/services/podoIMatProcessing.ts`:
+  - Step 05 (`morphologicalClose`): Performed horizontal-only dilation and vertical-only erosion instead of 2D dilation + 2D erosion.
+  - Step 06 (`traceAllOutlines`): Used a radial walk capped at 180px and marked a `160×160` visited square, splitting full footprints into fragments.
+  - Step 15–18: Compared only `perpIntersections[0]` and `[1]` and inverted the dorsal-view lateral excursion side (`Right` vs `Left`).
+  - Step 19–23: Did not normalize `rotationAngle` to `[-π, π]` and drew onto a fixed-size canvas before cropping, clipping rotated toes/heels near edges.
+
+#### 4. End-to-End Architectural Solution
+1. **True 2D Morphological Closing & Connected-Component Moore-Neighbor Tracing (`podoIMatProcessing.ts`)**:
+   - Rewrote `morphologicalClose` with separable 2D dilation (`dilH` → `dil`) and 2D erosion (`erodH` → `closed`).
+   - Rewrote `traceAllOutlines` using 8-connected BFS component labeling and Moore-Neighbor clockwise boundary tracing.
+2. **Accurate Side, Angle & Unclipped Rotation (`podoIMatProcessing.ts`)**:
+   - Steps 15–18: Evaluates extreme projections (`minProj`, `maxProj`) along `perpDir` and maps `Math.abs(maxProj) > Math.abs(minProj)` to `'Right'` vs `'Left'`.
+   - Steps 19–23: Normalizes `rotationAngle` via `normalizeAngleRad()`, computes the rotated outline bounding box first, and transforms directly onto `cropCanvas` via `cropCtx.translate(-cropX, -cropY)`.
+   - Steps 24–36: Guards heel-third PCA (`heelPoints.length >= 3`), sorts heel breadth intersections along `heelBreadthDir`, and computes ball breadth from leftmost/rightmost vertices relative to the normalized foot axis.
+3. **Live Pipeline Integration (`imageProcessingService.ts`)**:
+   - `processHarrisMatScan` now executes `await processPodoIMatScan(rawCanvas, { dpi, paperHeightMm })`, applying PCA-normalized `footLengthMm`, `ballBreadthMm`, `heelBreadthMm`, and `contactAreaCm2` with `measurementMethod: 'Podo I Mat 39-Step PCA Morphometry (DPI-Calibrated)'`.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/services/podoIMatProcessing.ts`: Fixed Steps 01–39 (`morphologicalClose`, `traceAllOutlines`, `normalizeAngleRad`, side detection, unclipped crop, heel & ball breadth segments).
+- `src/services/imageProcessingService.ts`: Wired `processPodoIMatScan` into `processHarrisMatScan`.
+- `scripts/unit_tests.cjs`: Added Section 52 (`133/133` tests passing).
+
+#### 6. Regulatory Verification & Test Battery
+- **IEC 62304 / ISO 14971 Validation Suite**: 15/15 scenarios passed (100%).
+- **Unit Test Suite (`scripts/unit_tests.cjs`)**: 133/133 tests passed across 52 sections (100%).
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly in 329ms; `npx cap sync` synced Android & iOS.
+
+#### 7. Upstream & Downstream System Impact
+- **Morphometry & Orthotic Prescriptions**: All uploaded and scanned footprints now undergo full 39-step Podo I Mat PCA normalization before generating foot length, heel width, ball width, and PDF reports.
+
+---
+
 ### [v1.0.85] — 2026-11-29
 #### Capture Sheet Calibration (150mm × 297mm) & Global Live Settings Synchronization Across All Clinical Views
 

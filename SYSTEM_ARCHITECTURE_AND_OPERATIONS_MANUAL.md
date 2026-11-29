@@ -678,6 +678,14 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - All clinical pages (`App`, `Footer`, `Capture`, `Results`, `Report`, `Registration`, `PatientSearch`, `CloudRecords`) subscribe to live updates and format measurements (`mm`/`cm`) and dates (`dd-mm-yyyy`/`mm-dd-yyyy`/`yyyy-mm-dd`) via `dbService.formatMeasurement()` and `dbService.formatClinicalDate()`.
 3. **Verification**: **132/132** unit tests and **15/15** clinical scenarios passed (`v1.0.85`).
 
+### 16.16 Podo I Mat 39-Step Image Processing Pipeline (v1.0.86)
+1. **True 2D Morphology & Contour Tracing (`podoIMatProcessing.ts`)**:
+   - Implemented separable 2D dilation + 2D erosion in `morphologicalClose` and 8-connected BFS + Moore-Neighbor contour tracing in `traceAllOutlines`.
+   - Normalized rotation angle via `normalizeAngleRad()`, eliminated canvas clipping during rotated foot cropping, and enforced extreme-projection lateral side detection.
+2. **Live Pipeline Integration (`imageProcessingService.ts`)**:
+   - `processHarrisMatScan` invokes `processPodoIMatScan(rawCanvas, { dpi, paperHeightMm })` to compute PCA-normalized foot length, heel breadth, and ball breadth.
+3. **Verification**: **133/133** unit tests and **15/15** clinical scenarios passed (`v1.0.86`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

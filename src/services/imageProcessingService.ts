@@ -7,6 +7,7 @@ import {
   SubZonal10Breakdown,
   OrthoticMeasurements,
 } from '../types';
+import { processPodoIMatScan } from './podoIMatProcessing';
 
 export const CURRENT_ALGORITHM_VERSION = 'v2.0.0-CLINICAL-TOE-PRESERVED';
 
@@ -1298,6 +1299,28 @@ export async function processHarrisMatScan(
   let heelWidthMm = heelMaxX >= heelMinX
     ? Math.round((heelMaxX - heelMinX) * mmPerPixel)
     : Math.round(forefootWidthMm * 0.68);
+
+  // Execute Podo I Mat 39-Step Geometric Pipeline (Steps 01-39) for PCA-normalized morphometry
+  let measurementMethod = 'Optical Harris Mat Morphometry (DPI-Calibrated)';
+  try {
+    const podoIMatResult = await processPodoIMatScan(rawCanvas, {
+      dpi,
+      paperHeightMm: configuredPaperHeightMm,
+    });
+    const primaryFoot = podoIMatResult.feet[0];
+    if (primaryFoot && primaryFoot.measurements.footLengthMm >= 120) {
+      footLengthMm = primaryFoot.measurements.footLengthMm;
+      forefootWidthMm = primaryFoot.measurements.ballBreadthMm || forefootWidthMm;
+      heelWidthMm = primaryFoot.measurements.heelBreadthMm || heelWidthMm;
+      if (primaryFoot.measurements.contactAreaCm2 > 30) {
+        contactAreaCm2 = primaryFoot.measurements.contactAreaCm2;
+      }
+      measurementMethod = 'Podo I Mat 39-Step PCA Morphometry (DPI-Calibrated)';
+    }
+  } catch {
+    // Non-fatal fallback to bounding-box morphometry
+  }
+
   let ballGirthMm = Math.round(forefootWidthMm * 2.35);
 
   // Adult physiological bounds check (ISO 13485 / clinical truthfulness)
@@ -1321,7 +1344,7 @@ export async function processHarrisMatScan(
     archIndex,
     archType: archClassification,
     scaleMmPerPixel: Number(mmPerPixel.toFixed(3)),
-    measurementMethod: 'Optical Harris Mat Morphometry (DPI-Calibrated)',
+    measurementMethod,
     calibratedAt: new Date().toISOString(),
     recommendations: diabeticUlcerRisk.recommendations,
   };

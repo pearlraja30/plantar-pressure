@@ -299,6 +299,10 @@ The system includes an automated clinical verification battery covering all test
 * **Clinical Strip Capture Geometry (`150 × 297 mm`)**: Configures default capture width to `150 mm` and length to `297 mm` across `PodoLoadCapture.tsx`, `ScannerWizardModal.tsx`, `PodoLoadSettings.tsx`, and `imageProcessingService.ts`.
 * **Global Settings Event Bus (`SETTINGS_UPDATED_EVENT`)**: Every setting saved in `PodoLoadSettings.tsx` (Resolution DPI, Colour Mode, Sheet Size & Dimensions, Unit `mm`/`cm`, Date Format, Clinical Branding, Patient ID Config) immediately broadcasts and updates all active pages and the system footer.
 
+### 25. Podo I Mat 39-Step Pseudocode Remediation & Live Pipeline Integration (v1.0.86)
+* **2D Morphological Closing & Moore-Neighbor Contouring**: Replaced 1D closing and radial box splitting in `podoIMatProcessing.ts` with separable 2D dilation/erosion and 8-connected BFS + Moore-Neighbor outline tracing.
+* **Normalized Geometry & Live Morphometry**: Connected `processPodoIMatScan` directly inside `processHarrisMatScan` (`imageProcessingService.ts`) so every scanned footprint uses PCA-normalized length, heel breadth, and ball breadth segments (Steps 01–39).
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
