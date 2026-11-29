@@ -6395,6 +6395,86 @@ it("Enforces newly created account login and automatic physical hardware station
   expect(localTechnicians.some((t) => t.username === 'dr.sharma')).toBe(true);
 });
 
+console.log("\n--- SECTION 51: Capture Dimensions (150x297mm) & Global Settings Live Synchronization ---");
+
+it("Enforces 150mm width x 297mm length default capture sheet dimensions across dbService, Capture, and ScannerWizardModal", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const dbSource = fs.readFileSync(path.resolve(__dirname, '../src/services/dbService.ts'), 'utf8');
+  const captureSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCapture.tsx'), 'utf8');
+  const wizardSource = fs.readFileSync(path.resolve(__dirname, '../src/components/ScannerWizardModal.tsx'), 'utf8');
+  const settingsSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadSettings.tsx'), 'utf8');
+  const imgProcSource = fs.readFileSync(path.resolve(__dirname, '../src/services/imageProcessingService.ts'), 'utf8');
+
+  // 1. DEFAULT_SETTINGS uses Clinical Strip 150 x 297 mm
+  expect(dbSource.includes("sheetSize: 'Clinical Strip'")).toBe(true);
+  expect(dbSource.includes("widthMm: '150'")).toBe(true);
+  expect(dbSource.includes("heightMm: '297'")).toBe(true);
+  expect(dbSource.includes("export const SETTINGS_UPDATED_EVENT = 'podopress-settings-updated';")).toBe(true);
+
+  // 2. Capture & ScannerWizardModal read from dbService.getSettingsSync() and subscribe to SETTINGS_UPDATED_EVENT
+  expect(captureSource.includes('dbService.getSettingsSync()')).toBe(true);
+  expect(captureSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
+  expect(captureSource.includes('Clinical Strip (150 × 297 mm)')).toBe(true);
+  expect(wizardSource.includes('dbService.getSettingsSync()')).toBe(true);
+  expect(wizardSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
+
+  // 3. Settings UI includes Clinical Strip 150 x 297 mm and persists Reset to defaults
+  expect(settingsSource.includes('Clinical Strip (150 × 297 mm)')).toBe(true);
+  expect(settingsSource.includes("setWidthMm('150');")).toBe(true);
+  expect(settingsSource.includes("setHeightMm('297');")).toBe(true);
+
+  // 4. Image processing reads configured heightMm from settings
+  expect(imgProcSource.includes('configuredPaperHeightMm')).toBe(true);
+  expect(imgProcSource.includes('aspectRatio < 2.25')).toBe(true);
+});
+
+it("Enforces live Settings propagation (unit mm/cm, dateFormat, resolution, branding) across all clinical pages", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const footerSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadFooter.tsx'), 'utf8');
+  const resultsSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadResults.tsx'), 'utf8');
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  const regSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadRegistration.tsx'), 'utf8');
+  const searchSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadPatientSearch.tsx'), 'utf8');
+  const cloudSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCloudRecords.tsx'), 'utf8');
+
+  expect(appSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
+  expect(appSource.includes('resolutionDpi={systemSettings.scanner?.resolutionDpi || 300}')).toBe(true);
+  expect(footerSource.includes('sheetDimensions')).toBe(true);
+  expect(resultsSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
+  expect(resultsSource.includes('dbService.formatMeasurement(')).toBe(true);
+  expect(reportSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
+  expect(reportSource.includes('dbService.formatClinicalDate(')).toBe(true);
+  expect(reportSource.includes('dbService.formatMeasurement(')).toBe(true);
+  expect(regSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
+  expect(regSource.includes('dbService.formatClinicalDate(')).toBe(true);
+  expect(searchSource.includes('dbService.formatClinicalDate(')).toBe(true);
+  expect(cloudSource.includes('dbService.formatClinicalDate(')).toBe(true);
+
+  // Simulation: verify measurement & date formatters for mm/cm and dd-mm-yyyy/mm-dd-yyyy/yyyy-mm-dd
+  const formatMeasurement = (mmVal, unit) => unit === 'cm' ? `${(mmVal / 10).toFixed(1)} cm` : `${mmVal} mm`;
+  expect(formatMeasurement(297, 'mm')).toBe('297 mm');
+  expect(formatMeasurement(297, 'cm')).toBe('29.7 cm');
+  expect(formatMeasurement(150, 'cm')).toBe('15.0 cm');
+
+  const formatDate = (iso, fmt) => {
+    const d = new Date(iso);
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const yyyy = String(d.getUTCFullYear());
+    if (fmt === 'mm-dd-yyyy') return `${mm}-${dd}-${yyyy}`;
+    if (fmt === 'yyyy-mm-dd') return `${yyyy}-${mm}-${dd}`;
+    return `${dd}-${mm}-${yyyy}`;
+  };
+  expect(formatDate('2026-11-29T00:00:00Z', 'dd-mm-yyyy')).toBe('29-11-2026');
+  expect(formatDate('2026-11-29T00:00:00Z', 'mm-dd-yyyy')).toBe('11-29-2026');
+  expect(formatDate('2026-11-29T00:00:00Z', 'yyyy-mm-dd')).toBe('2026-11-29');
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

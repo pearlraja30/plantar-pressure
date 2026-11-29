@@ -670,6 +670,14 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
 - **Native Assets**: Synced across Android, iOS, and Web via Capacitor.
 - **Release Version**: Tagged and committed `v1.0.84`.
 
+### 16.15 Capture Sheet Calibration (150 × 297 mm) & Global Live Settings Bus (v1.0.85)
+1. **Default Capture Geometry (`150 mm × 297 mm`)**:
+   - `DEFAULT_SETTINGS.scanner` defaults to `Clinical Strip` (`widthMm: '150'`, `heightMm: '297'`), synchronized across `PodoLoadCapture.tsx`, `ScannerWizardModal.tsx`, `PodoLoadSettings.tsx`, and `imageProcessingService.ts`.
+2. **Global Settings Synchronization Bus (`SETTINGS_UPDATED_EVENT`)**:
+   - `dbService.saveSettings()` deep-merges settings and dispatches `podopress-settings-updated` on `window`.
+   - All clinical pages (`App`, `Footer`, `Capture`, `Results`, `Report`, `Registration`, `PatientSearch`, `CloudRecords`) subscribe to live updates and format measurements (`mm`/`cm`) and dates (`dd-mm-yyyy`/`mm-dd-yyyy`/`yyyy-mm-dd`) via `dbService.formatMeasurement()` and `dbService.formatClinicalDate()`.
+3. **Verification**: **132/132** unit tests and **15/15** clinical scenarios passed (`v1.0.85`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

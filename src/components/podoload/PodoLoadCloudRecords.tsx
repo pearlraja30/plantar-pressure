@@ -124,7 +124,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
       patientId: pat?.mrn || '00000',
       technician: c.technicianName || c.operatorName || 'Specialist',
       technicianId: c.technicianId,
-      date: new Date(c.createdAt).toLocaleDateString(),
+      date: dbService.formatClinicalDate(c.createdAt),
       cloudStatus: c.syncStatus === 'synced' ? 'Synced' : 'Pending',
     };
   });

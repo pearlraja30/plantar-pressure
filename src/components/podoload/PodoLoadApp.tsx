@@ -16,12 +16,12 @@ import { PodoLoadSettings } from './PodoLoadSettings';
 import { PodoLoadAdmin } from './PodoLoadAdmin';
 import { PodoLoadSuperAdmin } from './PodoLoadSuperAdmin';
 
-import { Patient, AnalysisCase, HospitalProfile, ClinicalCategory, OrthoticMeasurements, RegionalAnalysis } from '../../types';
+import { Patient, AnalysisCase, HospitalProfile, ClinicalCategory, OrthoticMeasurements, RegionalAnalysis, SystemSettings } from '../../types';
 import { cloudSyncService, CloudSyncStatus } from '../../services/cloudSyncService';
 import { logAuditEvent } from '../../services/auditService';
 import { processHarrisMatScan } from '../../services/imageProcessingService';
 import { ScannerWizardModal } from '../ScannerWizardModal';
-import { dbService, SystemUserSession, SYSTEM_ACCOUNTS } from '../../services/dbService';
+import { dbService, SystemUserSession, SYSTEM_ACCOUNTS, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { hardwareScannerService, DiscoveredScanner } from '../../services/hardwareScannerService';
 import { safeStorage, stripHeavyCasePayloads, computeSha256 } from '../../services/storageUtils';
 import { generateSyntheticFootprintHeatmap, generateSyntheticHarrisMatScan } from '../../services/imageProcessingService';
@@ -106,8 +106,20 @@ export function PodoLoadApp() {
     return safeStorage.getItem('ppa-selected-case-id') || '';
   });
 
-  // Real hardware scanner state
+  // Real hardware scanner state & live synchronized System Settings
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
+  const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => dbService.getSettingsSync());
+
+  useEffect(() => {
+    dbService.getSettings().then(setSystemSettings);
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SystemSettings>).detail;
+      setSystemSettings(detail || dbService.getSettingsSync());
+      setActiveHospital(dbService.getActiveHospitalSync());
+    };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+    return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+  }, []);
 
   // Hydrate patients and clinical cases from Inbuilt Database (IndexedDB)
   useEffect(() => {
@@ -1731,7 +1743,12 @@ export function PodoLoadApp() {
         <PodoLoadFooter
           scannerModel={activeScanners.length > 0 ? activeScanners[0].name : undefined}
           scannerConnected={activeScanners.length > 0}
-          resolutionDpi={300}
+          resolutionDpi={systemSettings.scanner?.resolutionDpi || 300}
+          sheetDimensions={
+            systemSettings.region?.unit === 'cm'
+              ? `${(parseFloat(systemSettings.scanner?.widthMm || '150') / 10).toFixed(1)}×${(parseFloat(systemSettings.scanner?.heightMm || '297') / 10).toFixed(1)} cm`
+              : `${systemSettings.scanner?.widthMm || '150'}×${systemSettings.scanner?.heightMm || '297'} mm`
+          }
           lastSyncTime="Just now"
           onOpenAdmin={handleOpenAdminSection}
         />

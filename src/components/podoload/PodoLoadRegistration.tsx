@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { Patient, AnalysisCase, PatientIdConfig, PatientIdMode } from '../../types';
-import { dbService } from '../../services/dbService';
+import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 
 interface PodoLoadRegistrationProps {
   patients: Patient[];
@@ -33,19 +33,7 @@ interface PodoLoadRegistrationProps {
  */
 function formatExamDate(dateStr?: string): string {
   if (!dateStr) return 'Recent';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return dateStr;
-  }
+  return dbService.formatClinicalDate(dateStr);
 }
 
 function parseCaseDate(createdAt?: string): Date | null {
@@ -191,6 +179,12 @@ export const PodoLoadRegistration: React.FC<PodoLoadRegistrationProps> = ({
         setPatientId(dbService.generatePatientId(loadedConfig));
       }
     });
+    const onSettingsUpdated = () => {
+      const cfg = dbService.getPatientIdConfigSync();
+      setIdConfig(cfg);
+    };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+    return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
   }, [selectedPatient, patientId]);
 
   // Sync if selectedPatient prop updates

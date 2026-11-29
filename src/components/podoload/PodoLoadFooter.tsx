@@ -4,6 +4,7 @@ interface PodoLoadFooterProps {
   scannerModel?: string;
   scannerConnected?: boolean;
   resolutionDpi?: number;
+  sheetDimensions?: string;
   lastSyncTime?: string;
   onOpenAdmin?: () => void;
 }
@@ -12,6 +13,7 @@ export const PodoLoadFooter: React.FC<PodoLoadFooterProps> = ({
   scannerModel,
   scannerConnected = false,
   resolutionDpi = 300,
+  sheetDimensions,
   lastSyncTime = 'Just now',
   onOpenAdmin,
 }) => {
@@ -33,6 +35,7 @@ export const PodoLoadFooter: React.FC<PodoLoadFooterProps> = ({
           </span>
         </span>
         <span>Resolution: {resolutionDpi} DPI</span>
+        {sheetDimensions && <span>Sheet: {sheetDimensions}</span>}
         <span>Last sync: {lastSyncTime}</span>
       </div>
 

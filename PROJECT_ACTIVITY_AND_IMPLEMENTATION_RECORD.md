@@ -2184,6 +2184,29 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Assets synchronized cleanly across Android, iOS, and Web targets.
 - **Release Version**: Tagged and committed `v1.0.84`.
 
+---
+
+## 60. ACTIVITY: CAPTURE DIMENSIONS (150mm × 297mm) & GLOBAL LIVE SETTINGS SYNCHRONIZATION (v1.0.85)
+- **Date**: 2026-11-29
+- **Version**: `1.0.85`
+- **Scope**: Set default Capture screen and Camera Wizard dimensions to Width `150 mm` × Length `297 mm` (`Clinical Strip`), implement a global `SETTINGS_UPDATED_EVENT` synchronization bus in `dbService.ts`, and align all clinical pages (`Capture`, `ScannerWizardModal`, `Results`, `Report`, `Registration`, `PatientSearch`, `CloudRecords`, `Footer`, and `imageProcessingService`) to immediately reflect saved Settings (`resolutionDpi`, `colorMode`, `sheetSize`, `widthMm`, `heightMm`, `unit` `mm`/`cm`, `dateFormat`, and clinical branding).
+
+### 60.1 Clinical & Operational Rationale
+1. **Clinical Strip Default Geometry**: Single-foot capture sessions require `150 mm` width and `297 mm` length rather than `210 × 297 mm` A4 defaults.
+2. **Global Settings Consistency**: Saved preferences in `PodoLoadSettings.tsx` must take effect immediately across every screen without stale hardcoded component state.
+
+### 60.2 Technical Solution Implemented
+1. **Settings Event Bus & Formatters (`dbService.ts`)**: Updated `DEFAULT_SETTINGS.scanner` to `Clinical Strip` (`150 × 297 mm`), added `SETTINGS_UPDATED_EVENT`, deep-merged nested settings, and added `formatMeasurement()` and `formatClinicalDate()`.
+2. **Capture & Camera Calibration (`PodoLoadCapture.tsx`, `ScannerWizardModal.tsx`, `imageProcessingService.ts`)**: Synchronized scanner DPI, colour mode, sheet size, and `150 × 297 mm` dimensions bidirectionally with `dbService`.
+3. **Cross-Page Live Sync**: Wired `PodoLoadApp.tsx`, `PodoLoadFooter.tsx`, `PodoLoadResults.tsx`, `PodoLoadReport.tsx`, `PodoLoadRegistration.tsx`, `PodoLoadPatientSearch.tsx`, `PodoLoadCloudRecords.tsx`, and `PodoLoadSettings.tsx` to `SETTINGS_UPDATED_EVENT` and centralized unit/date formatters.
+
+### 60.3 Quality Verification & Conformance
+- **Unit Test Battery**: Added Section 51, expanding to **132/132** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 293ms.
+- **Capacitor Synchronization**: Assets synchronized cleanly across Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.85`.
+
 
 
 

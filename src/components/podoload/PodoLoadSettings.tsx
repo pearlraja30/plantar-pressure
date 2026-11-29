@@ -86,21 +86,22 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
     }
   };
 
-  const [selectedDevice, setSelectedDevice] = useState<'camera' | 'usb' | 'network'>('usb');
-  const [resolution, setResolution] = useState<150 | 300 | 600 | 1200>(300);
-  const [colorMode, setColorMode] = useState<'Grayscale' | 'Colour'>('Grayscale');
-  const [sheetSize, setSheetSize] = useState('A4');
-  const [widthMm, setWidthMm] = useState('210');
-  const [heightMm, setHeightMm] = useState('297');
-  const [autoDetectMarkers, setAutoDetectMarkers] = useState(true);
-  const [autoCropSheet, setAutoCropSheet] = useState(true);
-  const [lensDistortion, setLensDistortion] = useState(true);
+  const [initialLoadedSettings] = useState(() => dbService.getSettingsSync());
+  const [selectedDevice, setSelectedDevice] = useState<'camera' | 'usb' | 'network'>(initialLoadedSettings.scanner?.selectedDevice || 'usb');
+  const [resolution, setResolution] = useState<150 | 300 | 600 | 1200>(initialLoadedSettings.scanner?.resolutionDpi || 300);
+  const [colorMode, setColorMode] = useState<'Grayscale' | 'Colour'>(initialLoadedSettings.scanner?.colorMode || 'Grayscale');
+  const [sheetSize, setSheetSize] = useState(initialLoadedSettings.scanner?.sheetSize || 'Clinical Strip');
+  const [widthMm, setWidthMm] = useState(initialLoadedSettings.scanner?.widthMm || '150');
+  const [heightMm, setHeightMm] = useState(initialLoadedSettings.scanner?.heightMm || '297');
+  const [autoDetectMarkers, setAutoDetectMarkers] = useState(initialLoadedSettings.scanner?.autoDetectMarkers ?? true);
+  const [autoCropSheet, setAutoCropSheet] = useState(initialLoadedSettings.scanner?.autoCropSheet ?? true);
+  const [lensDistortion, setLensDistortion] = useState(initialLoadedSettings.scanner?.lensDistortion ?? true);
 
   // Language & Region matching Screenshot 5
-  const [appLanguage, setAppLanguage] = useState('English');
-  const [reportLanguage, setReportLanguage] = useState('English');
-  const [unit, setUnit] = useState<'mm' | 'cm'>('mm');
-  const [dateFormat, setDateFormat] = useState('dd-mm-yyyy');
+  const [appLanguage, setAppLanguage] = useState(initialLoadedSettings.region?.appLanguage || 'English');
+  const [reportLanguage, setReportLanguage] = useState(initialLoadedSettings.region?.reportLanguage || 'English');
+  const [unit, setUnit] = useState<'mm' | 'cm'>(initialLoadedSettings.region?.unit || 'mm');
+  const [dateFormat, setDateFormat] = useState(initialLoadedSettings.region?.dateFormat || 'dd-mm-yyyy');
 
   // Cloud sync settings matching Screenshot 5
   const [autoSyncReports, setAutoSyncReports] = useState(true);
@@ -189,8 +190,8 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
           setSelectedDevice(saved.scanner.selectedDevice || 'camera');
           setResolution(saved.scanner.resolutionDpi || 300);
           setColorMode(saved.scanner.colorMode || 'Grayscale');
-          setSheetSize(saved.scanner.sheetSize || 'A4');
-          setWidthMm(saved.scanner.widthMm || '210');
+          setSheetSize(saved.scanner.sheetSize || 'Clinical Strip');
+          setWidthMm(saved.scanner.widthMm || '150');
           setHeightMm(saved.scanner.heightMm || '297');
           setAutoDetectMarkers(saved.scanner.autoDetectMarkers ?? true);
           setAutoCropSheet(saved.scanner.autoCropSheet ?? true);
@@ -1463,7 +1464,8 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                       onChange={(e) => {
                         const val = e.target.value;
                         setSheetSize(val);
-                        if (val === 'A4') { setWidthMm('210'); setHeightMm('297'); }
+                        if (val === 'Clinical Strip') { setWidthMm('150'); setHeightMm('297'); }
+                        else if (val === 'A4') { setWidthMm('210'); setHeightMm('297'); }
                         else if (val === 'A3') { setWidthMm('297'); setHeightMm('420'); }
                         else if (val === 'A5') { setWidthMm('148'); setHeightMm('210'); }
                         else if (val === 'Harris Mat') { setWidthMm('215'); setHeightMm('310'); }
@@ -1476,6 +1478,7 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                         else if (val === 'B5') { setWidthMm('176'); setHeightMm('250'); }
                       }}
                     >
+                      <option value="Clinical Strip">Clinical Strip (150 × 297 mm)</option>
                       <option value="A4">A4 (210 × 297 mm)</option>
                       <option value="A3">A3 (297 × 420 mm)</option>
                       <option value="A5">A5 (148 × 210 mm)</option>
@@ -1556,12 +1559,38 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
           <button
             type="button"
             className="podoload-btn-secondary"
-            onClick={() => {
+            onClick={async () => {
               setResolution(300);
               setColorMode('Grayscale');
-              setSheetSize('A4');
+              setSheetSize('Clinical Strip');
+              setWidthMm('150');
+              setHeightMm('297');
+              setAutoDetectMarkers(true);
+              setAutoCropSheet(true);
+              setLensDistortion(true);
               setUnit('mm');
               setDateFormat('dd-mm-yyyy');
+              await dbService.saveSettings({
+                scanner: {
+                  selectedDevice,
+                  resolutionDpi: 300,
+                  colorMode: 'Grayscale',
+                  sheetSize: 'Clinical Strip',
+                  widthMm: '150',
+                  heightMm: '297',
+                  autoDetectMarkers: true,
+                  autoCropSheet: true,
+                  lensDistortion: true,
+                },
+                region: {
+                  appLanguage,
+                  reportLanguage,
+                  unit: 'mm',
+                  dateFormat: 'dd-mm-yyyy',
+                },
+              });
+              setIsSavedMessage(true);
+              setTimeout(() => setIsSavedMessage(false), 2500);
             }}
           >
             Reset to defaults

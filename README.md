@@ -295,6 +295,10 @@ The system includes an automated clinical verification battery covering all test
 * **Dual-Tier Asynchronous Credential Hydration**: Queries IndexedDB and Supabase Cloud sync asynchronously (`authenticateTechnicianAsync`) to seamlessly resolve credentials when local storage cache is cold.
 * **Explicit Password Input Guidance**: Replaces deceptive fake dots (`••••••••`) with clean placeholder guidance (`Enter Password / PIN (e.g. 1234)`).
 
+### 24. Capture Calibration (150 × 297 mm) & Global Live Settings Synchronization (v1.0.85)
+* **Clinical Strip Capture Geometry (`150 × 297 mm`)**: Configures default capture width to `150 mm` and length to `297 mm` across `PodoLoadCapture.tsx`, `ScannerWizardModal.tsx`, `PodoLoadSettings.tsx`, and `imageProcessingService.ts`.
+* **Global Settings Event Bus (`SETTINGS_UPDATED_EVENT`)**: Every setting saved in `PodoLoadSettings.tsx` (Resolution DPI, Colour Mode, Sheet Size & Dimensions, Unit `mm`/`cm`, Date Format, Clinical Branding, Patient ID Config) immediately broadcasts and updates all active pages and the system footer.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

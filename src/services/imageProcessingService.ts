@@ -1074,13 +1074,25 @@ export async function processHarrisMatScan(
 
   outCtx.putImageData(outImgData, 0, 0);
 
-  // 4. Compute mm scale based on calibrated DPI and paper aspect ratio
-  // Standard Harris Mat A4 paper is 297 mm in length.
+  // 4. Compute mm scale based on calibrated DPI and configured paper length (default 297 mm)
+  let configuredPaperHeightMm = 297.0;
+  try {
+    const rawSettings = typeof localStorage !== 'undefined' ? localStorage.getItem('podopress_settings_v1') : null;
+    if (rawSettings) {
+      const parsedSettings = JSON.parse(rawSettings);
+      const h = parseFloat(parsedSettings?.scanner?.heightMm);
+      if (Number.isFinite(h) && h > 50) configuredPaperHeightMm = h;
+    }
+  } catch {
+    // Fallback to 297mm
+  }
+
   let mmPerPixel: number;
-  if (origHeight <= 1800 && origHeight / Math.max(1, origWidth) > 1.25 && origHeight / Math.max(1, origWidth) < 1.75) {
-    // Screen/preview resolution A4 scan (e.g. 720x1080 or 1240x1754):
-    // Map paper height to physical 297 mm
-    mmPerPixel = 297.0 / height;
+  const aspectRatio = origHeight / Math.max(1, origWidth);
+  if (origHeight <= 1800 && aspectRatio > 1.25 && aspectRatio < 2.25) {
+    // Screen/preview resolution sheet scan (e.g. 150x297mm strip or A4):
+    // Map paper height to physical configured length (default 297 mm)
+    mmPerPixel = configuredPaperHeightMm / height;
   } else {
     // Full resolution scan (e.g. 300 DPI flatbed = ~3508 px height)
     mmPerPixel = (25.4 / dpi) / downscaleRatio;

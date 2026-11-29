@@ -10,7 +10,7 @@ import { logAuditEvent, getAuditEvents } from './auditService';
 
 const DB_NAME = 'PodoPressDB';
 const DB_VERSION = 2;
-export const APP_CURRENT_VERSION = '1.0.84';
+export const APP_CURRENT_VERSION = '1.0.85';
 
 export const DEFAULT_PATIENT_ID_CONFIG: PatientIdConfig = {
   prefix: 'PP-',
@@ -101,6 +101,8 @@ export function formatRemainingTime(expiresAtIso: string): {
   };
 }
 
+export const SETTINGS_UPDATED_EVENT = 'podopress-settings-updated';
+
 export const DEFAULT_SETTINGS: SystemSettings = {
   appName: 'PodoPress',
   patientIdConfig: DEFAULT_PATIENT_ID_CONFIG,
@@ -108,8 +110,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
     selectedDevice: 'camera',
     resolutionDpi: 300,
     colorMode: 'Grayscale',
-    sheetSize: 'A4',
-    widthMm: '210',
+    sheetSize: 'Clinical Strip',
+    widthMm: '150',
     heightMm: '297',
     autoDetectMarkers: true,
     autoCropSheet: true,
@@ -835,6 +837,55 @@ class PodoPressDatabase {
     return updated;
   }
 
+  private mergeWithDefaultSettings(raw: Partial<SystemSettings> | null | undefined): SystemSettings {
+    const parsed = raw || {};
+    const merged: SystemSettings = {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      scanner: { ...DEFAULT_SETTINGS.scanner, ...(parsed.scanner || {}) },
+      region: { ...DEFAULT_SETTINGS.region, ...(parsed.region || {}) },
+      cloud: { ...DEFAULT_SETTINGS.cloud, ...(parsed.cloud || {}) },
+      clinical: { ...DEFAULT_SETTINGS.clinical, ...(parsed.clinical || {}) },
+      patientIdConfig: { ...DEFAULT_SETTINGS.patientIdConfig, ...(parsed.patientIdConfig || {}) },
+      stationSecurity: { ...DEFAULT_SETTINGS.stationSecurity, ...(parsed.stationSecurity || {}) },
+    };
+
+    // One-time migration: align default capture sheet dimensions to Width 150mm × Length 297mm
+    try {
+      const migratedFlag = localStorage.getItem('podopress_migrated_150x297_v1');
+      if (!migratedFlag) {
+        if (
+          merged.scanner.sheetSize === 'A4' &&
+          String(merged.scanner.widthMm) === '210' &&
+          String(merged.scanner.heightMm) === '297'
+        ) {
+          merged.scanner.sheetSize = 'Clinical Strip';
+          merged.scanner.widthMm = '150';
+          merged.scanner.heightMm = '297';
+          localStorage.setItem(LS_KEYS.SETTINGS, JSON.stringify(merged));
+        }
+        localStorage.setItem('podopress_migrated_150x297_v1', '1');
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    return merged;
+  }
+
+  /**
+   * Broadcasts settings updates to all mounted clinical views & widgets
+   */
+  public notifySettingsUpdated(settings: SystemSettings): void {
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent(SETTINGS_UPDATED_EVENT, { detail: settings }));
+      } catch {
+        // Fallback for older webviews
+      }
+    }
+  }
+
   /**
    * Synchronous read of System Settings for instant startup
    */
@@ -842,12 +893,12 @@ class PodoPressDatabase {
     try {
       const saved = localStorage.getItem(LS_KEYS.SETTINGS);
       if (saved) {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+        return this.mergeWithDefaultSettings(JSON.parse(saved));
       }
     } catch {
       // Fallback
     }
-    return DEFAULT_SETTINGS;
+    return this.mergeWithDefaultSettings(null);
   }
 
   /**
@@ -865,8 +916,12 @@ class PodoPressDatabase {
 
         request.onsuccess = () => {
           if (request.result) {
-            const settings = { ...DEFAULT_SETTINGS, ...request.result };
-            localStorage.setItem(LS_KEYS.SETTINGS, JSON.stringify(settings));
+            const settings = this.mergeWithDefaultSettings(request.result);
+            try {
+              localStorage.setItem(LS_KEYS.SETTINGS, JSON.stringify(settings));
+            } catch {
+              // Ignore
+            }
             resolve(settings);
           } else {
             resolve(this.getSettingsSync());
@@ -881,7 +936,7 @@ class PodoPressDatabase {
   }
 
   /**
-   * Saves updated System Settings to Database
+   * Saves updated System Settings to Database and broadcasts live updates across all pages
    */
   public async saveSettings(newSettings: Partial<SystemSettings>): Promise<SystemSettings> {
     const current = await this.getSettings();
@@ -897,6 +952,7 @@ class PodoPressDatabase {
     };
 
     try {
+      localStorage.setItem('podopress_migrated_150x297_v1', '1');
       localStorage.setItem(LS_KEYS.SETTINGS, JSON.stringify(updated));
     } catch {
       // LocalStorage limit
@@ -912,7 +968,38 @@ class PodoPressDatabase {
       }
     }
 
+    this.notifySettingsUpdated(updated);
     return updated;
+  }
+
+  /**
+   * Formats a millimeter clinical measurement according to configured Region Unit ('mm' or 'cm').
+   */
+  public formatMeasurement(mmValue: number | undefined | null, unitOverride?: 'mm' | 'cm', decimals = 1): string {
+    if (mmValue === undefined || mmValue === null || Number.isNaN(mmValue)) return '—';
+    const unit = unitOverride || this.getSettingsSync().region?.unit || 'mm';
+    if (unit === 'cm') {
+      return `${(mmValue / 10).toFixed(decimals)} cm`;
+    }
+    return `${Number.isInteger(mmValue) ? mmValue : mmValue.toFixed(decimals)} mm`;
+  }
+
+  /**
+   * Formats a date string or Date object according to configured Region Date Format.
+   */
+  public formatClinicalDate(dateInput?: string | Date | number | null, formatOverride?: string): string {
+    if (!dateInput) return '—';
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) {
+      return typeof dateInput === 'string' ? dateInput.slice(0, 10) : '—';
+    }
+    const fmt = (formatOverride || this.getSettingsSync().region?.dateFormat || 'dd-mm-yyyy').toLowerCase();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = String(d.getFullYear());
+    if (fmt === 'mm-dd-yyyy') return `${mm}-${dd}-${yyyy}`;
+    if (fmt === 'yyyy-mm-dd') return `${yyyy}-${mm}-${dd}`;
+    return `${dd}-${mm}-${yyyy}`;
   }
 
   /**

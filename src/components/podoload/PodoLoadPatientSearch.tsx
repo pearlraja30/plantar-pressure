@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Patient, AnalysisCase } from '../../types';
 import { Plus, Filter, Calendar, FileText, Activity } from 'lucide-react';
+import { dbService } from '../../services/dbService';
 
 interface PodoLoadPatientSearchProps {
   patients: Patient[];
@@ -414,11 +415,7 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
                   patientExams.map((exam) => (
                     <tr key={exam.id}>
                       <td style={{ color: '#0c2328' }}>
-                        {new Date(exam.createdAt).toLocaleDateString(undefined, {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })}
+                        {dbService.formatClinicalDate(exam.createdAt)}
                       </td>
                       <td>{exam.footSide || 'Left, Right'}</td>
                       <td>

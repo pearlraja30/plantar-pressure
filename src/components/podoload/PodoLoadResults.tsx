@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { FootCaptureData } from './PodoLoadCapture';
-import { AnalysisCase } from '../../types';
+import { AnalysisCase, SystemSettings } from '../../types';
 import { processHarrisMatScan } from '../../services/imageProcessingService';
+import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 
 interface PodoLoadResultsProps {
   leftFoot: FootCaptureData | null;
@@ -133,37 +134,42 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
     (currentCase?.footSide === 'Bilateral' ? currentCase.processedHeatMapDataUrl : '') ||
     '';
 
+  const [regionUnit, setRegionUnit] = useState<'mm' | 'cm'>(() => dbService.getSettingsSync().region?.unit || 'mm');
+
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SystemSettings>).detail;
+      setRegionUnit(detail?.region?.unit || dbService.getSettingsSync().region?.unit || 'mm');
+    };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+    return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+  }, []);
+
   // Measurements from real clinical scan analysis (or currentCase fallback)
-  const lLength = leftAnalysis?.orthoticMeasurements?.footLengthMm
-    ? `${leftAnalysis.orthoticMeasurements.footLengthMm} mm`
-    : currentCase?.orthoticMeasurements?.footLengthMm
-    ? `${currentCase.orthoticMeasurements.footLengthMm} mm`
-    : '—';
-  const rLength = rightAnalysis?.orthoticMeasurements?.footLengthMm
-    ? `${rightAnalysis.orthoticMeasurements.footLengthMm} mm`
-    : currentCase?.orthoticMeasurements?.footLengthMm
-    ? `${currentCase.orthoticMeasurements.footLengthMm} mm`
-    : '—';
-  const lWidth = leftAnalysis?.orthoticMeasurements?.forefootWidthMm
-    ? `${leftAnalysis.orthoticMeasurements.forefootWidthMm} mm`
-    : currentCase?.orthoticMeasurements?.forefootWidthMm
-    ? `${currentCase.orthoticMeasurements.forefootWidthMm} mm`
-    : '—';
-  const rWidth = rightAnalysis?.orthoticMeasurements?.forefootWidthMm
-    ? `${rightAnalysis.orthoticMeasurements.forefootWidthMm} mm`
-    : currentCase?.orthoticMeasurements?.forefootWidthMm
-    ? `${currentCase.orthoticMeasurements.forefootWidthMm} mm`
-    : '—';
-  const lHeel = leftAnalysis?.orthoticMeasurements?.heelWidthMm
-    ? `${leftAnalysis.orthoticMeasurements.heelWidthMm} mm`
-    : currentCase?.orthoticMeasurements?.heelWidthMm
-    ? `${currentCase.orthoticMeasurements.heelWidthMm} mm`
-    : '—';
-  const rHeel = rightAnalysis?.orthoticMeasurements?.heelWidthMm
-    ? `${rightAnalysis.orthoticMeasurements.heelWidthMm} mm`
-    : currentCase?.orthoticMeasurements?.heelWidthMm
-    ? `${currentCase.orthoticMeasurements.heelWidthMm} mm`
-    : '—';
+  const lLength = dbService.formatMeasurement(
+    leftAnalysis?.orthoticMeasurements?.footLengthMm ?? currentCase?.orthoticMeasurements?.footLengthMm,
+    regionUnit
+  );
+  const rLength = dbService.formatMeasurement(
+    rightAnalysis?.orthoticMeasurements?.footLengthMm ?? currentCase?.orthoticMeasurements?.footLengthMm,
+    regionUnit
+  );
+  const lWidth = dbService.formatMeasurement(
+    leftAnalysis?.orthoticMeasurements?.forefootWidthMm ?? currentCase?.orthoticMeasurements?.forefootWidthMm,
+    regionUnit
+  );
+  const rWidth = dbService.formatMeasurement(
+    rightAnalysis?.orthoticMeasurements?.forefootWidthMm ?? currentCase?.orthoticMeasurements?.forefootWidthMm,
+    regionUnit
+  );
+  const lHeel = dbService.formatMeasurement(
+    leftAnalysis?.orthoticMeasurements?.heelWidthMm ?? currentCase?.orthoticMeasurements?.heelWidthMm,
+    regionUnit
+  );
+  const rHeel = dbService.formatMeasurement(
+    rightAnalysis?.orthoticMeasurements?.heelWidthMm ?? currentCase?.orthoticMeasurements?.heelWidthMm,
+    regionUnit
+  );
   const lArch = leftAnalysis?.regionalAnalysis?.cavanaghArchIndex !== undefined
     ? leftAnalysis.regionalAnalysis.cavanaghArchIndex.toFixed(2)
     : currentCase?.orthoticMeasurements?.archIndex !== undefined

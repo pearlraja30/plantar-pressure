@@ -22,6 +22,8 @@ import {
   DiscoveredScanner,
 } from '../../services/hardwareScannerService';
 import { detectAndCropImpression } from '../../services/impressionDetectionService';
+import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
+import { SystemSettings } from '../../types';
 
 export interface FootCaptureData {
   rawDataUrl: string;
@@ -84,12 +86,61 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
   const [printerPresets] = useState(() => hardwareScannerService.getCommonPrinterPresets());
   const [hasPromptedBrowserPrinter, setHasPromptedBrowserPrinter] = useState<boolean>(false);
 
-  const [resolutionDpi, setResolutionDpi] = useState('300 DPI');
-  const [colourMode, setColourMode] = useState('Grayscale');
-  const [sheetSize, setSheetSize] = useState('A4');
-  const [customWidthMm, setCustomWidthMm] = useState('210');
-  const [customHeightMm, setCustomHeightMm] = useState('297');
+  const [initialSettings] = useState<SystemSettings>(() => dbService.getSettingsSync());
+  const [resolutionDpi, setResolutionDpi] = useState(
+    `${initialSettings.scanner?.resolutionDpi || 300} DPI`
+  );
+  const [colourMode, setColourMode] = useState(
+    initialSettings.scanner?.colorMode === 'Colour' ? 'RGB' : 'Grayscale'
+  );
+  const [sheetSize, setSheetSize] = useState(
+    initialSettings.scanner?.sheetSize || 'Clinical Strip'
+  );
+  const [customWidthMm, setCustomWidthMm] = useState(
+    initialSettings.scanner?.widthMm || '150'
+  );
+  const [customHeightMm, setCustomHeightMm] = useState(
+    initialSettings.scanner?.heightMm || '297'
+  );
+  const [measurementUnit, setMeasurementUnit] = useState<'mm' | 'cm'>(
+    initialSettings.region?.unit || 'mm'
+  );
+  const [autoDetectMarkers, setAutoDetectMarkers] = useState<boolean>(
+    initialSettings.scanner?.autoDetectMarkers ?? true
+  );
+  const [autoCropSheet, setAutoCropSheet] = useState<boolean>(
+    initialSettings.scanner?.autoCropSheet ?? true
+  );
   const [showCalibrationGuide, setShowCalibrationGuide] = useState<boolean>(false);
+
+  const applySystemSettingsToCapture = (s: SystemSettings) => {
+    if (s.scanner) {
+      setResolutionDpi(`${s.scanner.resolutionDpi || 300} DPI`);
+      setColourMode(s.scanner.colorMode === 'Colour' ? 'RGB' : 'Grayscale');
+      setSheetSize(s.scanner.sheetSize || 'Clinical Strip');
+      setCustomWidthMm(s.scanner.widthMm || '150');
+      setCustomHeightMm(s.scanner.heightMm || '297');
+      setAutoDetectMarkers(s.scanner.autoDetectMarkers ?? true);
+      setAutoCropSheet(s.scanner.autoCropSheet ?? true);
+    }
+    if (s.region?.unit) {
+      setMeasurementUnit(s.region.unit);
+    }
+  };
+
+  useEffect(() => {
+    dbService.getSettings().then(applySystemSettingsToCapture);
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SystemSettings>).detail;
+      applySystemSettingsToCapture(detail || dbService.getSettingsSync());
+    };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+    return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+  }, []);
+
+  const persistCaptureScannerOverride = (patch: Partial<SystemSettings['scanner']>) => {
+    dbService.saveSettings({ scanner: { ...dbService.getSettingsSync().scanner, ...patch } }).catch(() => {});
+  };
 
   // Foot acquisition modes: On Web and Windows, default to 'scanner'. Camera is only for mobile.
   const [leftMode, setLeftMode] = useState<'camera' | 'scanner' | 'import'>(
@@ -525,7 +576,14 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
           <select
             className="podoload-select"
             value={resolutionDpi}
-            onChange={(e) => setResolutionDpi(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setResolutionDpi(val);
+              const parsed = parseInt(val, 10) as 150 | 300 | 600 | 1200;
+              if ([150, 300, 600, 1200].includes(parsed)) {
+                persistCaptureScannerOverride({ resolutionDpi: parsed });
+              }
+            }}
           >
             <option value="300 DPI">300 DPI (Recommended)</option>
             <option value="150 DPI">150 DPI (Draft)</option>
@@ -539,7 +597,11 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
           <select
             className="podoload-select"
             value={colourMode}
-            onChange={(e) => setColourMode(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setColourMode(val);
+              persistCaptureScannerOverride({ colorMode: val === 'RGB' ? 'Colour' : 'Grayscale' });
+            }}
           >
             <option value="Grayscale">Grayscale (Clinical 8-bit)</option>
             <option value="RGB">RGB Full Colour</option>
@@ -554,42 +616,51 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             onChange={(e) => {
               const val = e.target.value;
               setSheetSize(val);
-              if (val === 'A4') {
-                setCustomWidthMm('210');
-                setCustomHeightMm('297');
+              let nextW = customWidthMm;
+              let nextH = customHeightMm;
+              if (val === 'Clinical Strip') {
+                nextW = '150';
+                nextH = '297';
+              } else if (val === 'A4') {
+                nextW = '210';
+                nextH = '297';
               } else if (val === 'A3') {
-                setCustomWidthMm('297');
-                setCustomHeightMm('420');
+                nextW = '297';
+                nextH = '420';
               } else if (val === 'A5') {
-                setCustomWidthMm('148');
-                setCustomHeightMm('210');
+                nextW = '148';
+                nextH = '210';
               } else if (val === 'Harris Mat') {
-                setCustomWidthMm('215');
-                setCustomHeightMm('310');
+                nextW = '215';
+                nextH = '310';
               } else if (val === 'Harris Mat XL') {
-                setCustomWidthMm('220');
-                setCustomHeightMm('340');
+                nextW = '220';
+                nextH = '340';
               } else if (val === 'Podotrack') {
-                setCustomWidthMm('200');
-                setCustomHeightMm('320');
+                nextW = '200';
+                nextH = '320';
               } else if (val === 'Letter') {
-                setCustomWidthMm('215.9');
-                setCustomHeightMm('279.4');
+                nextW = '215.9';
+                nextH = '279.4';
               } else if (val === 'Legal') {
-                setCustomWidthMm('215.9');
-                setCustomHeightMm('355.6');
+                nextW = '215.9';
+                nextH = '355.6';
               } else if (val === 'Tabloid') {
-                setCustomWidthMm('279.4');
-                setCustomHeightMm('431.8');
+                nextW = '279.4';
+                nextH = '431.8';
               } else if (val === 'B4') {
-                setCustomWidthMm('250');
-                setCustomHeightMm('353');
+                nextW = '250';
+                nextH = '353';
               } else if (val === 'B5') {
-                setCustomWidthMm('176');
-                setCustomHeightMm('250');
+                nextW = '176';
+                nextH = '250';
               }
+              setCustomWidthMm(nextW);
+              setCustomHeightMm(nextH);
+              persistCaptureScannerOverride({ sheetSize: val, widthMm: nextW, heightMm: nextH });
             }}
           >
+            <option value="Clinical Strip">Clinical Strip (150 × 297 mm)</option>
             <option value="A4">A4 (210 × 297 mm)</option>
             <option value="A3">A3 (297 × 420 mm - Large)</option>
             <option value="A5">A5 (148 × 210 mm - Pediatric)</option>
@@ -605,7 +676,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
           </select>
         </div>
 
-        {sheetSize === 'Custom' && (
+        {(sheetSize === 'Custom' || sheetSize === 'Clinical Strip') && (
           <div
             style={{
               display: 'flex',
@@ -619,16 +690,21 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <label style={{ fontSize: '0.65rem', fontWeight: 600, color: '#475569' }}>
-                W (mm)
+                Width (mm)
               </label>
               <input
                 type="number"
                 min="50"
                 max="1000"
                 value={customWidthMm}
-                onChange={(e) => setCustomWidthMm(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCustomWidthMm(v);
+                  setSheetSize('Custom');
+                  persistCaptureScannerOverride({ sheetSize: 'Custom', widthMm: v });
+                }}
                 style={{
-                  width: '60px',
+                  width: '62px',
                   padding: '2px 4px',
                   fontSize: '0.75rem',
                   border: '1px solid #94a3b8',
@@ -641,16 +717,21 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             </span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <label style={{ fontSize: '0.65rem', fontWeight: 600, color: '#475569' }}>
-                H (mm)
+                Length (mm)
               </label>
               <input
                 type="number"
                 min="50"
                 max="1500"
                 value={customHeightMm}
-                onChange={(e) => setCustomHeightMm(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCustomHeightMm(v);
+                  setSheetSize('Custom');
+                  persistCaptureScannerOverride({ sheetSize: 'Custom', heightMm: v });
+                }}
                 style={{
-                  width: '60px',
+                  width: '62px',
                   padding: '2px 4px',
                   fontSize: '0.75rem',
                   border: '1px solid #94a3b8',
@@ -835,19 +916,24 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   {activeDevice ? 'Change' : 'Select Printer'}
                 </button>
                 <span style={{ color: '#64748b', whiteSpace: 'nowrap' }}>
-                  · {resolutionDpi} ·{' '}
-                  {sheetSize === 'Custom'
-                    ? `Custom (${customWidthMm}×${customHeightMm} mm)`
-                    : sheetSize}
+                  · {resolutionDpi} · {sheetSize} (
+                  {measurementUnit === 'cm'
+                    ? `${(parseFloat(customWidthMm || '150') / 10).toFixed(1)}×${(parseFloat(customHeightMm || '297') / 10).toFixed(1)} cm`
+                    : `${customWidthMm}×${customHeightMm} mm`}
+                  )
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
-                  ✓ 4 Markers
-                </span>
-                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
-                  ✓ Auto-Deskew
-                </span>
+                {autoDetectMarkers && (
+                  <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
+                    ✓ 4 Markers
+                  </span>
+                )}
+                {autoCropSheet && (
+                  <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
+                    ✓ Auto-Deskew
+                  </span>
+                )}
                 <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
                   ✓ True Resolution
                 </span>
@@ -1281,19 +1367,24 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   {activeDevice ? 'Change' : 'Select Printer'}
                 </button>
                 <span style={{ color: '#64748b', whiteSpace: 'nowrap' }}>
-                  · {resolutionDpi} ·{' '}
-                  {sheetSize === 'Custom'
-                    ? `Custom (${customWidthMm}×${customHeightMm} mm)`
-                    : sheetSize}
+                  · {resolutionDpi} · {sheetSize} (
+                  {measurementUnit === 'cm'
+                    ? `${(parseFloat(customWidthMm || '150') / 10).toFixed(1)}×${(parseFloat(customHeightMm || '297') / 10).toFixed(1)} cm`
+                    : `${customWidthMm}×${customHeightMm} mm`}
+                  )
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
-                  ✓ 4 Markers
-                </span>
-                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
-                  ✓ Auto-Deskew
-                </span>
+                {autoDetectMarkers && (
+                  <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
+                    ✓ 4 Markers
+                  </span>
+                )}
+                {autoCropSheet && (
+                  <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
+                    ✓ Auto-Deskew
+                  </span>
+                )}
                 <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>
                   ✓ True Resolution
                 </span>

@@ -44,6 +44,7 @@ import {
 } from '../services/imageEnhancementService';
 import { HapticsService } from '../services/hapticsService';
 import { detectLiveQuadFromCanvas, DetectedQuad } from '../services/liveEdgeDetectionService';
+import { dbService, SETTINGS_UPDATED_EVENT } from '../services/dbService';
 
 export interface CompletedScanItem {
   dataUrl: string;
@@ -184,10 +185,30 @@ export const ScannerWizardModal: React.FC<ScannerWizardModalProps> = ({
     contrastStrength: 1.45,
   });
 
-  // Custom Paper Dimensions & Scale State (Custom Size Default)
+  // Custom Paper Dimensions & Scale State (Reads from saved System Settings, defaults to 150 × 297 mm)
   const [paperPreset, setPaperPreset] = useState<PaperPresetId>('custom');
-  const [paperWidthMm, setPaperWidthMm] = useState<number>(210.0);
-  const [paperHeightMm, setPaperHeightMm] = useState<number>(297.0);
+  const [paperWidthMm, setPaperWidthMm] = useState<number>(() => {
+    const s = dbService.getSettingsSync();
+    const w = parseFloat(s.scanner?.widthMm || '150');
+    return Number.isFinite(w) && w > 0 ? w : 150.0;
+  });
+  const [paperHeightMm, setPaperHeightMm] = useState<number>(() => {
+    const s = dbService.getSettingsSync();
+    const h = parseFloat(s.scanner?.heightMm || '297');
+    return Number.isFinite(h) && h > 0 ? h : 297.0;
+  });
+
+  useEffect(() => {
+    const syncDimensions = () => {
+      const s = dbService.getSettingsSync();
+      const w = parseFloat(s.scanner?.widthMm || '150');
+      const h = parseFloat(s.scanner?.heightMm || '297');
+      if (Number.isFinite(w) && w > 0) setPaperWidthMm(w);
+      if (Number.isFinite(h) && h > 0) setPaperHeightMm(h);
+    };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, syncDimensions);
+    return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, syncDimensions);
+  }, []);
 
   // Native Camera Fixed Burst Multi-Frame Capture State
   const [burstMode, setBurstMode] = useState<'single' | 'burst3' | 'burst5'>('burst3');

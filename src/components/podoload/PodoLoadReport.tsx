@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Patient, AnalysisCase } from '../../types';
+import { Patient, AnalysisCase, SystemSettings } from '../../types';
 import { generateBilateralClubbedReportPdf, generateClinicalReportPdf } from '../../services/reportPdfService';
 import { computeSha256 } from '../../services/storageUtils';
 import { FootCaptureData } from './PodoLoadCapture';
-import { dbService } from '../../services/dbService';
+import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { generateSyntheticFootprintHeatmap, generateSyntheticHarrisMatScan } from '../../services/imageProcessingService';
 import { Download, Printer, Share2, FolderArchive, Sliders, Building2 } from 'lucide-react';
 
@@ -144,7 +144,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   onOpenAdmin,
   onOpenSettings,
 }) => {
-  const savedSettings = dbService.getSettingsSync();
+  const [savedSettings, setSavedSettings] = useState<SystemSettings>(() => dbService.getSettingsSync());
   const activeHospital = dbService.getActiveHospitalSync();
   // Hospital branding state (clean defaults from Inbuilt DB)
   const [clinicName, setClinicName] = useState(
@@ -164,8 +164,29 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   );
 
   // Signatories
-  const [doctorName, setDoctorName] = useState(savedSettings.clinical?.defaultDoctor || 'Dr. Specialist');
-  const [technicianName, setTechnicianName] = useState('');
+  const [doctorName, setDoctorName] = useState(savedSettings.clinical?.defaultDoctor || activeHospital?.defaultDoctor || 'Dr. Specialist');
+  const [technicianName, setTechnicianName] = useState(savedSettings.clinical?.defaultTechnician || activeHospital?.defaultTechnician || '');
+
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const next = (e as CustomEvent<SystemSettings>).detail || dbService.getSettingsSync();
+      const hosp = dbService.getActiveHospitalSync();
+      setSavedSettings(next);
+      setClinicName(currentCase?.clinicName || hosp?.name || next.clinical?.clinicName || 'Technomind Healthcare Systems');
+      setClinicContact(hosp?.contact || [hosp?.address, hosp?.contact, hosp?.email].filter(Boolean).join(' · ') || next.clinical?.clinicContact || '');
+      setLogoPosition(hosp?.logoPosition || next.clinical?.logoPosition || 'Left');
+      setCustomFooter(hosp?.footerText || next.clinical?.clinicFooterText || '');
+      setLogoUrl(hosp?.logoUrl || next.clinical?.clinicLogoUrl || null);
+      if (next.clinical?.defaultDoctor || hosp?.defaultDoctor) {
+        setDoctorName(next.clinical?.defaultDoctor || hosp?.defaultDoctor || 'Dr. Specialist');
+      }
+      if (next.clinical?.defaultTechnician || hosp?.defaultTechnician) {
+        setTechnicianName(next.clinical?.defaultTechnician || hosp?.defaultTechnician || '');
+      }
+    };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+    return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, onSettingsUpdated);
+  }, [currentCase?.clinicName]);
 
   // Auto-generate doctor comments derived from genuine scan findings
   const initialAutoComments = useMemo(() => {
@@ -423,7 +444,7 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
     ? `${new Date().getFullYear() - new Date(selectedPatient.dateOfBirth).getFullYear()}y`
     : '42y';
   const patientGender = selectedPatient?.gender?.toLowerCase() || 'male';
-  const examDate = new Date().toLocaleDateString();
+  const examDate = dbService.formatClinicalDate(new Date(), savedSettings.region?.dateFormat);
 
   // Concise interpretation line without duplicating doctor comments
   const archClassification =
@@ -692,18 +713,16 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
               <tr>
                 <td>Length</td>
                 <td>
-                  {leftAnalysis?.orthoticMeasurements?.footLengthMm
-                    ? `${leftAnalysis.orthoticMeasurements.footLengthMm} mm`
-                    : currentCase?.orthoticMeasurements?.footLengthMm
-                    ? `${currentCase.orthoticMeasurements.footLengthMm} mm`
-                    : '—'}
+                  {dbService.formatMeasurement(
+                    leftAnalysis?.orthoticMeasurements?.footLengthMm ?? currentCase?.orthoticMeasurements?.footLengthMm,
+                    savedSettings.region?.unit
+                  )}
                 </td>
                 <td>
-                  {rightAnalysis?.orthoticMeasurements?.footLengthMm
-                    ? `${rightAnalysis.orthoticMeasurements.footLengthMm} mm`
-                    : currentCase?.orthoticMeasurements?.footLengthMm
-                    ? `${currentCase.orthoticMeasurements.footLengthMm} mm`
-                    : '—'}
+                  {dbService.formatMeasurement(
+                    rightAnalysis?.orthoticMeasurements?.footLengthMm ?? currentCase?.orthoticMeasurements?.footLengthMm,
+                    savedSettings.region?.unit
+                  )}
                 </td>
               </tr>
               <tr>

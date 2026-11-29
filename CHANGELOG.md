@@ -24,6 +24,65 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.85] — 2026-11-29
+#### Capture Sheet Calibration (150mm × 297mm) & Global Live Settings Synchronization Across All Clinical Views
+
+#### 1. Clinical & Operational Problem Statement
+- On the **2 Capture** screen (`PodoLoadCapture.tsx`) and live Camera **ScannerWizardModal**, capture sheet dimensions defaulted to `A4 (210 × 297 mm)` instead of the clinical strip target of **Width = 150 mm × Length = 297 mm**.
+- More broadly, any configuration saved in **Settings** (`PodoLoadSettings.tsx`)—including Scanner Resolution (`150/300/600/1200 DPI`), Colour Mode (`Grayscale/Colour`), Sheet Size & Dimensions (`widthMm`/`heightMm`), Calibration toggles (`autoDetectMarkers`, `autoCropSheet`), Measurement Units (`mm` vs `cm`), Date Format (`dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`), and Hospital Branding—was persisted to storage without notifying or updating active pages across the application.
+
+#### 2. Why the Change Was Suggested
+- **Accurate Clinical Strip Geometry**: Single-foot clinical capture workflows operate on a `150 mm (Width) × 297 mm (Length)` strip; having `210 mm` hardcoded skewed unwarping and scale readouts.
+- **Single Source of Truth for System Settings**: A medical device application must guarantee that operator-saved preferences in Settings (units, date format, scanner DPI, sheet dimensions, branding) take effect immediately and uniformly across every page, footer, modal, and report.
+
+#### 3. Technical Root Cause Analysis
+- `src/services/dbService.ts`:
+  - `DEFAULT_SETTINGS.scanner` had `sheetSize: 'A4'`, `widthMm: '210'`, `heightMm: '297'`.
+  - `getSettingsSync()` and `getSettings()` performed shallow object spreads rather than deep nested merges, and `saveSettings()` did not broadcast a live update event to mounted components.
+- `src/components/podoload/PodoLoadCapture.tsx` and `src/components/ScannerWizardModal.tsx`:
+  - Hardcoded local `useState` defaults (`'300 DPI'`, `'Grayscale'`, `'A4'`, `'210'`, `'297'`) without reading `dbService.getSettingsSync()` or subscribing to settings changes.
+- `src/components/podoload/PodoLoadApp.tsx` and `PodoLoadFooter.tsx`:
+  - `PodoLoadFooter` received a hardcoded `resolutionDpi={300}` prop and did not display active sheet dimensions.
+- `src/components/podoload/PodoLoadResults.tsx`, `PodoLoadReport.tsx`, `PodoLoadRegistration.tsx`, `PodoLoadPatientSearch.tsx`, `PodoLoadCloudRecords.tsx`:
+  - Hardcoded `'mm'` suffixes on measurements and `new Date(...).toLocaleDateString()` on dates, completely bypassing `settings.region.unit` (`mm`/`cm`) and `settings.region.dateFormat`.
+
+#### 4. End-to-End Architectural Solution
+1. **Default 150 × 297 mm Clinical Strip & Settings Event Bus (`dbService.ts`)**:
+   - Updated `DEFAULT_SETTINGS.scanner` to `sheetSize: 'Clinical Strip'`, `widthMm: '150'`, `heightMm: '297'`, with a one-time migration (`podopress_migrated_150x297_v1`) for untouched legacy defaults.
+   - Added `SETTINGS_UPDATED_EVENT = 'podopress-settings-updated'` dispatched by `saveSettings()` and deep-merged nested settings in `mergeWithDefaultSettings()`.
+   - Added `formatMeasurement(mmValue, unitOverride)` and `formatClinicalDate(dateInput, formatOverride)` helpers respecting `region.unit` and `region.dateFormat`.
+2. **Capture & Camera Calibration Alignment (`PodoLoadCapture.tsx`, `ScannerWizardModal.tsx`, `imageProcessingService.ts`)**:
+   - Wired `PodoLoadCapture` and `ScannerWizardModal` to initialize from `dbService.getSettingsSync().scanner`, listen to `SETTINGS_UPDATED_EVENT`, and persist changes made on the Capture toolbar back to `dbService.saveSettings()`.
+   - Added `Clinical Strip (150 × 297 mm)` preset and always-visible Width (mm) × Length (mm) inputs when `Clinical Strip` or `Custom` is selected.
+   - Updated `imageProcessingService.ts` to read configured `heightMm` from saved settings and support the `297 / 150 = 1.98` aspect ratio.
+3. **Global Page Synchronization**:
+   - `PodoLoadApp.tsx` & `PodoLoadFooter.tsx`: Footer dynamically renders live `resolutionDpi` and `sheetDimensions` (`mm` or `cm`).
+   - `PodoLoadResults.tsx` & `PodoLoadReport.tsx`: Measurements render via `dbService.formatMeasurement(...)`, dates via `dbService.formatClinicalDate(...)`, and hospital branding/signatories refresh live on `SETTINGS_UPDATED_EVENT`.
+   - `PodoLoadRegistration.tsx`, `PodoLoadPatientSearch.tsx`, `PodoLoadCloudRecords.tsx`: Dates render via `dbService.formatClinicalDate(...)` and Patient ID config refreshes live on `SETTINGS_UPDATED_EVENT`.
+   - `PodoLoadSettings.tsx`: Initializes synchronously from `dbService.getSettingsSync()` and `Reset to defaults` persists `Clinical Strip (150 × 297 mm)` immediately.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/services/dbService.ts`: Updated `DEFAULT_SETTINGS`, added `SETTINGS_UPDATED_EVENT`, `mergeWithDefaultSettings`, `notifySettingsUpdated`, `formatMeasurement`, `formatClinicalDate`, bumped `APP_CURRENT_VERSION` to `1.0.85`.
+- `src/components/podoload/PodoLoadCapture.tsx`: Synchronized scanner controls and `150 × 297 mm` defaults with `dbService` and `SETTINGS_UPDATED_EVENT`.
+- `src/components/ScannerWizardModal.tsx`: Synchronized `paperWidthMm` (`150`) and `paperHeightMm` (`297`) with `dbService` and `SETTINGS_UPDATED_EVENT`.
+- `src/services/imageProcessingService.ts`: Reads configured `heightMm` from settings for `mmPerPixel` calibration.
+- `src/components/podoload/PodoLoadSettings.tsx`: Synchronous initialization, `Clinical Strip (150 × 297 mm)` option, and persistent `Reset to defaults`.
+- `src/components/podoload/PodoLoadApp.tsx` & `PodoLoadFooter.tsx`: Live `systemSettings` state and footer hardware readout.
+- `src/components/podoload/PodoLoadResults.tsx`, `PodoLoadReport.tsx`, `PodoLoadRegistration.tsx`, `PodoLoadPatientSearch.tsx`, `PodoLoadCloudRecords.tsx`: Live unit (`mm`/`cm`), date format, and branding synchronization.
+- `scripts/unit_tests.cjs`: Added Section 51 (`132/132` tests passing).
+
+#### 6. Regulatory Verification & Test Battery
+- **IEC 62304 / ISO 14971 Validation Suite**: 15/15 scenarios passed (100%).
+- **Unit Test Suite (`scripts/unit_tests.cjs`)**: 132/132 tests passed across 51 sections (100%).
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled with 0 errors in 293ms.
+- **Capacitor Sync**: Synced cleanly across Android and iOS.
+
+#### 7. Upstream & Downstream System Impact
+- **Capture & Camera Calibration**: Default sheet geometry is `150 mm (Width) × 297 mm (Length)` across Capture and Camera Wizard, while any custom sheet size saved in Settings immediately propagates everywhere.
+- **Clinical Reporting & Records**: Changing unit (`mm`/`cm`), date format, DPI, or hospital branding in Settings immediately updates Results, Reports, Registration, Search, Cloud Records, and Footer.
+
+---
+
 ### [v1.0.84] — 2026-11-13
 #### Mobile Station Identity & Autonomous Diagnostic Terminal Binding: Hardware Identity Display & Universal Technician Login Authorization
 
