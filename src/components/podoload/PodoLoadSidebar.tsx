@@ -12,6 +12,7 @@ import {
   X,
   ShieldCheck,
   Database,
+  Box,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { SystemUserSession, SYSTEM_ACCOUNTS, APP_CURRENT_VERSION } from '../../services/dbService';
@@ -20,6 +21,7 @@ export type PodoLoadNavSection =
   | 'registration'
   | 'capture'
   | 'process'
+  | 'view3d'
   | 'results'
   | 'report'
   | 'patient_search'
@@ -67,7 +69,7 @@ export const PodoLoadSidebar: React.FC<PodoLoadSidebarProps> = ({
     // Role-based examination guard: Only Clinical Technicians conduct patient examinations & scanning
     if (
       currentUser?.role !== 'technician' &&
-      (section === 'registration' || section === 'capture' || section === 'process' || section === 'results')
+      (section === 'registration' || section === 'capture' || section === 'process' || section === 'view3d' || section === 'results')
     ) {
       const confirmSwitch = confirm(
         `Clinical scanning and examination workflows are strictly restricted to Clinical Technicians.\n\nYou are currently logged in as ${currentUser?.name} (${currentUser?.role === 'superadmin' ? 'Super Administrator' : 'Hospital Administrator'}).\n\nWould you like to switch to a Clinical Technician login?`
@@ -263,6 +265,16 @@ export const PodoLoadSidebar: React.FC<PodoLoadSidebarProps> = ({
                     <Scan className="podoload-nav-item-icon" />
                   )}
                   <span>{isMobileDevice ? 'Capture and process' : 'Scan and process'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`podoload-nav-item ${currentSection === 'view3d' ? 'active' : ''}`}
+                  onClick={() => handleItemClick('view3d')}
+                  title="Interactive 3D Plantar Load Surface View"
+                >
+                  <Box className="podoload-nav-item-icon" />
+                  <span>3D Image View</span>
                 </button>
 
                 <button

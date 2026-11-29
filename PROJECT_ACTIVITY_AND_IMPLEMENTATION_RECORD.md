@@ -2221,6 +2221,20 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.86`.
 
+---
+
+## 62. ACTIVITY: INTERACTIVE 3D PLANTAR PRESSURE SURFACE VIEW & PRINT/PDF TOGGLE (v1.0.87)
+- **Date**: 2026-11-29
+- **Version**: `1.0.87`
+- **Scope**: Added `heatmap3DService.ts` (offline Three.js port of `heatmap_to_3d.py`), `PodoLoad3DView.tsx` interactive 3D surface UI with height slider, auto-rotate, angle presets, theme switcher, wireframe, PNG export, and direct 3D print, added `3D Image View` (`view3d`) to `PodoLoadSidebar.tsx`, and added `Include 3D image in Print / PDF` toggle in `PodoLoadReport.tsx` and `reportPdfService.ts`.
+
+### 62.1 Quality Verification & Conformance
+- **Unit Test Battery**: Added Section 53, expanding to **134/134** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 375ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.87`.
+
 
 
 

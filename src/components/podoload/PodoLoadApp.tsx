@@ -8,6 +8,7 @@ import { PodoLoadFooter } from './PodoLoadFooter';
 import { PodoLoadRegistration } from './PodoLoadRegistration';
 import { PodoLoadCapture, FootCaptureData } from './PodoLoadCapture';
 import { PodoLoadProcess } from './PodoLoadProcess';
+import { PodoLoad3DView } from './PodoLoad3DView';
 import { PodoLoadResults } from './PodoLoadResults';
 import { PodoLoadReport } from './PodoLoadReport';
 import { PodoLoadPatientSearch } from './PodoLoadPatientSearch';
@@ -108,6 +109,7 @@ export function PodoLoadApp() {
 
   // Real hardware scanner state & live synchronized System Settings
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
+  const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(true);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => dbService.getSettingsSync());
 
   useEffect(() => {
@@ -1533,6 +1535,21 @@ export function PodoLoadApp() {
             />
           )}
 
+          {/* SCREEN 3B: 3D Surface View */}
+          {currentUser.role === 'technician' && currentSection === 'view3d' && (
+            <PodoLoad3DView
+              leftHeatmapUrl={leftHeatmapUrl}
+              rightHeatmapUrl={rightHeatmapUrl}
+              selectedPatient={selectedPatient}
+              currentCase={currentCase}
+              include3dInPrint={include3dInPrint}
+              onToggleInclude3dInPrint={setInclude3dInPrint}
+              onBack={() => handleStepClick(3)}
+              onContinueToResults={() => handleStepClick(4)}
+              onContinueToReport={() => handleStepClick(5)}
+            />
+          )}
+
           {/* SCREEN 4: Results */}
           {currentUser.role === 'technician' && currentSection === 'results' && (
             <PodoLoadResults
@@ -1560,6 +1577,8 @@ export function PodoLoadApp() {
               rightFoot={rightFoot}
               leftAnalysis={leftAnalysis}
               rightAnalysis={rightAnalysis}
+              include3dInPrint={include3dInPrint}
+              onToggleInclude3dInPrint={setInclude3dInPrint}
               onBack={() => handleStepClick(4)}
               onFinishExam={() => {
                 handleStartNewExam();

@@ -96,9 +96,90 @@ function drawSafeCellText(
  * Generates an official 4-page Clinical Plantar Pressure Analysis PDF Report
  * Matching Technomind Healthcare Technical File specifications (Appendix A)
  */
+export interface Report3DPrintOptions {
+  include3dInPrint?: boolean;
+  left3DSnapshot?: string | null;
+  right3DSnapshot?: string | null;
+}
+
+function append3DSurfacePage(
+  doc: jsPDF,
+  drawHeader: (pageNum: number, title: string) => void,
+  drawFooter: (pageNum: number) => void,
+  options?: Report3DPrintOptions
+) {
+  if (!options?.include3dInPrint) return;
+  const hasLeft = Boolean(options.left3DSnapshot);
+  const hasRight = Boolean(options.right3DSnapshot);
+  if (!hasLeft && !hasRight) return;
+
+  doc.addPage();
+  drawHeader(5, '3D PLANTAR PRESSURE SURFACE RECONSTRUCTION');
+
+  const margin = 15;
+  const pageWidth = 210;
+  const contentWidth = pageWidth - margin * 2;
+  let curY = 48;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    'Watertight 3D surface extruded from inverted JET colormap intensity and normalized Gaussian smoothing.',
+    margin,
+    curY
+  );
+  curY += 8;
+
+  if (hasLeft && hasRight) {
+    const colW = (contentWidth - 8) / 2;
+    const imgH = 125;
+    doc.setDrawColor(203, 213, 225);
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(margin, curY, colW, imgH + 14, 2, 2, 'FD');
+    doc.roundedRect(margin + colW + 8, curY, colW, imgH + 14, 2, 2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 118, 110);
+    doc.text('LEFT FOOT · 3D SURFACE', margin + colW / 2, curY + 7, { align: 'center' });
+    doc.text('RIGHT FOOT · 3D SURFACE', margin + colW + 8 + colW / 2, curY + 7, { align: 'center' });
+
+    doc.addImage(options.left3DSnapshot!, 'PNG', margin + 4, curY + 11, colW - 8, imgH, undefined, 'FAST');
+    doc.addImage(options.right3DSnapshot!, 'PNG', margin + colW + 12, curY + 11, colW - 8, imgH, undefined, 'FAST');
+    curY += imgH + 22;
+  } else {
+    const singleSnap = options.left3DSnapshot || options.right3DSnapshot!;
+    const label = hasLeft ? 'LEFT FOOT · 3D SURFACE' : 'RIGHT FOOT · 3D SURFACE';
+    const boxW = 120;
+    const boxX = (pageWidth - boxW) / 2;
+    const imgH = 140;
+    doc.setDrawColor(203, 213, 225);
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(boxX, curY, boxW, imgH + 14, 2, 2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 118, 110);
+    doc.text(label, pageWidth / 2, curY + 7, { align: 'center' });
+    doc.addImage(singleSnap, 'PNG', boxX + 5, curY + 11, boxW - 10, imgH, undefined, 'FAST');
+    curY += imgH + 22;
+  }
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    'Note: 3D vertical extrusion height represents relative ink intensity, not calibrated kPa pressure.',
+    margin,
+    curY
+  );
+  drawFooter(5);
+}
+
 export async function generateClinicalReportPdf(
   analysisCase: AnalysisCase,
-  patient: Patient
+  patient: Patient,
+  options?: Report3DPrintOptions
 ): Promise<jsPDF> {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -670,6 +751,7 @@ export async function generateClinicalReportPdf(
   doc.text(`Software Executable: Technomind PPA Desktop v1.0.0 (Core Engine ${analysisCase.algorithmVersion})`, margin + 4, curY + 19);
 
   drawPageFooter(4);
+  append3DSurfacePage(doc, drawPageHeader, drawPageFooter, options);
 
   return doc;
 }
@@ -681,7 +763,8 @@ export async function generateClinicalReportPdf(
 export async function generateBilateralClubbedReportPdf(
   leftCase: AnalysisCase,
   rightCase: AnalysisCase,
-  patient: Patient
+  patient: Patient,
+  options?: Report3DPrintOptions
 ): Promise<jsPDF> {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -1160,6 +1243,7 @@ export async function generateBilateralClubbedReportPdf(
   doc.text(`Software Executable:    Technomind PPA Desktop v1.0.0 (Bilateral Core Engine ${leftCase.algorithmVersion})`, margin + 4, curY + 21);
 
   drawPageFooter(4);
+  append3DSurfacePage(doc, drawPageHeader, drawPageFooter, options);
 
   return doc;
 }

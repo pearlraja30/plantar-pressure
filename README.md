@@ -303,6 +303,10 @@ The system includes an automated clinical verification battery covering all test
 * **2D Morphological Closing & Moore-Neighbor Contouring**: Replaced 1D closing and radial box splitting in `podoIMatProcessing.ts` with separable 2D dilation/erosion and 8-connected BFS + Moore-Neighbor outline tracing.
 * **Normalized Geometry & Live Morphometry**: Connected `processPodoIMatScan` directly inside `processHarrisMatScan` (`imageProcessingService.ts`) so every scanned footprint uses PCA-normalized length, heel breadth, and ball breadth segments (Steps 01–39).
 
+### 26. Interactive 3D Plantar Pressure Surface View & Print/PDF Toggle (v1.0.87)
+* **`3D Image View` Menu (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**: Offline Three.js WebGL 3D solid mesh reconstruction from processed JET heatmaps (with height slider, auto-rotate, reset view, bilateral foot switcher, angle presets, wireframe, theme switcher, PNG export, and direct `Print 3D View`).
+* **Report & PDF 3D Inclusion Toggle**: `Include 3D image in Print / PDF` toggle in `PodoLoad3DView` and `PodoLoadReport` controls whether 3D surface snapshots are included in printed reports and exported PDFs (`reportPdfService.ts`).
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

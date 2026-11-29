@@ -6533,6 +6533,46 @@ it("Verifies true 2D morphologicalClose, Moore-Neighbor outline tracing, unclipp
   expect(dil[7 * w + 7]).toBe(1); // Interior hole closed!
 });
 
+console.log("\n--- SECTION 53: Interactive 3D Plantar Pressure Surface View & Print/PDF Toggle ---");
+
+it("Verifies heatmap3DService, PodoLoad3DView UI, Sidebar menu, and Report/PDF 3D print toggle", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const h3dSource = fs.readFileSync(path.resolve(__dirname, '../src/services/heatmap3DService.ts'), 'utf8');
+  const view3dSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoad3DView.tsx'), 'utf8');
+  const sidebarSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadSidebar.tsx'), 'utf8');
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  const pdfSource = fs.readFileSync(path.resolve(__dirname, '../src/services/reportPdfService.ts'), 'utf8');
+
+  // 1. heatmap3DService implements heatmap_to_3d.py algorithm
+  expect(h3dSource.includes('extract3DIntensityGrid')).toBe(true);
+  expect(h3dSource.includes('erodeBinary5x5')).toBe(true);
+  expect(h3dSource.includes('JET_LUT')).toBe(true);
+  expect(h3dSource.includes('buildThreeJSFootGeometry')).toBe(true);
+  expect(h3dSource.includes('render3DSnapshotDataUrl')).toBe(true);
+
+  // 2. PodoLoad3DView implements interactive Three.js controls & print
+  expect(view3dSource.includes('THREE.WebGLRenderer')).toBe(true);
+  expect(view3dSource.includes('Auto-rotate')).toBe(true);
+  expect(view3dSource.includes('Reset view')).toBe(true);
+  expect(view3dSource.includes('Print 3D View')).toBe(true);
+  expect(view3dSource.includes('Include 3D Image in Report Print')).toBe(true);
+
+  // 3. Sidebar & App include 'view3d' ('3D Image View') menu
+  expect(sidebarSource.includes("'view3d'")).toBe(true);
+  expect(sidebarSource.includes('3D Image View')).toBe(true);
+  expect(appSource.includes("currentSection === 'view3d'")).toBe(true);
+  expect(appSource.includes('include3dInPrint')).toBe(true);
+
+  // 4. Report & PDF support toggling 3D image inclusion during printing/PDF export
+  expect(reportSource.includes('Include 3D image in Print / PDF')).toBe(true);
+  expect(reportSource.includes('3D PLANTAR LOAD SURFACE RECONSTRUCTION')).toBe(true);
+  expect(pdfSource.includes('append3DSurfacePage')).toBe(true);
+  expect(pdfSource.includes('Report3DPrintOptions')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

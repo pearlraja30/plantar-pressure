@@ -5,6 +5,7 @@ import { computeSha256 } from '../../services/storageUtils';
 import { FootCaptureData } from './PodoLoadCapture';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { generateSyntheticFootprintHeatmap, generateSyntheticHarrisMatScan } from '../../services/imageProcessingService';
+import { render3DSnapshotDataUrl } from '../../services/heatmap3DService';
 import { Download, Printer, Share2, FolderArchive, Sliders, Building2 } from 'lucide-react';
 
 interface PodoLoadReportProps {
@@ -16,6 +17,8 @@ interface PodoLoadReportProps {
   rightFoot?: FootCaptureData | null;
   leftAnalysis?: any;
   rightAnalysis?: any;
+  include3dInPrint?: boolean;
+  onToggleInclude3dInPrint?: (include: boolean) => void;
   onBack: () => void;
   onFinishExam: () => void;
   onSaveToArchive: (updatedCase: Partial<AnalysisCase>) => void;
@@ -137,6 +140,8 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   rightFoot,
   leftAnalysis,
   rightAnalysis,
+  include3dInPrint: include3dProp,
+  onToggleInclude3dInPrint,
   onBack,
   onFinishExam,
   onSaveToArchive,
@@ -256,9 +261,41 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     ? (rightRawScan || rightHeatmap)
     : (rightHeatmap || rightRawScan);
 
+  const [localInclude3d, setLocalInclude3d] = useState<boolean>(true);
+  const include3dInPrint = include3dProp !== undefined ? include3dProp : localInclude3d;
+  const setInclude3dInPrint = (val: boolean) => {
+    if (onToggleInclude3dInPrint) onToggleInclude3dInPrint(val);
+    else setLocalInclude3d(val);
+  };
+  const [left3DSnapshot, setLeft3DSnapshot] = useState<string | null>(null);
+  const [right3DSnapshot, setRight3DSnapshot] = useState<string | null>(null);
+
   const hasAnyLeft = Boolean(leftImg);
   const hasAnyRight = Boolean(rightImg);
   const hasBothTypes = Boolean((leftHeatmap || rightHeatmap) && (leftRawScan || rightRawScan));
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!include3dInPrint) return;
+    const buildSnaps = async () => {
+      try {
+        if (leftHeatmap) {
+          const lSnap = await render3DSnapshotDataUrl(leftHeatmap, { background: '#f8fafc' });
+          if (!cancelled) setLeft3DSnapshot(lSnap);
+        }
+        if (rightHeatmap) {
+          const rSnap = await render3DSnapshotDataUrl(rightHeatmap, { background: '#f8fafc' });
+          if (!cancelled) setRight3DSnapshot(rSnap);
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+    };
+    buildSnaps();
+    return () => {
+      cancelled = true;
+    };
+  }, [include3dInPrint, leftHeatmap, rightHeatmap]);
 
   // PDF Export using authentic measurements
   const handleDownloadPdf = async () => {
@@ -368,11 +405,28 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         orthoticMeasurements: rightAnalysis?.orthoticMeasurements || (hasRightData ? activeCase.orthoticMeasurements : undefined),
       };
 
+      let lSnap = left3DSnapshot;
+      let rSnap = right3DSnapshot;
+      if (include3dInPrint) {
+        if (!lSnap && leftHeatmap) {
+          lSnap = await render3DSnapshotDataUrl(leftHeatmap, { background: '#f8fafc' }).catch(() => null);
+        }
+        if (!rSnap && rightHeatmap) {
+          rSnap = await render3DSnapshotDataUrl(rightHeatmap, { background: '#f8fafc' }).catch(() => null);
+        }
+      }
+
+      const pdf3dOpts = {
+        include3dInPrint,
+        left3DSnapshot: lSnap,
+        right3DSnapshot: rSnap,
+      };
+
       let doc;
       if (hasLeftData && hasRightData) {
-        doc = await generateBilateralClubbedReportPdf(leftCaseForPdf, rightCaseForPdf, selectedPatient);
+        doc = await generateBilateralClubbedReportPdf(leftCaseForPdf, rightCaseForPdf, selectedPatient, pdf3dOpts);
       } else {
-        doc = await generateClinicalReportPdf(hasRightData && !hasLeftData ? rightCaseForPdf : leftCaseForPdf, selectedPatient);
+        doc = await generateClinicalReportPdf(hasRightData && !hasLeftData ? rightCaseForPdf : leftCaseForPdf, selectedPatient, pdf3dOpts);
       }
       doc.save(`PodoPress-Clinical-Report-${selectedPatient.mrn || '00000'}.pdf`);
     } catch (err) {
@@ -700,6 +754,42 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
             )}
           </div>
 
+          {/* Optional 3D Plantar Pressure Surface View (Rendered & Printed only when Include 3D Image is enabled) */}
+          {include3dInPrint && (left3DSnapshot || right3DSnapshot) && (
+            <div
+              style={{
+                backgroundColor: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
+                padding: '0.5rem',
+                marginBottom: '0.45rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0f766e', letterSpacing: '0.03em' }}>
+                  3D PLANTAR LOAD SURFACE RECONSTRUCTION
+                </span>
+                <span style={{ fontSize: '0.6rem', color: '#64748b' }}>
+                  Relative ink intensity heightmap
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+                {left3DSnapshot && (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+                    <span style={{ color: '#475569', fontSize: '0.6rem', fontWeight: 700 }}>LEFT 3D SURFACE</span>
+                    <img src={left3DSnapshot} alt="Left 3D Plantar Surface" style={{ maxHeight: '130px', objectFit: 'contain' }} />
+                  </div>
+                )}
+                {right3DSnapshot && (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+                    <span style={{ color: '#475569', fontSize: '0.6rem', fontWeight: 700 }}>RIGHT 3D SURFACE</span>
+                    <img src={right3DSnapshot} alt="Right 3D Plantar Surface" style={{ maxHeight: '130px', objectFit: 'contain' }} />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Measurements Table (Truthful Measured Values, Zero Hallucination) */}
           <table className="podoload-metrics-table" style={{ marginBottom: '0.75rem', tableLayout: 'fixed', width: '100%' }}>
             <thead>
@@ -981,6 +1071,28 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
                 {shareSuccess}
               </div>
             )}
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.7rem',
+                color: '#0f766e',
+                fontWeight: 700,
+                cursor: 'pointer',
+                marginTop: '0.2rem',
+              }}
+              title="Toggle whether 3D plantar surface image is included when printing or exporting PDF"
+            >
+              <input
+                type="checkbox"
+                checked={include3dInPrint}
+                onChange={(e) => setInclude3dInPrint(e.target.checked)}
+                style={{ accentColor: 'var(--podo-primary)', width: '14px', height: '14px' }}
+              />
+              Include 3D image in Print / PDF
+            </label>
 
             <label
               style={{

@@ -24,6 +24,49 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.87] — 2026-11-29
+#### Interactive 3D Plantar Pressure Surface View (`3D Image View`), Offscreen Snapshot Engine & Print/PDF Inclusion Toggle
+
+#### 1. Clinical & Operational Problem Statement
+- Clinicians needed a dedicated **`3D Image View`** menu after capturing and processing footprints to inspect plantar load in interactive 3D (matching the `heatmap_to_3d.py` Three.js solid mesh reconstruction), along with direct **Print 3D View** capability and a configurable toggle to choose whether the 3D surface image should be included when printing or exporting clinical PDF reports.
+
+#### 2. Why the Change Was Suggested
+- **Volumetric & Spatial Load Visualization**: 2D heatmaps convey color intensity, whereas an extruded 3D solid mesh (with orbit rotation, zoom, height scaling, and anatomical camera presets) enables immediate visual assessment of focal hyperpressure peaks, arch elevation, and bilateral asymmetry.
+- **Offline Reliability & Clinical Print Governance**: Bundling `three` directly guarantees 100% offline WebGL operation across Electron, Android, and iOS without CDN dependencies, while the `Include 3D Image in Print / PDF` toggle gives clinicians full control over report length and print output.
+
+#### 3. Technical Root Cause Analysis
+- The application lacked any Three.js WebGL 3D reconstruction service, sidebar navigation route (`view3d`), or conditional 3D snapshot embedding in `PodoLoadReport.tsx` and `reportPdfService.ts`.
+
+#### 4. End-to-End Architectural Solution
+1. **3D Heightmap & Watertight Mesh Engine (`src/services/heatmap3DService.ts`)**:
+   - Ported the complete `heatmap_to_3d.py` algorithm:
+     - `extract3DIntensityGrid`: Alpha mask + 5×5 erosion (`erodeBinary5x5`), nearest-neighbour RGB inversion against 256-entry `JET_LUT`, normalized Gaussian convolution (`sigma = 3.0`), and area-averaged grid downsampling.
+     - `buildThreeJSFootGeometry`: Builds a watertight `THREE.BufferGeometry` with JET-colored top surface, flat bottom base plate, and boundary side walls with computed vertex normals.
+     - `render3DSnapshotDataUrl`: Offscreen WebGL renderer (`preserveDrawingBuffer: true`) generating crisp PNG snapshots for print sheets and PDF reports.
+2. **Advanced Interactive 3D Viewer (`src/components/podoload/PodoLoad3DView.tsx`)**:
+   - Features Height slider (`10–140`, default `60`), `Auto-rotate`, `Reset view`, `Wireframe` toggle, bilateral foot selector (`Left Foot`, `Right Foot`, `Bilateral`), camera angle presets (`Isometric`, `Medial Arch`, `Lateral`, `Top-Down`, `Heel View`), background themes (`Light`, `Dark`, `Black`), `Save PNG`, and `Print 3D View`.
+3. **Navigation & Report Print/PDF Toggle (`PodoLoadSidebar.tsx`, `PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `reportPdfService.ts`)**:
+   - Added `3D Image View` (`view3d`) menu item in `PodoLoadSidebar.tsx` under `NEW EXAM`.
+   - Added `Include 3D image in Print / PDF` toggle synced between `PodoLoad3DView` and `PodoLoadReport`; when enabled, embeds the 3D Plantar Load Surface Reconstruction in `window.print()` and appends a dedicated 3D page (`append3DSurfacePage`) in `reportPdfService.ts`.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `package.json`: Added `three` and `@types/three` for offline WebGL rendering.
+- `src/services/heatmap3DService.ts`: New 3D intensity extraction, geometry builder, and offscreen snapshot renderer.
+- `src/components/podoload/PodoLoad3DView.tsx`: New interactive Three.js 3D viewer and direct 3D print sheet.
+- `src/components/podoload/PodoLoadSidebar.tsx` & `src/components/podoload/PodoLoadApp.tsx`: Added `view3d` menu and `include3dInPrint` state.
+- `src/components/podoload/PodoLoadReport.tsx` & `src/services/reportPdfService.ts`: Added `Include 3D image in Print / PDF` toggle, printable 3D surface card, and `append3DSurfacePage()`.
+- `scripts/unit_tests.cjs`: Added Section 53 (`134/134` tests passing).
+
+#### 6. Regulatory Verification & Test Battery
+- **IEC 62304 / ISO 14971 Validation Suite**: 15/15 scenarios passed (100%).
+- **Unit Test Suite (`scripts/unit_tests.cjs`)**: 134/134 tests passed across 53 sections (100%).
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly in 375ms; `npx cap sync` synced Android & iOS.
+
+#### 7. Upstream & Downstream System Impact
+- **Clinical Workflow & Reporting**: Clinicians can inspect captured footprints in 3D from the sidebar and optionally include or omit 3D surface reconstructions in printed and PDF reports.
+
+---
+
 ### [v1.0.86] — 2026-11-29
 #### Podo I Mat 39-Step Image Processing Pseudocode Audit, Algorithmic Remediation & Live Pipeline Integration
 

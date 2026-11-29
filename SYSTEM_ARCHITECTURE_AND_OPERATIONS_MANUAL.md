@@ -686,6 +686,15 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - `processHarrisMatScan` invokes `processPodoIMatScan(rawCanvas, { dpi, paperHeightMm })` to compute PCA-normalized foot length, heel breadth, and ball breadth.
 3. **Verification**: **133/133** unit tests and **15/15** clinical scenarios passed (`v1.0.86`).
 
+### 16.17 Interactive 3D Plantar Pressure Surface View & Print/PDF Toggle (v1.0.87)
+1. **3D Surface Reconstruction (`heatmap3DService.ts`)**:
+   - Alpha-mask erosion (5×5), nearest-neighbour `JET_LUT` inversion, normalized Gaussian convolution (`sigma = 3`), area-average downsampling, and watertight `THREE.BufferGeometry` mesh generation (top JET surface, bottom base, boundary side walls).
+2. **Advanced 3D Viewer (`PodoLoad3DView.tsx`) & Sidebar (`3D Image View`)**:
+   - Interactive Three.js WebGL viewport with Height slider (`10–140`), Auto-rotate, Reset view, Wireframe, Bilateral foot switcher, Camera angle presets, Background themes (`Light`, `Dark`, `Black`), PNG export, and direct `Print 3D View`.
+3. **Report & PDF Print Toggle (`PodoLoadReport.tsx`, `reportPdfService.ts`)**:
+   - `Include 3D image in Print / PDF` checkbox controls whether 3D surface snapshots are rendered in `window.print()` and appended via `append3DSurfacePage()` in generated PDFs.
+4. **Verification**: **134/134** unit tests and **15/15** clinical scenarios passed (`v1.0.87`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 
