@@ -750,6 +750,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Computes ball breadth perpendicular to the foot PCA axis (`footPerpDir`) across the full outline, marks the highest toe tip for length, and renders inline `L:` / `W:` tags plus `HIGH IMPRESSION (C<n> · <pct>%)` line-drop highlight.
 2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.96`).
 
+### 16.27 Sheet Calibration, Smooth 3D Surface & Report Diagram Box Fit (v1.0.97)
+1. **Calibration & Rendering (`imageProcessingService.ts`, `heatmap3DService.ts`, `PodoLoadReportPages.tsx`)**:
+   - Applied `configuredPaperHeightMm / height` for all `origHeight < 2400` scans, disabled erosion on alpha-masked heatmaps, scaled adaptive Gaussian `sigma`, set `yaw = -0.55, pitch = 0.78`, and fitted Page 2 & Page 4 diagram images to fill their containers.
+2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.97`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

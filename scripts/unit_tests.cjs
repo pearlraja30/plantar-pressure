@@ -6423,9 +6423,9 @@ it("Enforces 150mm width x 297mm length default capture sheet dimensions across 
   expect(settingsSource.includes("setWidthMm('150');")).toBe(true);
   expect(settingsSource.includes("setHeightMm('297');")).toBe(true);
 
-  // 4. Image processing reads configured heightMm from settings
+  // 4. Image processing reads configured heightMm from settings for all non-flatbed heights
   expect(imgProcSource.includes('configuredPaperHeightMm')).toBe(true);
-  expect(imgProcSource.includes('aspectRatio < 2.25')).toBe(true);
+  expect(imgProcSource.includes('origHeight < 2400')).toBe(true);
 });
 
 it("Enforces live Settings propagation (unit mm/cm, dateFormat, resolution, branding) across all clinical pages", () => {
@@ -6791,8 +6791,8 @@ it("Verifies PodoLoadReport and PodoLoadApp eliminate synthetic image fallbacks 
 
   // 2. 3D geometry centers on actual bounding box and uses upright isometric camera
   expect(h3dSource.includes('geometry.translate(-center.x, 0, -center.z)')).toBe(true);
-  expect(h3dSource.includes('const yaw = options.yaw ?? -0.62')).toBe(true);
-  expect(view3dSource.includes('const HOME_CAM = { yaw: -0.62, pitch: 0.52, dist: 380 }')).toBe(true);
+  expect(h3dSource.includes('const yaw = options.yaw ?? -0.55')).toBe(true);
+  expect(view3dSource.includes('const HOME_CAM = { yaw: -0.55, pitch: 0.78, dist: 380 }')).toBe(true);
 });
 
 console.log("\n======================================================================");

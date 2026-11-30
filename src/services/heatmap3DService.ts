@@ -171,7 +171,7 @@ export async function extract3DIntensityGrid(
     }
   }
 
-  const erodeRadius = Math.min(w, h) >= 260 ? 1 : 0;
+  const erodeRadius = hasAlphaBg ? 0 : Math.min(w, h) >= 260 ? 1 : 0;
   const mask = erodeRadius > 0 ? erodeBinary5x5(rawMask, w, h, erodeRadius) : rawMask;
 
   // Step 2: Undo JET colormap via nearest-neighbour RGB match
@@ -203,7 +203,7 @@ export async function extract3DIntensityGrid(
   }
 
   // Step 3: Normalized Gaussian convolution inside mask (removes colour-step banding)
-  const sigma = options.sigma ?? 3.0;
+  const sigma = options.sigma ?? Math.max(4.0, Math.min(w, h) * 0.022);
   const intenMasked = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) intenMasked[i] = inten[i] * maskFloat[i];
 
@@ -407,8 +407,8 @@ export async function render3DSnapshotDataUrl(
   } = {}
 ): Promise<string> {
   const grid = await extract3DIntensityGrid(heatmapDataUrl, { targetMaxGrid: 180 });
-  const heightScale = options.heightScale ?? 60;
-  const baseHeight = 6;
+  const heightScale = options.heightScale ?? 46;
+  const baseHeight = 2;
   const renderW = options.width ?? 520;
   const renderH = options.height ?? 640;
 
@@ -444,14 +444,14 @@ export async function render3DSnapshotDataUrl(
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
 
-  const yaw = options.yaw ?? -0.62;
-  const pitch = options.pitch ?? 0.52;
+  const yaw = options.yaw ?? -0.55;
+  const pitch = options.pitch ?? 0.78;
   const size = new THREE.Vector3(grid.width, baseHeight + heightScale, grid.height);
   if (geometry.boundingBox) {
     geometry.boundingBox.getSize(size);
   }
   const maxDim = Math.max(size.x, size.y * 1.4, size.z, 120);
-  const dist = options.dist ?? maxDim * 1.65;
+  const dist = options.dist ?? maxDim * 1.55;
   const targetY = size.y * 0.35;
 
   camera.position.set(

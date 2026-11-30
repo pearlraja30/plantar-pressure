@@ -40,7 +40,7 @@ interface PodoLoad3DViewProps {
 type ViewBgTheme = 'light' | 'dark' | 'black';
 type FootSelection = 'left' | 'right' | 'both';
 
-const HOME_CAM = { yaw: -0.62, pitch: 0.52, dist: 380 };
+const HOME_CAM = { yaw: -0.55, pitch: 0.78, dist: 380 };
 
 export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
   leftHeatmapUrl,

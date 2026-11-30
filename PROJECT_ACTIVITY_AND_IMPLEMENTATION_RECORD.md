@@ -2363,6 +2363,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.96`.
 
+---
+
+## 72. ACTIVITY: SHEET CALIBRATION, SMOOTH 3D SURFACE & REPORT DIAGRAM BOX FIT (v1.0.97)
+- **Date**: 2026-12-01
+- **Version**: `1.0.97`
+- **Scope**: Fixed `mmPerPixel` sheet calibration for all `origHeight < 2400` scans in `imageProcessingService.ts`, eliminated toe-clipping erosion and increased Gaussian smoothing + `pitch = 0.78` top-isometric framing in `heatmap3DService.ts` & `PodoLoad3DView.tsx`, and fitted Page 2 & Page 4 diagram images to fill their containers in `PodoLoadReportPages.tsx`.
+
+### 72.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **141/141** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 418ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.97`.
+
 
 
 

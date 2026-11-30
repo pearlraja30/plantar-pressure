@@ -24,6 +24,48 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.97] — 2026-12-01
+#### Sheet Calibration Accuracy (`mmPerPixel`), Smooth Toe-Preserving 3D Surface & Report Diagram Box Fit
+
+#### 1. Clinical & Operational Problem Statement
+- **Scale Calibration (`imageProcessingService.ts`)**: Images with `origHeight < 2400` whose aspect ratio fell outside `1.25–2.25` fell back to `(25.4 / 300)` DPI scaling, causing imported/cropped scans to report ~1/3 scale (`95 mm` length, `34 mm` width).
+- **3D Surface Reconstruction (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**: 5×5 erosion clipped thin toes on transparent-background heatmaps, fixed `sigma = 3.0` produced stepped quantization cliffs, and `pitch = 0.52` showed too flat a side view.
+- **Report Diagram Sizing (`PodoLoadReportPages.tsx`)**: Page 4 Length/Width diagram images (`maxHeight: 175px / 115px`) and Page 2 Diagram (`165px`) rendered small inside taller `100%`-height boxes.
+
+#### 2. Why the Change Was Suggested
+- **Accurate Real-World Scaling**: All non-flatbed-height (`origHeight < 2400`) scans must calibrate cleanly to `configuredPaperHeightMm / height`.
+- **Smooth Complete 3D Relief & Crisp Report Diagrams**: Preserving toes, increasing Gaussian smoothing, tilting to a 45° top-isometric view, and fitting diagram images to their containers ensures clinical clarity.
+
+#### 3. Technical Root Cause Analysis
+- `imageProcessingService.ts` gated `configuredPaperHeightMm / height` behind `aspectRatio > 1.25 && aspectRatio < 2.25`.
+- `heatmap3DService.ts` eroded alpha-masked heatmaps and used fixed `sigma = 3.0` + `pitch = 0.52`.
+- `PodoLoadReportPages.tsx` constrained diagram `<img>` heights well below container height.
+
+#### 4. End-to-End Architectural Solution
+1. **Universal Non-Flatbed Sheet Calibration (`src/services/imageProcessingService.ts`)**:
+   - Applied `mmPerPixel = configuredPaperHeightMm / height` whenever `origHeight < 2400`.
+2. **Smooth, Complete 3D Surface (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**:
+   - Disabled erosion when `hasAlphaBg` is true, scaled `sigma = Math.max(4.0, Math.min(w, h) * 0.022)`, set `baseHeight = 2`, `heightScale = 46`, and updated `yaw = -0.55`, `pitch = 0.78`.
+3. **Full-Fit Report Diagrams (`PodoLoadReportPages.tsx`)**:
+   - Expanded Page 2 (`215px`) and Page 4 (`285px` Length / `190px` Width) diagram images with `width: '100%', height: '100%', objectFit: 'contain'`.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/services/imageProcessingService.ts` — Fixed `origHeight < 2400` sheet `mmPerPixel` calibration.
+- `src/services/heatmap3DService.ts` & `src/components/podoload/PodoLoad3DView.tsx` — Toe-preserving alpha mask, adaptive `sigma`, and `yaw = -0.55, pitch = 0.78` framing.
+- `src/components/podoload/PodoLoadReportPages.tsx` — Full-fit diagram box sizing on Pages 2 and 4.
+- `scripts/unit_tests.cjs` — Aligned Sections 51 and 60 with `origHeight < 2400` and updated 3D framing.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `141 / 141` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **E2E Runtime Suite**: `25 / 25` runtime checks passed (`e2e_functional_validation.ts`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Accuracy & Presentation**: Imported/scanned sheets report true physical mm dimensions, 3D surfaces show smooth complete toes and peaks, and all report diagram boxes fit cleanly.
+
+---
+
 ### [v1.0.96] — 2026-12-01
 #### Axis-Projected Widest Ball Width, Highest-Toe Length & "HIGH IMPRESSION" Line-Drop Highlight
 

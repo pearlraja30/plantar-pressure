@@ -1106,13 +1106,12 @@ export async function processHarrisMatScan(
   }
 
   let mmPerPixel: number;
-  const aspectRatio = origHeight / Math.max(1, origWidth);
-  if (origHeight <= 1800 && aspectRatio > 1.25 && aspectRatio < 2.25) {
-    // Screen/preview resolution sheet scan (e.g. 150x297mm strip or A4):
-    // Map paper height to physical configured length (default 297 mm)
+  if (origHeight < 2400) {
+    // Screen/mobile/imported sheet scan (not a full 300 DPI ~3508px flatbed scan):
+    // Map sheet height directly to physical configured length (default 297 mm)
     mmPerPixel = configuredPaperHeightMm / height;
   } else {
-    // Full resolution scan (e.g. 300 DPI flatbed = ~3508 px height)
+    // Full resolution 300 DPI flatbed scan (~3508 px height)
     mmPerPixel = (25.4 / dpi) / downscaleRatio;
   }
   const pixelAreaMm2 = mmPerPixel * mmPerPixel;

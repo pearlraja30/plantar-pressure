@@ -343,6 +343,10 @@ The system includes an automated clinical verification battery covering all test
 ### 35. Axis-Projected Widest Ball Width, Highest-Toe Length & `HIGH IMPRESSION` Line Drop (v1.0.96)
 * **Podo I Mat Axis-Projected Morphometry (`imageProcessingService.ts`)**: Projects outline vertices onto `footPerpDir` perpendicular to the foot PCA axis to mark the true widest ball breadth (`W: XX mm`), marks the highest/farthest toe tip for foot length (`L: XXX mm`), and draws a yellow leader line drop to **`HIGH IMPRESSION (C<n> · <pct>%)`** at the highest pressure pixel.
 
+### 36. Sheet Calibration Accuracy, Smooth 3D Surface & Report Diagram Fit (v1.0.97)
+* **Universal Sheet Scaling (`imageProcessingService.ts`)**: Calibrates `mmPerPixel = configuredPaperHeightMm / height` for all `origHeight < 2400` scans regardless of aspect ratio.
+* **Smooth Complete 3D & Fitted Report Diagrams (`heatmap3DService.ts`, `PodoLoad3DView.tsx`, `PodoLoadReportPages.tsx`)**: Preserves all 5 toes on alpha-masked heatmaps, increases adaptive Gaussian smoothing, tilts 3D view to `pitch = 0.78`, and sizes Page 2 & Page 4 diagram images to fill their boxes cleanly.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
