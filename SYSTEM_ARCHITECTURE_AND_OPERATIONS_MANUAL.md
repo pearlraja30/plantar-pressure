@@ -740,6 +740,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Centered 3D foot meshes via `geometry.translate(-center.x, 0, -center.z)` and unified upright isometric camera framing (`yaw = -0.62`, `pitch = 0.52`).
 3. **Verification**: **141/141** unit tests and **15/15** clinical scenarios passed (`v1.0.94`).
 
+### 16.25 Capture Card Alignment & Expanded Proportional Bed Sizing (v1.0.95)
+1. **Card & Viewport Alignment (`PodoLoadCapture.tsx`, `podoload.css`)**:
+   - Added equal-height `minHeight: '64px'` mode-info strips across `Scanner`, `Import`, and `Camera` modes, `align-items: stretch`, expanded viewport height `clamp(440px, 58vh, 640px)`, and orientation-aware `96%` `aspectRatio` scaling.
+2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.95`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

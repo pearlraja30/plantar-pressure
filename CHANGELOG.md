@@ -24,6 +24,43 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.95] — 2026-12-01
+#### Capture Card Vertical Alignment & Expanded Proportional Capture Bed Sizing
+
+#### 1. Clinical & Operational Problem Statement
+- When Left Foot was switched to `Import` mode while Right Foot was in `Scanner` mode, the scanner info strip only rendered on the `Scanner` card, pushing the Right Foot bed and `Scan Right Foot` button ~68px lower than the Left Foot card.
+- Inside the viewport container (`380px`), the `150 × 297 mm` capture bed still appeared relatively narrow (`~180px` wide) with excess grey margin around it.
+
+#### 2. Why the Change Was Suggested
+- **Symmetrical Side-by-Side Alignment**: Both Left and Right capture beds and bottom action buttons must align cleanly on the same horizontal baseline regardless of which acquisition mode (`Scanner`, `Import`, `Camera`) is selected per foot.
+- **Larger Dimension-Scaled Bed**: Expanding the viewport container and scaling dynamically by both `width >= height` and `height > width` makes the bed noticeably larger and immediately responsive to Settings changes.
+
+#### 3. Technical Root Cause Analysis
+- `.podoload-capture-grid` lacked `align-items: stretch`, `.podoload-foot-card` lacked `height: 100%`, and the mode-info strip had no `min-height` placeholder in `Import`/`Camera` mode.
+- `.podoload-viewport-container` height (`380px`) constrained portrait sheet widths (`height * (150/297)`).
+
+#### 4. End-to-End Architectural Solution
+1. **Equal-Height Aligned Cards (`podoload.css`, `PodoLoadCapture.tsx`)**:
+   - Set `.podoload-capture-grid { align-items: stretch; }` and `.podoload-foot-card { height: 100%; }`, and rendered a consistent `minHeight: '64px'` mode-info strip on both cards across `Scanner`, `Import`, and `Camera` modes.
+2. **Expanded Orientation-Aware Bed (`podoload.css`, `PodoLoadCapture.tsx`)**:
+   - Expanded `.podoload-viewport-container` to `clamp(440px, 58vh, 640px)` and `.podoload-sheet-preview` to `96%` (`min-width: 180px`), dynamically switching `width: 96%` vs `height: 96%` with `aspectRatio: wMm / hMm` so portrait and landscape sheet dimensions fill the bed cleanly.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/components/podoload/podoload.css` — Stretch-aligned capture grid, `100%` card height, expanded viewport container, and `96%` sheet preview.
+- `src/components/podoload/PodoLoadCapture.tsx` — Equal-height `minHeight: '64px'` mode-info strips and orientation-aware dynamic `aspectRatio` sizing.
+- `scripts/unit_tests.cjs` — Updated Section 55 verifying stretch alignment, `64px` mode strips, and `96%` proportional bed sizing.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `141 / 141` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **E2E Runtime Suite**: `25 / 25` runtime checks passed.
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Capture UX**: Left and Right capture cards remain aligned across all mode combinations and screen resolutions.
+
+---
+
 ### [v1.0.94] — 2026-11-30
 #### Zero Synthetic Report Fallbacks (Genuine Captured Images & Metrics) & Centered 3D Foot Geometry
 

@@ -337,6 +337,9 @@ The system includes an automated clinical verification battery covering all test
 * **Zero Synthetic Fallbacks (`PodoLoadReport.tsx`, `PodoLoadApp.tsx`)**: Eliminated all synthetic footprint/scan fallbacks and sample metric overrides so reports always display actual captured images and pixel-derived values.
 * **Centered & Upright 3D View (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**: Centered 3D mesh geometry on its actual bounding box with adaptive toe-preserving erosion and an upright isometric camera (`yaw = -0.62`, `pitch = 0.52`).
 
+### 34. Symmetrical Capture Card Alignment & Expanded Bed Sizing (v1.0.95)
+* **Pixel-Aligned Capture Cards (`PodoLoadCapture.tsx`, `podoload.css`)**: Added equal-height `64px` mode-info strips and `align-items: stretch` grid rules so Left and Right capture beds and action buttons align cleanly across `Scanner`, `Import`, and `Camera` modes, with an expanded `clamp(440px, 58vh, 640px)` viewport and `96%` orientation-aware `aspectRatio` bed sizing.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

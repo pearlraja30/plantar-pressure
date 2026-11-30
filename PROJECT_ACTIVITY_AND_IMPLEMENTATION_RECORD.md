@@ -2333,6 +2333,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.94`.
 
+---
+
+## 70. ACTIVITY: CAPTURE CARD ALIGNMENT & EXPANDED PROPORTIONAL BED SIZING (v1.0.95)
+- **Date**: 2026-12-01
+- **Version**: `1.0.95`
+- **Scope**: Aligned Left and Right capture cards (`align-items: stretch`, `height: 100%`, consistent `minHeight: '64px'` mode-info strips across Scanner/Import/Camera modes), expanded `.podoload-viewport-container` to `clamp(440px, 58vh, 640px)`, and updated `.podoload-sheet-preview` to `96%` orientation-aware `aspectRatio` scaling in `PodoLoadCapture.tsx` and `podoload.css`.
+
+### 70.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **141/141** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 370ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.95`.
+
 
 
 

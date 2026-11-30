@@ -6634,15 +6634,17 @@ it("Verifies Capture screen removes Scan & Calibration Specs sidebar, removes sa
   expect(captureSource.includes('podoload-foot-silhouette')).toBe(false);
   expect(captureSource.includes('podoload-orientation-labels')).toBe(false);
 
-  // 3. Dynamic aspect-ratio scaling and dimension labels based on Settings
-  expect(captureSource.includes('aspectRatio: `${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}`')).toBe(true);
+  // 3. Dynamic aspect-ratio scaling, equal-height mode strips, and dimension labels based on Settings
+  expect(captureSource.includes('aspectRatio: `${wMm} / ${hMm}`')).toBe(true);
+  expect(captureSource.includes("minHeight: '64px'")).toBe(true);
   expect(captureSource.includes('Left Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})')).toBe(true);
   expect(captureSource.includes('Right Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})')).toBe(true);
 
-  // 4. CSS allows full-height proportional scaling instead of fixed 215x310px
+  // 4. CSS allows full-height proportional scaling & aligned cards instead of fixed 215x310px
   expect(cssSource.includes('width: 215px;')).toBe(false);
   expect(cssSource.includes('height: 310px;')).toBe(false);
-  expect(cssSource.includes('height: 94%;')).toBe(true);
+  expect(cssSource.includes('height: 96%;')).toBe(true);
+  expect(cssSource.includes('align-items: stretch;')).toBe(true);
 });
 
 console.log("\n--- SECTION 56: 4-Page Comprehensive Clinical Report Format (UI, Print & PDF) ---");

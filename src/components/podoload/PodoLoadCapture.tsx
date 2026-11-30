@@ -860,8 +860,8 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             </div>
           </div>
 
-          {/* Scanner Feature Header Strip */}
-          {leftMode === 'scanner' && (
+          {/* Mode Feature Header Strip (Consistent minHeight keeps Left & Right cards aligned) */}
+          {leftMode === 'scanner' ? (
             <div
               style={{
                 display: 'flex',
@@ -873,6 +873,8 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                 fontSize: '0.72rem',
                 flexWrap: 'wrap',
                 gap: '0.35rem',
+                minHeight: '64px',
+                boxSizing: 'border-box',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0, flexWrap: 'wrap' }}>
@@ -941,6 +943,39 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                 </span>
               </div>
             </div>
+          ) : (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0.35rem 0.65rem',
+                backgroundColor: '#f8fafc',
+                borderBottom: '1px solid #e2e8f0',
+                fontSize: '0.72rem',
+                flexWrap: 'wrap',
+                gap: '0.35rem',
+                minHeight: '64px',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#0d9488', display: 'inline-block' }} />
+                <strong style={{ color: '#0f172a' }}>
+                  {leftMode === 'camera' ? 'Mobile Camera Optical Capture' : 'Direct Scan Image Import'}
+                </strong>
+                <span style={{ color: '#64748b' }}>
+                  · {resolutionDpi} DPI ·{' '}
+                  {measurementUnit === 'cm'
+                    ? `${(parseFloat(customWidthMm || '150') / 10).toFixed(1)}×${(parseFloat(customHeightMm || '297') / 10).toFixed(1)} cm`
+                    : `${customWidthMm}×${customHeightMm} mm`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>✓ Calibrated Scale</span>
+                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>✓ Auto-Crop Ready</span>
+              </div>
+            </div>
           )}
 
           {/* Viewport + Side Info Row */}
@@ -949,9 +984,13 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             <div className="podoload-viewport-container">
               <div
                 className="podoload-sheet-preview"
-                style={{
-                  aspectRatio: `${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}`,
-                }}
+                style={(() => {
+                  const wMm = Math.max(40, parseFloat(customWidthMm) || 150);
+                  const hMm = Math.max(40, parseFloat(customHeightMm) || 297);
+                  return wMm >= hMm
+                    ? { aspectRatio: `${wMm} / ${hMm}`, width: '96%', height: 'auto' }
+                    : { aspectRatio: `${wMm} / ${hMm}`, height: '96%', width: 'auto' };
+                })()}
               >
                 {/* Bed Header */}
                 <div
@@ -1244,8 +1283,8 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             </div>
           </div>
 
-          {/* Scanner Feature Header Strip */}
-          {rightMode === 'scanner' && (
+          {/* Mode Feature Header Strip (Consistent minHeight keeps Left & Right cards aligned) */}
+          {rightMode === 'scanner' ? (
             <div
               style={{
                 display: 'flex',
@@ -1257,6 +1296,8 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                 fontSize: '0.72rem',
                 flexWrap: 'wrap',
                 gap: '0.35rem',
+                minHeight: '64px',
+                boxSizing: 'border-box',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0, flexWrap: 'wrap' }}>
@@ -1325,6 +1366,39 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                 </span>
               </div>
             </div>
+          ) : (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0.35rem 0.65rem',
+                backgroundColor: '#f8fafc',
+                borderBottom: '1px solid #e2e8f0',
+                fontSize: '0.72rem',
+                flexWrap: 'wrap',
+                gap: '0.35rem',
+                minHeight: '64px',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#0d9488', display: 'inline-block' }} />
+                <strong style={{ color: '#0f172a' }}>
+                  {rightMode === 'camera' ? 'Mobile Camera Optical Capture' : 'Direct Scan Image Import'}
+                </strong>
+                <span style={{ color: '#64748b' }}>
+                  · {resolutionDpi} DPI ·{' '}
+                  {measurementUnit === 'cm'
+                    ? `${(parseFloat(customWidthMm || '150') / 10).toFixed(1)}×${(parseFloat(customHeightMm || '297') / 10).toFixed(1)} cm`
+                    : `${customWidthMm}×${customHeightMm} mm`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>✓ Calibrated Scale</span>
+                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.65rem' }}>✓ Auto-Crop Ready</span>
+              </div>
+            </div>
           )}
 
           {/* Viewport + Side Info Row */}
@@ -1333,9 +1407,13 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             <div className="podoload-viewport-container">
               <div
                 className="podoload-sheet-preview"
-                style={{
-                  aspectRatio: `${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}`,
-                }}
+                style={(() => {
+                  const wMm = Math.max(40, parseFloat(customWidthMm) || 150);
+                  const hMm = Math.max(40, parseFloat(customHeightMm) || 297);
+                  return wMm >= hMm
+                    ? { aspectRatio: `${wMm} / ${hMm}`, width: '96%', height: 'auto' }
+                    : { aspectRatio: `${wMm} / ${hMm}`, height: '96%', width: 'auto' };
+                })()}
               >
                 {/* Bed Header */}
                 <div
