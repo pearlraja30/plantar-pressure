@@ -584,10 +584,10 @@
 }
 
 .podoload-capture-card-body {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 0.85rem;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 0.75rem;
 }
 
 .podoload-process-grid {
@@ -953,7 +953,8 @@
 
 .podoload-viewport-container {
   position: relative;
-  height: 350px;
+  width: 100%;
+  height: clamp(380px, calc(100vh - 300px), 560px);
   background-color: #f1f5f9;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
@@ -961,7 +962,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: 10px;
 }
 
 .podoload-captured-preview-wrapper {
@@ -1051,10 +1052,11 @@
 
 .podoload-sheet-preview {
   position: relative;
-  width: 215px;
-  height: 310px;
-  max-width: 95%;
-  max-height: 95%;
+  height: 94%;
+  width: auto;
+  max-width: 96%;
+  max-height: 96%;
+  min-width: 140px;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
@@ -1066,6 +1068,7 @@
   overflow: hidden;
   padding: 6px;
   box-sizing: border-box;
+  transition: aspect-ratio 0.2s ease, width 0.2s ease, height 0.2s ease;
 }
 
 /* Animated Scanner Beam Overlay */

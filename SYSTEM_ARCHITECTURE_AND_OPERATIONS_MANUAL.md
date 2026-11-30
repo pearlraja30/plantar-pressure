@@ -703,6 +703,12 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Wired `Cancel Exam` across `Capture`, `Process`, `3D View`, `Results`, and `Report`, and updated `PodoLoadAdmin.tsx` sub-menu `Cancel` buttons to clear form fields.
 3. **Verification**: **135/135** unit tests and **15/15** clinical scenarios passed (`v1.0.88`).
 
+### 16.19 Clean Capture Bed Layout & Dynamic Aspect Ratio (v1.0.89)
+1. **Viewport Expansion & Cleanup (`PodoLoadCapture.tsx`, `podoload.css`)**:
+   - Removed the `SCAN & CALIBRATION SPECIFICATIONS` sidebar (`podoload-qc-sidebar`), sample footprint SVGs (`podoload-foot-silhouette`), and orientation labels from Left and Right Foot cards.
+   - Replaced fixed `215px × 310px` bed dimensions with full-height proportional scaling (`height: 94%; width: auto;`) and inline `aspectRatio` driven by `customWidthMm` and `customHeightMm`.
+2. **Verification**: **136/136** unit tests and **15/15** clinical scenarios passed (`v1.0.89`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

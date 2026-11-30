@@ -24,6 +24,43 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.89] — 2026-11-30
+#### Clean Capture Bed Layout, Dynamic Aspect Ratio Scaling & Removal of Specs Sidebar / Sample Drawings
+
+#### 1. Clinical & Operational Problem Statement
+- On the **New Exam · Scan Left and Right Foot** screen (`PodoLoadCapture.tsx`), each capture card allocated ~42% of its width to a redundant `SCAN & CALIBRATION SPECIFICATIONS` sidebar (`podoload-qc-sidebar`) and constrained the capture bed (`podoload-sheet-preview`) to a fixed `215px × 310px` box containing dotted sample footprint SVG drawings (`podoload-foot-silhouette`) and orientation text (`← Lateral / Medial (Arch) →`).
+- Because of the fixed pixel dimensions and sidebar split, the capture bed appeared small and did not visually reflect the configured sheet length and width from Settings (e.g., `150 × 297 mm` or custom dimensions).
+
+#### 2. Why the Change Was Suggested
+- **Maximized Capture Bed Visibility**: Clinicians scanning or uploading Harris Mat impressions need a large, uncluttered capture bed that accurately reflects the configured physical sheet proportions (`customWidthMm` × `customHeightMm`).
+- **Cleaner Diagnostic Interface**: Removing the redundant `SCAN & CALIBRATION SPECIFICATIONS` sidebar and sample footprint drawings keeps focus on the actual patient scan/upload bed.
+
+#### 3. Technical Root Cause Analysis
+- `.podoload-capture-card-body` in `src/components/podoload/podoload.css` used a two-column grid (`grid-template-columns: 1.4fr 1fr`), while `.podoload-viewport-container` was capped at `350px` height and `.podoload-sheet-preview` was hardcoded to `width: 215px; height: 310px;`.
+- `PodoLoadCapture.tsx` rendered both `podoload-qc-sidebar` and inline `<svg className="podoload-foot-silhouette">` elements inside both Left Foot and Right Foot capture cards.
+
+#### 4. End-to-End Architectural Solution
+1. **Single-Column Expanded Viewport (`src/components/podoload/podoload.css`)**:
+   - Updated `.podoload-capture-card-body` to a single-column flex layout (`flex-direction: column; width: 100%;`), expanded `.podoload-viewport-container` height to `clamp(380px, calc(100vh - 300px), 560px)`, and replaced fixed `215px × 310px` sizing on `.podoload-sheet-preview` with `height: 94%; width: auto; max-width: 96%; max-height: 96%; min-width: 140px;`.
+2. **Dynamic Aspect-Ratio Bed & Clean Placeholders (`src/components/podoload/PodoLoadCapture.tsx`)**:
+   - Applied inline `aspectRatio: ${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}` to both Left and Right `.podoload-sheet-preview` beds and updated headers to show `Left Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})` and `Right Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})`.
+   - Removed `podoload-qc-sidebar` (`SCAN & CALIBRATION SPECIFICATIONS`) and the sample `<svg className="podoload-foot-silhouette">` + `podoload-orientation-labels` from both Left and Right Foot cards, leaving clean dimensional bed placeholders (`{customWidthMm} × {customHeightMm} {measurementUnit} Bed`).
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/components/podoload/podoload.css` — Single-column `.podoload-capture-card-body`, expanded `.podoload-viewport-container`, and proportional `.podoload-sheet-preview`.
+- `src/components/podoload/PodoLoadCapture.tsx` — Dynamic `aspectRatio` bed sizing, Settings-linked bed dimension headers, and removal of `podoload-qc-sidebar`, sample footprint SVGs, and orientation labels.
+- `scripts/unit_tests.cjs` — Added Section 55 verifying removal of specs sidebar and sample drawings and dynamic `aspectRatio` bed sizing.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `136 / 136` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Capture & Settings Alignment**: Changing sheet width/length or measurement units in `Settings` now immediately resizes and labels the capture bed on `PodoLoadCapture` across Web, Desktop, Android, and iOS.
+
+---
+
 ### [v1.0.88] — 2026-11-30
 #### Cancel Confirmation Modal, Complete Form Reset & Home Navigation Across All Menus & Sub-Menus
 

@@ -947,7 +947,12 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
           <div className="podoload-capture-card-body">
             {/* Viewport Canvas Box */}
             <div className="podoload-viewport-container">
-              <div className="podoload-sheet-preview">
+              <div
+                className="podoload-sheet-preview"
+                style={{
+                  aspectRatio: `${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}`,
+                }}
+              >
                 {/* Bed Header */}
                 <div
                   style={{
@@ -962,7 +967,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   }}
                 >
                   <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Left Foot Bed (1:1)
+                    Left Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})
                   </span>
                   {leftFoot && (
                     <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
@@ -1074,32 +1079,17 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   </div>
                 ) : (
                   <div className="podoload-empty-target">
-                    {/* Anatomical Left Foot Silhouette (Plantar View: Medial Arch & Hallux on Right) */}
-                    <svg
-                      viewBox="0 0 100 160"
-                      className="podoload-foot-silhouette"
-                      aria-label="Left foot anatomical placement guide"
+                    <div
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        color: '#64748b',
+                        letterSpacing: '0.03em',
+                        textTransform: 'uppercase',
+                      }}
                     >
-                      <path
-                        d="M 62 26 C 70 32 74 42 70 52 C 64 62 60 74 58 86 C 56 98 58 114 62 130 C 62 142 56 150 48 150 C 40 150 34 142 34 130 C 36 114 38 98 38 86 C 36 74 34 62 30 52 C 26 42 28 32 34 26 C 42 20 54 20 62 26 Z"
-                        fill="none"
-                        stroke="#94a3b8"
-                        strokeWidth="1.5"
-                        strokeDasharray="3 3"
-                      />
-                      {/* Left foot toes: Hallux (Big Toe) on Medial/Right, Pinky on Lateral/Left */}
-                      <circle cx="64" cy="18" r="4.8" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="53" cy="14" r="3.6" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="43" cy="16" r="3.1" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="34" cy="22" r="2.6" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="27" cy="30" r="2.0" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                    </svg>
-
-                    <div className="podoload-orientation-labels">
-                      <span>← Lateral</span>
-                      <span>Medial (Arch) →</span>
+                      {customWidthMm} × {customHeightMm} {measurementUnit} Bed
                     </div>
-
                     <div className="podoload-target-label">
                       {leftMode === 'scanner'
                         ? isScannerAttached
@@ -1132,63 +1122,6 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   if (file) handleFileUpload('Left', file);
                 }}
               />
-            </div>
-
-            {/* Quality & Calibration Sidebar Panel */}
-            <div className="podoload-qc-sidebar">
-              <span className="podoload-sidebar-heading">
-                {leftFoot ? 'ORIGINAL SCAN ACQUIRED' : 'SCAN & CALIBRATION SPECIFICATIONS'}
-              </span>
-              <div>
-                Size:{' '}
-                <span style={{ color: '#0c2328', fontWeight: 600 }}>
-                  {leftFoot?.sizePx || 'Awaiting hardware input'}
-                </span>
-              </div>
-              <div>
-                DPI Scale:{' '}
-                <span style={{ color: '#0c2328', fontWeight: 600 }} title="Calibrated Optical Scale: 11.8 pixels per millimeter">
-                  {leftFoot?.scalePxMm || '11.8 px/mm (300 DPI Calibrated)'}
-                </span>
-              </div>
-              <div>
-                Captured:{' '}
-                <span style={{ color: '#0c2328', fontWeight: 600 }}>
-                  {leftFoot?.capturedAt || 'Ready for Scan'}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.35rem',
-                  marginTop: '0.25rem',
-                }}
-              >
-                <span className={`podo-badge ${leftFoot ? 'podo-badge-green' : 'podo-badge-neutral'}`} style={{ width: 'fit-content' }}>
-                  Impression: {leftFoot ? (leftFoot.isShowingImpressionOnly ? 'Autodetected (1:1)' : 'Full Sheet') : 'Awaiting Scan'}
-                </span>
-                <span className={`podo-badge ${leftFoot ? 'podo-badge-green' : 'podo-badge-neutral'}`} style={{ width: 'fit-content' }}>
-                  Foot Alignment: {leftFoot ? 'Natural Longitudinal Axis' : 'Awaiting Paper Placement'}
-                </span>
-                <span className={`podo-badge ${leftFoot ? 'podo-badge-green' : 'podo-badge-neutral'}`} style={{ width: 'fit-content' }}>
-                  Sheet Borders: {leftFoot ? 'Edges Trimmed Clean' : 'Auto-Trim Ready'}
-                </span>
-              </div>
-
-              <div style={{ marginTop: '0.4rem', fontWeight: 700, fontSize: '0.78rem' }}>
-                CONFIDENCE{' '}
-                <span style={{ color: '#0c2328' }}>
-                  {leftFoot ? `${leftFoot.confidence}%` : '---'}
-                </span>
-              </div>
-
-              <div style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '0.25rem', lineHeight: 1.35 }}>
-                {leftFoot
-                  ? '✓ Calibrated 300 DPI scale applied. Measured metrics derived directly from impression.'
-                  : 'ℹ️ Sensor calibrated to 300 DPI. Place Harris Mat paper ink-side down against glass.'}
-              </div>
             </div>
           </div>
 
@@ -1398,7 +1331,12 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
           <div className="podoload-capture-card-body">
             {/* Viewport Canvas Box */}
             <div className="podoload-viewport-container">
-              <div className="podoload-sheet-preview">
+              <div
+                className="podoload-sheet-preview"
+                style={{
+                  aspectRatio: `${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}`,
+                }}
+              >
                 {/* Bed Header */}
                 <div
                   style={{
@@ -1413,7 +1351,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   }}
                 >
                   <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Right Foot Bed (1:1)
+                    Right Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})
                   </span>
                   {rightFoot && (
                     <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
@@ -1525,32 +1463,17 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   </div>
                 ) : (
                   <div className="podoload-empty-target">
-                    {/* Anatomical Right Foot Silhouette (Plantar View: Medial Arch & Hallux on Left) */}
-                    <svg
-                      viewBox="0 0 100 160"
-                      className="podoload-foot-silhouette"
-                      aria-label="Right foot anatomical placement guide"
+                    <div
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        color: '#64748b',
+                        letterSpacing: '0.03em',
+                        textTransform: 'uppercase',
+                      }}
                     >
-                      <path
-                        d="M 38 26 C 30 32 26 42 30 52 C 36 62 40 74 42 86 C 44 98 42 114 38 130 C 38 142 44 150 52 150 C 60 150 66 142 66 130 C 64 114 62 98 62 86 C 64 74 66 62 70 52 C 74 42 72 32 66 26 C 58 20 46 20 38 26 Z"
-                        fill="none"
-                        stroke="#94a3b8"
-                        strokeWidth="1.5"
-                        strokeDasharray="3 3"
-                      />
-                      {/* Right foot toes: Hallux (Big Toe) on Medial/Left, Pinky on Lateral/Right */}
-                      <circle cx="36" cy="18" r="4.8" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="47" cy="14" r="3.6" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="57" cy="16" r="3.1" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="66" cy="22" r="2.6" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                      <circle cx="73" cy="30" r="2.0" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
-                    </svg>
-
-                    <div className="podoload-orientation-labels">
-                      <span>← Medial (Arch)</span>
-                      <span>Lateral (Outside) →</span>
+                      {customWidthMm} × {customHeightMm} {measurementUnit} Bed
                     </div>
-
                     <div className="podoload-target-label">
                       {rightMode === 'scanner'
                         ? isScannerAttached
@@ -1583,63 +1506,6 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                   if (file) handleFileUpload('Right', file);
                 }}
               />
-            </div>
-
-            {/* Quality & Calibration Sidebar Panel */}
-            <div className="podoload-qc-sidebar">
-              <span className="podoload-sidebar-heading">
-                {rightFoot ? 'ORIGINAL SCAN ACQUIRED' : 'SCAN & CALIBRATION SPECIFICATIONS'}
-              </span>
-              <div>
-                Size:{' '}
-                <span style={{ color: '#0c2328', fontWeight: 600 }}>
-                  {rightFoot?.sizePx || 'Awaiting hardware input'}
-                </span>
-              </div>
-              <div>
-                DPI Scale:{' '}
-                <span style={{ color: '#0c2328', fontWeight: 600 }} title="Calibrated Optical Scale: 11.8 pixels per millimeter">
-                  {rightFoot?.scalePxMm || '11.8 px/mm (300 DPI Calibrated)'}
-                </span>
-              </div>
-              <div>
-                Captured:{' '}
-                <span style={{ color: '#0c2328', fontWeight: 600 }}>
-                  {rightFoot?.capturedAt || 'Ready for Scan'}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.35rem',
-                  marginTop: '0.25rem',
-                }}
-              >
-                <span className={`podo-badge ${rightFoot ? 'podo-badge-green' : 'podo-badge-neutral'}`} style={{ width: 'fit-content' }}>
-                  Impression: {rightFoot ? (rightFoot.isShowingImpressionOnly ? 'Autodetected (1:1)' : 'Full Sheet') : 'Awaiting Scan'}
-                </span>
-                <span className={`podo-badge ${rightFoot ? 'podo-badge-green' : 'podo-badge-neutral'}`} style={{ width: 'fit-content' }}>
-                  Foot Alignment: {rightFoot ? 'Natural Longitudinal Axis' : 'Awaiting Paper Placement'}
-                </span>
-                <span className={`podo-badge ${rightFoot ? 'podo-badge-green' : 'podo-badge-neutral'}`} style={{ width: 'fit-content' }}>
-                  Sheet Borders: {rightFoot ? 'Edges Trimmed Clean' : 'Auto-Trim Ready'}
-                </span>
-              </div>
-
-              <div style={{ marginTop: '0.4rem', fontWeight: 700, fontSize: '0.78rem' }}>
-                CONFIDENCE{' '}
-                <span style={{ color: '#0c2328' }}>
-                  {rightFoot ? `${rightFoot.confidence}%` : '---'}
-                </span>
-              </div>
-
-              <div style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '0.25rem', lineHeight: 1.35 }}>
-                {rightFoot
-                  ? '✓ Calibrated 300 DPI scale applied. Measured metrics derived directly from impression.'
-                  : 'ℹ️ Sensor calibrated to 300 DPI. Place Harris Mat paper ink-side down against glass.'}
-              </div>
             </div>
           </div>
 

@@ -2249,6 +2249,20 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.88`.
 
+---
+
+## 64. ACTIVITY: CLEAN CAPTURE BED LAYOUT & DYNAMIC ASPECT RATIO SCALING (v1.0.89)
+- **Date**: 2026-11-30
+- **Version**: `1.0.89`
+- **Scope**: Removed `SCAN & CALIBRATION SPECIFICATIONS` sidebar, sample footprint SVG drawings, and orientation labels from Left and Right Foot capture cards in `PodoLoadCapture.tsx`; updated `podoload.css` and `PodoLoadCapture.tsx` so the capture bed rectangle scales larger and proportionally to configured sheet width/length (`customWidthMm × customHeightMm`).
+
+### 64.1 Quality Verification & Conformance
+- **Unit Test Battery**: Added Section 55, expanding to **136/136** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 470ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.89`.
+
 
 
 

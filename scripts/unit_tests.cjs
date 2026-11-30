@@ -6618,6 +6618,34 @@ it("Verifies ConfirmDiscardModal, Registration Cancel reset & Home routing, and 
   expect(adminSource.includes("setShowAddDoc(false);\n                          setNewDocName('')")).toBe(true);
 });
 
+console.log("\n--- SECTION 55: Clean Capture Bed Layout, Dynamic Aspect Ratio & Removal of Specs Sidebar / Sample Drawings ---");
+
+it("Verifies Capture screen removes Scan & Calibration Specs sidebar, removes sample foot SVGs, and scales bed dynamically by configured length/width", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const captureSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCapture.tsx'), 'utf8');
+  const cssSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/podoload.css'), 'utf8');
+
+  // 1. Scan & Calibration Specifications sidebar removed
+  expect(captureSource.includes('SCAN & CALIBRATION SPECIFICATIONS')).toBe(false);
+  expect(captureSource.includes('podoload-qc-sidebar')).toBe(false);
+
+  // 2. Sample footprint SVG outlines and orientation labels removed
+  expect(captureSource.includes('podoload-foot-silhouette')).toBe(false);
+  expect(captureSource.includes('podoload-orientation-labels')).toBe(false);
+
+  // 3. Dynamic aspect-ratio scaling and dimension labels based on Settings
+  expect(captureSource.includes('aspectRatio: `${Math.max(40, parseFloat(customWidthMm) || 150)} / ${Math.max(40, parseFloat(customHeightMm) || 297)}`')).toBe(true);
+  expect(captureSource.includes('Left Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})')).toBe(true);
+  expect(captureSource.includes('Right Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})')).toBe(true);
+
+  // 4. CSS allows full-height proportional scaling instead of fixed 215x310px
+  expect(cssSource.includes('width: 215px;')).toBe(false);
+  expect(cssSource.includes('height: 310px;')).toBe(false);
+  expect(cssSource.includes('height: 94%;')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

@@ -311,6 +311,10 @@ The system includes an automated clinical verification battery covering all test
 * **Industry-Standard Confirmation Dialog (`ConfirmDiscardModal.tsx`)**: Prompts `"Keep Editing"` vs `"Yes, Clear & Go Home"` before discarding entered patient or exam data.
 * **Complete Reset & Home Routing**: Fixed `Cancel` in `PodoLoadRegistration.tsx`, added `Cancel Exam` across `Capture`, `Process`, `3D Image View`, `Results`, and `Report`, and updated Admin sub-menu `Cancel` handlers to clear all form inputs.
 
+### 28. Clean Capture Bed Layout & Dynamic Aspect-Ratio Scaling (v1.0.89)
+* **Uncluttered Capture Cards (`PodoLoadCapture.tsx`, `podoload.css`)**: Removed the `SCAN & CALIBRATION SPECIFICATIONS` sidebar and sample footprint SVG drawings from Left and Right Foot capture cards.
+* **Settings-Driven Bed Proportions**: Capture bed rectangles now scale dynamically using CSS `aspectRatio` derived from configured sheet width and length (`customWidthMm × customHeightMm`).
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
