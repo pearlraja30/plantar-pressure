@@ -24,6 +24,23 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.98] — 2026-12-01
+#### Unified Plantar Silhouette Outline (`morphologicalClose`) & True Transverse Forefoot/Ball Width Slicing
+
+#### 1. Clinical & Operational Problem Statement
+- **Separated Toe Island Outline Failure (`imageProcessingService.ts`)**: When a plantar footprint had separated toes (for example, an isolated 5th toe island on the left foot), `traceAllOutlines(maskBin, width, height)` produced disconnected contours and `mainOutline` could select only one small toe contour (e.g., `L: 46 mm`) or exclude lateral toes from the red boundary and length measurement.
+- **Diagonal Toe-Margin Width Line (`imageProcessingService.ts`)**: `ballP1` and `ballP2` previously picked global min and max perpendicular projections across the entire outline at different longitudinal heights, producing a diagonal blue width line across the toe bases rather than a clean transverse cross-section across the widest metatarsal/ball zone.
+
+#### 2. End-to-End Architectural Solution
+1. **Morphological Silhouette Unification (`imageProcessingService.ts`)**: Built `rawMaskBin` from active plantar pixels (`mask[i] > 0.5 && smoothed[i] >= 0.05`) and applied `morphologicalClose(rawMaskBin, width, height, Math.max(6, Math.round(Math.min(width, height) * 0.045)))` prior to `traceAllOutlines` so separated toes bridge cleanly into one unified foot silhouette; also aggregated all significant outline polygons (`silhouettePts`) for `outlineMinY`, `outlineMaxY`, `toeVertex`, and `footAxisPca`, and stroked all significant polygons (`poly.length >= 15`) on `annCanvas`.
+2. **Transverse Forefoot/Ball Width Slicing (`imageProcessingService.ts`)**: Replaced global extrema with longitudinal transverse slicing perpendicular to `footAxisDir` (`footPerpDir`) across `50%–82%` of foot length from `heelVertex`, selecting the cross-section with maximum `findPolygonIntersections(mainOutline, sliceOrigin, footPerpDir)` span.
+
+#### 3. Verification & Test Battery
+- Extended Section 58 of `scripts/unit_tests.cjs` to verify `morphologicalClose(rawMaskBin`, `silhouettePts`, and transverse slicing `for (let t = 0.50; t <= 0.82; t += 0.015)`.
+- **141/141** unit tests, **15/15** clinical validation scenarios, and **25/25** E2E runtime checks passed (`0` failures); Vite production build and `npx cap sync` (Android & iOS) succeeded.
+
+---
+
 ### [v1.0.97] — 2026-12-01
 #### Sheet Calibration Accuracy (`mmPerPixel`), Smooth Toe-Preserving 3D Surface & Report Diagram Box Fit
 

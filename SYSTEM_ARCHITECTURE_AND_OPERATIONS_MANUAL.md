@@ -755,6 +755,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Applied `configuredPaperHeightMm / height` for all `origHeight < 2400` scans, disabled erosion on alpha-masked heatmaps, scaled adaptive Gaussian `sigma`, set `yaw = -0.55, pitch = 0.78`, and fitted Page 2 & Page 4 diagram images to fill their containers.
 2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.97`).
 
+### 16.28 Unified Plantar Silhouette & Transverse Forefoot Width Slicing (v1.0.98)
+1. **Whole-Foot Outline & Transverse Slicing (`imageProcessingService.ts`)**:
+   - Applied `morphologicalClose` on active plantar pixels (`mask[i] > 0.5 && smoothed[i] >= 0.05`) before `traceAllOutlines`, aggregated `silhouettePts`, and scanned transverse slices perpendicular to `footAxisDir` across `50%–82%` of foot length from `heelVertex` for `ballP1`–`ballP2`.
+2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.98`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

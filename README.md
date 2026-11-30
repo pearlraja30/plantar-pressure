@@ -347,6 +347,10 @@ The system includes an automated clinical verification battery covering all test
 * **Universal Sheet Scaling (`imageProcessingService.ts`)**: Calibrates `mmPerPixel = configuredPaperHeightMm / height` for all `origHeight < 2400` scans regardless of aspect ratio.
 * **Smooth Complete 3D & Fitted Report Diagrams (`heatmap3DService.ts`, `PodoLoad3DView.tsx`, `PodoLoadReportPages.tsx`)**: Preserves all 5 toes on alpha-masked heatmaps, increases adaptive Gaussian smoothing, tilts 3D view to `pitch = 0.78`, and sizes Page 2 & Page 4 diagram images to fill their boxes cleanly.
 
+### 37. Unified Plantar Silhouette & Transverse Forefoot Width Slicing (v1.0.98)
+* **Unified Whole-Foot Outline (`imageProcessingService.ts`)**: Applies `morphologicalClose` on active plantar pixels before `traceAllOutlines` and aggregates `silhouettePts` across all significant contours so separated toes are never isolated as `mainOutline` on either left or right foot.
+* **True Transverse Ball Width (`imageProcessingService.ts`)**: Scans perpendicular slices (`footPerpDir`) across `50%–82%` of foot length from `heelVertex` to mark `ballP1`–`ballP2` across the widest metatarsal/ball cross-section.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

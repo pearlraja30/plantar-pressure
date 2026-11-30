@@ -12,6 +12,7 @@ import {
   computePCA,
   findPolygonIntersections,
   traceAllOutlines,
+  morphologicalClose,
   Point2D,
 } from './podoIMatProcessing';
 
@@ -1363,27 +1364,35 @@ export async function processHarrisMatScan(
   regionalAnalysis.contactAreaCm2 = Number(contactAreaCm2.toFixed(1));
 
   // Build Podo I Mat Geometric Outline, Heel PCA Axis, Length/Breadth Segments & Max-Peak Line Drop in crop coordinates
-  const maskBin = new Uint8Array(width * height);
+  const rawMaskBin = new Uint8Array(width * height);
   for (let i = 0; i < width * height; i++) {
-    maskBin[i] = mask[i] > 0.5 ? 1 : 0;
+    rawMaskBin[i] = mask[i] > 0.5 && smoothed[i] >= 0.05 ? 1 : 0;
   }
+  // Morphologically close small gaps between toes, forefoot, and arch so the whole foot forms one unified silhouette
+  const closeRadius = Math.max(6, Math.round(Math.min(width, height) * 0.045));
+  const maskBin = morphologicalClose(rawMaskBin, width, height, closeRadius);
   const tracedOutlines = traceAllOutlines(maskBin, width, height);
   let mainOutline: Point2D[] = [];
+  const allOutlinePts: Point2D[] = [];
   for (const poly of tracedOutlines) {
+    if (poly.length >= 15) {
+      allOutlinePts.push(...poly);
+    }
     if (poly.length > mainOutline.length) mainOutline = poly;
   }
+  const silhouettePts = allOutlinePts.length >= 10 ? allOutlinePts : mainOutline;
 
-  const outlineMinY = mainOutline.length > 0 ? Math.min(...mainOutline.map((p) => p.y)) : minY;
-  const outlineMaxY = mainOutline.length > 0 ? Math.max(...mainOutline.map((p) => p.y)) : maxY;
+  const outlineMinY = silhouettePts.length > 0 ? Math.min(...silhouettePts.map((p) => p.y)) : minY;
+  const outlineMaxY = silhouettePts.length > 0 ? Math.max(...silhouettePts.map((p) => p.y)) : maxY;
   const outlineH = Math.max(1, outlineMaxY - outlineMinY);
 
   // Heel part = lower third of outline (Steps 24-25)
   const heelCutY = outlineMinY + (2 / 3) * outlineH;
-  const heelPts = mainOutline.filter((p) => p.y >= heelCutY);
-  const heelPca = computePCA(heelPts.length >= 5 ? heelPts : mainOutline);
+  const heelPts = silhouettePts.filter((p) => p.y >= heelCutY);
+  const heelPca = computePCA(heelPts.length >= 5 ? heelPts : silhouettePts);
   const heelAxisDir = heelPca.direction.y < 0 ? { x: -heelPca.direction.x, y: -heelPca.direction.y } : heelPca.direction;
 
-  // Foot length segment: heel vertex (bottom intersection with heel axis) -> farthest toe vertex (Steps 26-29)
+  // Foot length segment: heel vertex (bottom intersection with heel axis) -> farthest/highest toe vertex (Steps 26-29)
   const heelIntersections = mainOutline.length >= 3 ? findPolygonIntersections(mainOutline, heelPca.mean, heelAxisDir) : [];
   let heelVertex: Point2D = { x: heelPca.mean.x, y: outlineMaxY };
   if (heelIntersections.length > 0) {
@@ -1392,7 +1401,7 @@ export async function processHarrisMatScan(
   }
   let toeVertex: Point2D = { x: heelPca.mean.x, y: outlineMinY };
   let maxToeDist = 0;
-  for (const pt of mainOutline) {
+  for (const pt of silhouettePts) {
     const d = Math.hypot(pt.x - heelVertex.x, pt.y - heelVertex.y);
     if (d > maxToeDist) {
       maxToeDist = d;
@@ -1419,25 +1428,54 @@ export async function processHarrisMatScan(
     heelP2 = heelWidthHits[heelWidthHits.length - 1];
   }
 
-  // Ball breadth segment: leftmost to rightmost vertex perpendicular to the foot principal axis across the widest part of the foot (Steps 34-36)
+  // Ball breadth segment: scan transverse slices perpendicular to the foot principal axis across the forefoot/ball zone (50%-82% from heel)
   const footLenPxGeo = Math.max(1, Math.hypot(toeVertex.x - heelVertex.x, toeVertex.y - heelVertex.y));
-  const footAxisPca = mainOutline.length >= 5 ? computePCA(mainOutline) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
+  const footAxisPca = silhouettePts.length >= 5 ? computePCA(silhouettePts) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
   const axisMean = footAxisPca.mean;
   const footAxisDir = footAxisPca.direction.y < 0 ? { x: -footAxisPca.direction.x, y: -footAxisPca.direction.y } : footAxisPca.direction;
   const footPerpDir = { x: -footAxisDir.y, y: footAxisDir.x };
-  const ballSearch = mainOutline.length >= 2 ? mainOutline : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
+  const ballSearch = silhouettePts.length >= 2 ? silhouettePts : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
   let ballP1: Point2D = ballSearch[0];
   let ballP2: Point2D = ballSearch[0];
-  let minOff = Infinity;
-  let maxOff = -Infinity;
-  for (const pt of ballSearch) {
-    const off = (pt.x - axisMean.x) * footPerpDir.x + (pt.y - axisMean.y) * footPerpDir.y;
-    if (off < minOff) { minOff = off; ballP1 = pt; }
-    if (off > maxOff) { maxOff = off; ballP2 = pt; }
+  let bestBallSpan = 0;
+
+  if (mainOutline.length >= 3) {
+    for (let t = 0.50; t <= 0.82; t += 0.015) {
+      const sliceOrigin: Point2D = {
+        x: heelVertex.x + t * (toeVertex.x - heelVertex.x),
+        y: heelVertex.y + t * (toeVertex.y - heelVertex.y),
+      };
+      const hits = findPolygonIntersections(mainOutline, sliceOrigin, footPerpDir);
+      if (hits.length >= 2) {
+        hits.sort(
+          (a, b) =>
+            (a.x - sliceOrigin.x) * footPerpDir.x + (a.y - sliceOrigin.y) * footPerpDir.y -
+            ((b.x - sliceOrigin.x) * footPerpDir.x + (b.y - sliceOrigin.y) * footPerpDir.y)
+        );
+        const pFirst = hits[0];
+        const pLast = hits[hits.length - 1];
+        const span = Math.hypot(pLast.x - pFirst.x, pLast.y - pFirst.y);
+        if (span > bestBallSpan) {
+          bestBallSpan = span;
+          ballP1 = pFirst;
+          ballP2 = pLast;
+        }
+      }
+    }
+  }
+
+  if (bestBallSpan <= 0) {
+    let minOff = Infinity;
+    let maxOff = -Infinity;
+    for (const pt of ballSearch) {
+      const off = (pt.x - axisMean.x) * footPerpDir.x + (pt.y - axisMean.y) * footPerpDir.y;
+      if (off < minOff) { minOff = off; ballP1 = pt; }
+      if (off > maxOff) { maxOff = off; ballP2 = pt; }
+    }
   }
 
   // Always prefer real image-derived geometry if primary Podo I Mat didn't populate
-  if (mainOutline.length >= 10) {
+  if (silhouettePts.length >= 10) {
     const geoLenMm = Math.round(footLenPxGeo * mmPerPixel);
     const geoBallMm = Math.round(Math.hypot(ballP2.x - ballP1.x, ballP2.y - ballP1.y) * mmPerPixel);
     const geoHeelMm = Math.round(Math.hypot(heelP2.x - heelP1.x, heelP2.y - heelP1.y) * mmPerPixel);
@@ -1496,16 +1534,18 @@ export async function processHarrisMatScan(
         const dotR = lw * 1.8;
 
         // 1. Red foot outline
-        if (mainOutline.length >= 3) {
-          actx.beginPath();
-          actx.moveTo(mainOutline[0].x - cropX0, mainOutline[0].y - cropY0);
-          for (let i = 1; i < mainOutline.length; i++) {
-            actx.lineTo(mainOutline[i].x - cropX0, mainOutline[i].y - cropY0);
+        for (const poly of tracedOutlines) {
+          if (poly.length >= 15) {
+            actx.beginPath();
+            actx.moveTo(poly[0].x - cropX0, poly[0].y - cropY0);
+            for (let i = 1; i < poly.length; i++) {
+              actx.lineTo(poly[i].x - cropX0, poly[i].y - cropY0);
+            }
+            actx.closePath();
+            actx.strokeStyle = '#ef4444';
+            actx.lineWidth = lw;
+            actx.stroke();
           }
-          actx.closePath();
-          actx.strokeStyle = '#ef4444';
-          actx.lineWidth = lw;
-          actx.stroke();
         }
 
         // 2. Green heel longitudinal axis
