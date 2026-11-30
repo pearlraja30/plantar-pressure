@@ -340,6 +340,9 @@ The system includes an automated clinical verification battery covering all test
 ### 34. Symmetrical Capture Card Alignment & Expanded Bed Sizing (v1.0.95)
 * **Pixel-Aligned Capture Cards (`PodoLoadCapture.tsx`, `podoload.css`)**: Added equal-height `64px` mode-info strips and `align-items: stretch` grid rules so Left and Right capture beds and action buttons align cleanly across `Scanner`, `Import`, and `Camera` modes, with an expanded `clamp(440px, 58vh, 640px)` viewport and `96%` orientation-aware `aspectRatio` bed sizing.
 
+### 35. Axis-Projected Widest Ball Width, Highest-Toe Length & `HIGH IMPRESSION` Line Drop (v1.0.96)
+* **Podo I Mat Axis-Projected Morphometry (`imageProcessingService.ts`)**: Projects outline vertices onto `footPerpDir` perpendicular to the foot PCA axis to mark the true widest ball breadth (`W: XX mm`), marks the highest/farthest toe tip for foot length (`L: XXX mm`), and draws a yellow leader line drop to **`HIGH IMPRESSION (C<n> · <pct>%)`** at the highest pressure pixel.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

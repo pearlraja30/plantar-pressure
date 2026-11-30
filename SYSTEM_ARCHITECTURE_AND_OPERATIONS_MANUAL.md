@@ -745,6 +745,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added equal-height `minHeight: '64px'` mode-info strips across `Scanner`, `Import`, and `Camera` modes, `align-items: stretch`, expanded viewport height `clamp(440px, 58vh, 640px)`, and orientation-aware `96%` `aspectRatio` scaling.
 2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.95`).
 
+### 16.26 Axis-Projected Widest Width, Highest-Toe Length & `HIGH IMPRESSION` Drop (v1.0.96)
+1. **Geometric & Peak Callout Refinement (`imageProcessingService.ts`)**:
+   - Computes ball breadth perpendicular to the foot PCA axis (`footPerpDir`) across the full outline, marks the highest toe tip for length, and renders inline `L:` / `W:` tags plus `HIGH IMPRESSION (C<n> · <pct>%)` line-drop highlight.
+2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.96`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

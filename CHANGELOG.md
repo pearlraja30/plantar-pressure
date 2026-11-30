@@ -24,6 +24,40 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.96] — 2026-12-01
+#### Axis-Projected Widest Ball Width, Highest-Toe Length & "HIGH IMPRESSION" Line-Drop Highlight
+
+#### 1. Clinical & Operational Problem Statement
+- `imageProcessingService.ts` previously computed `ballBreadthSegment` using raw horizontal `pt.x - axisMean.x` within a fixed `55%–82%` Y band rather than projecting perpendicular to the **foot principal axis** (`footPerpDir`) across the widest foot margins, and labeled the peak callout `MAX` instead of `HIGH IMPRESSION`.
+
+#### 2. Why the Change Was Suggested
+- **True Podo I Mat Axis-Projected Width & Highest-Toe Length**: Length must always connect the heel vertex to whichever toe tip is highest/farthest (`toeVertex`), and width must always connect the leftmost and rightmost outline vertices perpendicular to the foot's principal axis (`footPerpDir`) where the foot is widest.
+- **Explicit High Impression Line Drop**: Clinicians reviewing processed scans need a clear leader drop line from the highest-pressure pixel to a `HIGH IMPRESSION (C<n> · <pct>%)` callout alongside inline `L: ... mm` and `W: ... mm` tags.
+
+#### 3. Technical Root Cause Analysis
+- `ballP1` / `ballP2` in `imageProcessingService.ts` used unrotated `pt.x` offsets instead of `(pt - axisMean) · footPerpDir`.
+
+#### 4. End-to-End Architectural Solution
+1. **Axis-Projected Widest Breadth (`src/services/imageProcessingService.ts`)**:
+   - Computed `footAxisDir` via `computePCA(mainOutline)` and `footPerpDir = { x: -footAxisDir.y, y: footAxisDir.x }`, selecting `ballP1` and `ballP2` as the extreme minimum and maximum projections across `mainOutline`.
+2. **Inline Dimension Tags & `HIGH IMPRESSION` Line Drop**:
+   - Added inline `L: {footLengthMm} mm` and `W: {forefootWidthMm} mm` tags beside the blue measurement lines and updated the yellow peak target + leader drop-line callout to `HIGH IMPRESSION ({peakCat} · {pct}%)`.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/services/imageProcessingService.ts` — Axis-projected `footPerpDir` widest ball breadth, highest-toe length, inline `L:` / `W:` tags, and `HIGH IMPRESSION` line-drop callout.
+- `scripts/unit_tests.cjs` — Updated Section 58 verifying `footPerpDir` and `HIGH IMPRESSION`.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `141 / 141` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **E2E Runtime Suite**: `25 / 25` runtime checks passed.
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Process & Results**: Tilted footprints now report exact axis-orthogonal ball width and display crystal-clear `L:`, `W:`, and `HIGH IMPRESSION` callouts.
+
+---
+
 ### [v1.0.95] — 2026-12-01
 #### Capture Card Vertical Alignment & Expanded Proportional Capture Bed Sizing
 

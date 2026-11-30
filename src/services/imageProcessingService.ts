@@ -1420,19 +1420,19 @@ export async function processHarrisMatScan(
     heelP2 = heelWidthHits[heelWidthHits.length - 1];
   }
 
-  // Ball breadth segment: leftmost to rightmost vertex in forefoot ball zone (Steps 34-36)
+  // Ball breadth segment: leftmost to rightmost vertex perpendicular to the foot principal axis across the widest part of the foot (Steps 34-36)
   const footLenPxGeo = Math.max(1, Math.hypot(toeVertex.x - heelVertex.x, toeVertex.y - heelVertex.y));
-  const ballMinY = heelVertex.y - 0.82 * footLenPxGeo;
-  const ballMaxY = heelVertex.y - 0.55 * footLenPxGeo;
-  const ballZonePts = mainOutline.filter((p) => p.y >= ballMinY && p.y <= ballMaxY);
-  const ballSearch = ballZonePts.length >= 2 ? ballZonePts : mainOutline;
-  const axisMean = mainOutline.length >= 2 ? computePCA(mainOutline).mean : { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
-  let ballP1: Point2D = ballSearch[0] || { x: minX, y: (ballMinY + ballMaxY) / 2 };
-  let ballP2: Point2D = ballSearch[0] || { x: maxX, y: (ballMinY + ballMaxY) / 2 };
+  const footAxisPca = mainOutline.length >= 5 ? computePCA(mainOutline) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
+  const axisMean = footAxisPca.mean;
+  const footAxisDir = footAxisPca.direction.y < 0 ? { x: -footAxisPca.direction.x, y: -footAxisPca.direction.y } : footAxisPca.direction;
+  const footPerpDir = { x: -footAxisDir.y, y: footAxisDir.x };
+  const ballSearch = mainOutline.length >= 2 ? mainOutline : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
+  let ballP1: Point2D = ballSearch[0];
+  let ballP2: Point2D = ballSearch[0];
   let minOff = Infinity;
   let maxOff = -Infinity;
   for (const pt of ballSearch) {
-    const off = pt.x - axisMean.x;
+    const off = (pt.x - axisMean.x) * footPerpDir.x + (pt.y - axisMean.y) * footPerpDir.y;
     if (off < minOff) { minOff = off; ballP1 = pt; }
     if (off > maxOff) { maxOff = off; ballP2 = pt; }
   }
@@ -1545,10 +1545,29 @@ export async function processHarrisMatScan(
         drawBlueSegment(ballP1, ballP2);
         drawBlueSegment(heelP1, heelP2);
 
-        // 4. Maximum Pressure Peak Target + Line Drop Callout
+        // Dimension labels for Length (highest toe to heel) and Ball Width (widest margins)
+        const dimFontSize = Math.max(9, Math.round(cropW * 0.036));
+        actx.font = `bold ${dimFontSize}px sans-serif`;
+        const drawDimTag = (text: string, tx: number, ty: number) => {
+          const wTag = actx.measureText(text).width + 8;
+          const hTag = dimFontSize + 6;
+          const clampedX = Math.max(2, Math.min(cropW - wTag - 2, tx - wTag / 2));
+          const clampedY = Math.max(2, Math.min(cropH - hTag - 2, ty - hTag / 2));
+          actx.fillStyle = 'rgba(30, 58, 138, 0.88)';
+          actx.fillRect(clampedX, clampedY, wTag, hTag);
+          actx.strokeStyle = '#93c5fd';
+          actx.lineWidth = 1;
+          actx.strokeRect(clampedX, clampedY, wTag, hTag);
+          actx.fillStyle = '#ffffff';
+          actx.fillText(text, clampedX + 4, clampedY + dimFontSize + 1);
+        };
+        drawDimTag(`L: ${footLengthMm} mm`, (heelVertex.x + toeVertex.x) / 2 - cropX0, (heelVertex.y + toeVertex.y) / 2 - cropY0 + 18);
+        drawDimTag(`W: ${forefootWidthMm} mm`, (ballP1.x + ballP2.x) / 2 - cropX0, (ballP1.y + ballP2.y) / 2 - cropY0 - 12);
+
+        // 4. Highest Impression Peak Target + Line Drop Callout
         const pkX = maxPeakX - cropX0;
         const pkY = maxPeakY - cropY0;
-        const ringR = Math.max(7, Math.min(cropW, cropH) * 0.032);
+        const ringR = Math.max(7, Math.min(cropW, cropH) * 0.034);
         actx.beginPath();
         actx.arc(pkX, pkY, ringR, 0, Math.PI * 2);
         actx.strokeStyle = '#facc15';
@@ -1560,31 +1579,31 @@ export async function processHarrisMatScan(
         actx.fillStyle = '#ffffff';
         actx.fill();
 
-        // Line drop from peak to callout badge
+        // Line drop from highest impression to callout badge
         const dropToRight = pkX < cropW * 0.55;
-        const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.6) : Math.max(8, pkX - ringR * 2.6);
-        const elbowY = Math.max(18, pkY - ringR * 2.2);
+        const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.5) : Math.max(8, pkX - ringR * 2.5);
+        const elbowY = Math.max(18, pkY - ringR * 2.1);
         actx.beginPath();
         actx.moveTo(pkX, pkY);
         actx.lineTo(elbowX, elbowY);
-        actx.lineTo(dropToRight ? Math.min(cropW - 4, elbowX + 18) : Math.max(4, elbowX - 18), elbowY);
+        actx.lineTo(dropToRight ? Math.min(cropW - 4, elbowX + 16) : Math.max(4, elbowX - 16), elbowY);
         actx.strokeStyle = '#facc15';
-        actx.lineWidth = lw * 1.1;
+        actx.lineWidth = lw * 1.15;
         actx.stroke();
 
-        const label = `MAX ${peakCat} (${Math.round(maxPeakVal * 100)}%)`;
-        const fontSize = Math.max(10, Math.round(cropW * 0.042));
+        const label = `HIGH IMPRESSION (${peakCat} · ${Math.round(maxPeakVal * 100)}%)`;
+        const fontSize = Math.max(9, Math.round(cropW * 0.036));
         actx.font = `bold ${fontSize}px sans-serif`;
         const tw = actx.measureText(label).width;
         const boxW = tw + 10;
         const boxH = fontSize + 8;
-        const boxX = dropToRight ? Math.min(cropW - boxW - 2, elbowX + 18) : Math.max(2, elbowX - 18 - boxW);
+        const boxX = dropToRight ? Math.min(cropW - boxW - 2, elbowX + 16) : Math.max(2, elbowX - 16 - boxW);
         const boxY = Math.max(2, elbowY - boxH / 2);
 
-        actx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        actx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         actx.fillRect(boxX, boxY, boxW, boxH);
         actx.strokeStyle = '#facc15';
-        actx.lineWidth = 1.2;
+        actx.lineWidth = 1.3;
         actx.strokeRect(boxX, boxY, boxW, boxH);
         actx.fillStyle = '#fef08a';
         actx.fillText(label, boxX + 5, boxY + fontSize + 2);

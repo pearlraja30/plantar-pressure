@@ -6746,7 +6746,8 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('drawBlueSegment(heelVertex, toeVertex)')).toBe(true);
   expect(imgProcSource.includes('drawBlueSegment(ballP1, ballP2)')).toBe(true);
   expect(imgProcSource.includes('drawBlueSegment(heelP1, heelP2)')).toBe(true);
-  expect(imgProcSource.includes('MAX ${peakCat}')).toBe(true);
+  expect(imgProcSource.includes('HIGH IMPRESSION (${peakCat}')).toBe(true);
+  expect(imgProcSource.includes('footPerpDir')).toBe(true);
 
   // 3. Process and Results display annotatedDataUrl with toggle
   expect(processSource.includes('showGeometryOverlay')).toBe(true);
