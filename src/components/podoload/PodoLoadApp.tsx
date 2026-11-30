@@ -28,6 +28,7 @@ import { safeStorage, stripHeavyCasePayloads, computeSha256 } from '../../servic
 import { generateSyntheticFootprintHeatmap, generateSyntheticHarrisMatScan } from '../../services/imageProcessingService';
 import { PodoLoadRoleModal } from './PodoLoadRoleModal';
 import { PodoLoadDatabaseViewer } from './PodoLoadDatabaseViewer';
+import { ConfirmDiscardModal } from './ConfirmDiscardModal';
 
 // Purge all legacy stale/demo data and ensure fresh clean state without quota exhaustion
 const PURE_STORAGE_KEY = 'podoload_fresh_v3';
@@ -110,6 +111,7 @@ export function PodoLoadApp() {
   // Real hardware scanner state & live synchronized System Settings
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
   const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(true);
+  const [showCancelExamModal, setShowCancelExamModal] = useState<boolean>(false);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => dbService.getSettingsSync());
 
   useEffect(() => {
@@ -714,6 +716,28 @@ export function PodoLoadApp() {
     setRightHeatmapUrl(null);
     setLeftAnalysis(null);
     setRightAnalysis(null);
+  };
+
+  // Cancel active exam: clear all entered values & scans and return to Home page
+  const handleCancelExamToHome = () => {
+    setShowCancelExamModal(false);
+    setSelectedPatientId('');
+    setSelectedCaseId('');
+    setActiveLoadedCase(null);
+    setCurrentStep(1);
+    setLeftFoot(null);
+    setRightFoot(null);
+    setLeftHeatmapUrl(null);
+    setRightHeatmapUrl(null);
+    setLeftAnalysis(null);
+    setRightAnalysis(null);
+    if (currentUser.role === 'admin') {
+      setCurrentSection('admin');
+    } else if (currentUser.role === 'superadmin') {
+      setCurrentSection('superadmin');
+    } else {
+      setCurrentSection('patient_search');
+    }
   };
 
   // Step 1: Save Patient & Proceed
@@ -1505,7 +1529,7 @@ export function PodoLoadApp() {
               onSelectPatient={(p) => setSelectedPatientId(p ? p.id : '')}
               onSelectReport={(cid, step = 5) => handleSelectReport(cid, step)}
               onStartNewReportForPatient={handleStartNewReportForPatient}
-              onCancel={handleStartNewExam}
+              onCancel={handleCancelExamToHome}
             />
           )}
 
@@ -1518,6 +1542,7 @@ export function PodoLoadApp() {
               onUpdateRightFoot={setRightFoot}
               onBack={() => handleStepClick(1)}
               onContinue={() => handleStepClick(3)}
+              onCancelExam={() => setShowCancelExamModal(true)}
               onOpenLiveScannerWizard={handleOpenLiveScannerWizard}
             />
           )}
@@ -1532,6 +1557,7 @@ export function PodoLoadApp() {
               onUpdateHeatmaps={handleUpdateHeatmaps}
               onBack={() => handleStepClick(2)}
               onContinue={() => handleStepClick(4)}
+              onCancelExam={() => setShowCancelExamModal(true)}
             />
           )}
 
@@ -1545,6 +1571,7 @@ export function PodoLoadApp() {
               include3dInPrint={include3dInPrint}
               onToggleInclude3dInPrint={setInclude3dInPrint}
               onBack={() => handleStepClick(3)}
+              onCancelExam={() => setShowCancelExamModal(true)}
               onContinueToResults={() => handleStepClick(4)}
               onContinueToReport={() => handleStepClick(5)}
             />
@@ -1563,6 +1590,7 @@ export function PodoLoadApp() {
               onUpdateHeatmaps={handleUpdateHeatmaps}
               onBack={() => handleStepClick(3)}
               onContinue={() => handleStepClick(5)}
+              onCancelExam={() => setShowCancelExamModal(true)}
             />
           )}
 
@@ -1580,6 +1608,7 @@ export function PodoLoadApp() {
               include3dInPrint={include3dInPrint}
               onToggleInclude3dInPrint={setInclude3dInPrint}
               onBack={() => handleStepClick(4)}
+              onCancelExam={() => setShowCancelExamModal(true)}
               onFinishExam={() => {
                 handleStartNewExam();
                 setCurrentSection('patient_search');
@@ -1772,6 +1801,22 @@ export function PodoLoadApp() {
           onOpenAdmin={handleOpenAdminSection}
         />
       </div>
+
+      {/* Global Exam Cancel & Discard Confirmation Dialog */}
+      <ConfirmDiscardModal
+        isOpen={showCancelExamModal}
+        title="Cancel Current Examination?"
+        message="Do you want to confirm this cancel? All unsaved scans, heatmaps, and exam measurements will be cleared and you will return to the Home page."
+        detailText={
+          selectedPatient?.name
+            ? `Active Patient: ${selectedPatient.name} (${selectedPatient.mrn})`
+            : undefined
+        }
+        confirmLabel="Yes, Cancel & Go Home"
+        cancelLabel="Keep Working"
+        onConfirm={handleCancelExamToHome}
+        onCancel={() => setShowCancelExamModal(false)}
+      />
 
       {/* Embedded Live Camera Scanner Wizard Modal (When explicitly opened) */}
       <ScannerWizardModal

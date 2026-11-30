@@ -16,6 +16,7 @@ interface PodoLoadResultsProps {
   onUpdateHeatmaps?: (leftUrl: string, rightUrl: string, leftProcessed: any, rightProcessed: any) => void;
   onBack: () => void;
   onContinue: () => void;
+  onCancelExam?: () => void;
 }
 
 export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
@@ -29,6 +30,7 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
   onUpdateHeatmaps,
   onBack,
   onContinue,
+  onCancelExam,
 }) => {
   const [viewMode, setViewMode] = useState<'raw' | 'heatmap' | 'overlay'>('heatmap');
   const [opacity, setOpacity] = useState<number>(0.85);
@@ -760,9 +762,21 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
 
       {/* Bottom Action Footer */}
       <div className="podoload-bottom-actions-bar">
-        <button type="button" className="podoload-btn-secondary" onClick={onBack}>
-          Back to process
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="button" className="podoload-btn-secondary" onClick={onBack}>
+            Back to process
+          </button>
+          {onCancelExam && (
+            <button
+              type="button"
+              className="podoload-btn-secondary"
+              style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+              onClick={onCancelExam}
+            >
+              Cancel Exam
+            </button>
+          )}
+        </div>
 
         <button type="button" className="podoload-btn-primary" onClick={onContinue}>
           Next: view report

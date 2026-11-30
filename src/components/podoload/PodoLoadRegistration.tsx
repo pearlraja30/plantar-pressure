@@ -16,6 +16,7 @@ import {
 import { Capacitor } from '@capacitor/core';
 import { Patient, AnalysisCase, PatientIdConfig, PatientIdMode } from '../../types';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
+import { ConfirmDiscardModal } from './ConfirmDiscardModal';
 
 interface PodoLoadRegistrationProps {
   patients: Patient[];
@@ -230,6 +231,15 @@ export const PodoLoadRegistration: React.FC<PodoLoadRegistrationProps> = ({
     setTimeFilterMode('all');
     setReportSearchQuery('');
     onSelectPatient(undefined);
+  };
+
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+
+  const handleConfirmCancelRegistration = () => {
+    setShowCancelConfirm(false);
+    handleStartNewPatient();
+    setSearchQuery('');
+    onCancel();
   };
 
   const handleSwitchPatient = () => {
@@ -1056,7 +1066,11 @@ export const PodoLoadRegistration: React.FC<PodoLoadRegistrationProps> = ({
 
       {/* Bottom Action Footer */}
       <div className="podoload-bottom-actions-bar">
-        <button type="button" className="podoload-btn-secondary" onClick={onCancel}>
+        <button
+          type="button"
+          className="podoload-btn-secondary"
+          onClick={() => setShowCancelConfirm(true)}
+        >
           Cancel
         </button>
 
@@ -1068,6 +1082,21 @@ export const PodoLoadRegistration: React.FC<PodoLoadRegistrationProps> = ({
           {Capacitor.isNativePlatform() ? 'Save and continue to capture' : 'Save and continue to scan'}
         </button>
       </div>
+
+      <ConfirmDiscardModal
+        isOpen={showCancelConfirm}
+        title="Cancel Patient Registration?"
+        message="Do you want to confirm this cancel? All entered patient details will be cleared and you will return to the Home page."
+        detailText={
+          name.trim() || mobile.trim() || clinicalHistory.trim()
+            ? `Entered data will be discarded${name.trim() ? `: Patient "${name.trim()}" (${patientId})` : ''}`
+            : undefined
+        }
+        confirmLabel="Yes, Clear & Go Home"
+        cancelLabel="Keep Editing"
+        onConfirm={handleConfirmCancelRegistration}
+        onCancel={() => setShowCancelConfirm(false)}
+      />
     </div>
   );
 };

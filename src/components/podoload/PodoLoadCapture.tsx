@@ -53,6 +53,7 @@ interface PodoLoadCaptureProps {
   onUpdateRightFoot: (data: FootCaptureData | null) => void;
   onBack: () => void;
   onContinue: () => void;
+  onCancelExam?: () => void;
   onOpenLiveScannerWizard?: (side?: 'Left' | 'Right') => void;
 }
 
@@ -63,6 +64,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
   onUpdateRightFoot,
   onBack,
   onContinue,
+  onCancelExam,
   onOpenLiveScannerWizard,
 }) => {
   // Device detection: Web and Windows PC vs Mobile
@@ -1977,9 +1979,21 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
 
       {/* Bottom Action Footer */}
       <div className="podoload-bottom-actions-bar">
-        <button type="button" className="podoload-btn-secondary" onClick={onBack}>
-          Back
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="button" className="podoload-btn-secondary" onClick={onBack}>
+            Back
+          </button>
+          {onCancelExam && (
+            <button
+              type="button"
+              className="podoload-btn-secondary"
+              style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+              onClick={onCancelExam}
+            >
+              Cancel Exam
+            </button>
+          )}
+        </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <span style={{ fontSize: '0.75rem', color: '#657e84', fontWeight: 500 }}>

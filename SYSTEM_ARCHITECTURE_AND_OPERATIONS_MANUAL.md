@@ -695,6 +695,14 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - `Include 3D image in Print / PDF` checkbox controls whether 3D surface snapshots are rendered in `window.print()` and appended via `append3DSurfacePage()` in generated PDFs.
 4. **Verification**: **134/134** unit tests and **15/15** clinical scenarios passed (`v1.0.87`).
 
+### 16.18 Cancel Confirmation Dialog & Clean Home Routing (v1.0.88)
+1. **Confirmation Modal (`ConfirmDiscardModal.tsx`)**:
+   - Accessible dialog (`role="dialog"`, `Escape` dismissal) prompting **`Keep Editing`** vs **`Yes, Clear & Go Home`** before discarding entered patient/exam data.
+2. **Full Exam & Sub-Menu Reset**:
+   - `handleCancelExamToHome()` clears all registration fields, captured scans, heatmaps, and analyses and routes back to the Home page (`patient_search`).
+   - Wired `Cancel Exam` across `Capture`, `Process`, `3D View`, `Results`, and `Report`, and updated `PodoLoadAdmin.tsx` sub-menu `Cancel` buttons to clear form fields.
+3. **Verification**: **135/135** unit tests and **15/15** clinical scenarios passed (`v1.0.88`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

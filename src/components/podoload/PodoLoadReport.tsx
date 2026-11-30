@@ -20,6 +20,7 @@ interface PodoLoadReportProps {
   include3dInPrint?: boolean;
   onToggleInclude3dInPrint?: (include: boolean) => void;
   onBack: () => void;
+  onCancelExam?: () => void;
   onFinishExam: () => void;
   onSaveToArchive: (updatedCase: Partial<AnalysisCase>) => void;
   onOpenArchive?: () => void;
@@ -143,6 +144,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   include3dInPrint: include3dProp,
   onToggleInclude3dInPrint,
   onBack,
+  onCancelExam,
   onFinishExam,
   onSaveToArchive,
   onOpenArchive,
@@ -1138,9 +1140,21 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
 
       {/* Bottom Action Footer */}
       <div className="podoload-bottom-actions-bar">
-        <button type="button" className="podoload-btn-secondary" onClick={onBack}>
-          Back to results
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="button" className="podoload-btn-secondary" onClick={onBack}>
+            Back to results
+          </button>
+          {onCancelExam && (
+            <button
+              type="button"
+              className="podoload-btn-secondary"
+              style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+              onClick={onCancelExam}
+            >
+              Cancel Exam
+            </button>
+          )}
+        </div>
 
         <button
           type="button"

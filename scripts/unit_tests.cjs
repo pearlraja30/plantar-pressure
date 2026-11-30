@@ -6573,6 +6573,51 @@ it("Verifies heatmap3DService, PodoLoad3DView UI, Sidebar menu, and Report/PDF 3
   expect(pdfSource.includes('Report3DPrintOptions')).toBe(true);
 });
 
+console.log("\n--- SECTION 54: Cancel Confirmation Dialog, Form Clearing & Home Navigation Across All Menus ---");
+
+it("Verifies ConfirmDiscardModal, Registration Cancel reset & Home routing, and Cancel Exam across all exam screens", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const modalPath = path.resolve(__dirname, '../src/components/podoload/ConfirmDiscardModal.tsx');
+  expect(fs.existsSync(modalPath)).toBe(true);
+  const modalSource = fs.readFileSync(modalPath, 'utf8');
+  expect(modalSource.includes('role="dialog"')).toBe(true);
+  expect(modalSource.includes('Escape')).toBe(true);
+  expect(modalSource.includes('onConfirm')).toBe(true);
+  expect(modalSource.includes('onCancel')).toBe(true);
+
+  const regSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadRegistration.tsx'), 'utf8');
+  expect(regSource.includes('ConfirmDiscardModal')).toBe(true);
+  expect(regSource.includes('handleConfirmCancelRegistration')).toBe(true);
+  expect(regSource.includes('Cancel Patient Registration?')).toBe(true);
+
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  expect(appSource.includes('handleCancelExamToHome')).toBe(true);
+  expect(appSource.includes("setCurrentSection('patient_search')")).toBe(true);
+  expect(appSource.includes('onCancel={handleCancelExamToHome}')).toBe(true);
+  expect(appSource.includes('showCancelExamModal')).toBe(true);
+
+  // Verify Cancel Exam is wired across Capture, Process, 3D View, Results, and Report
+  const captureSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCapture.tsx'), 'utf8');
+  const processSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadProcess.tsx'), 'utf8');
+  const view3dSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoad3DView.tsx'), 'utf8');
+  const resultsSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadResults.tsx'), 'utf8');
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  const adminSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadAdmin.tsx'), 'utf8');
+
+  expect(captureSource.includes('Cancel Exam')).toBe(true);
+  expect(processSource.includes('Cancel Exam')).toBe(true);
+  expect(view3dSource.includes('Cancel Exam')).toBe(true);
+  expect(resultsSource.includes('Cancel Exam')).toBe(true);
+  expect(reportSource.includes('Cancel Exam')).toBe(true);
+
+  // Admin sub-menu Cancel buttons clear entered fields
+  expect(adminSource.includes("setShowAddTech(false);\n                          setNewTechName('')")).toBe(true);
+  expect(adminSource.includes("setShowAddHosp(false);\n                          setNewHospName('')")).toBe(true);
+  expect(adminSource.includes("setShowAddDoc(false);\n                          setNewDocName('')")).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

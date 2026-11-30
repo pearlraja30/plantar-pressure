@@ -307,6 +307,10 @@ The system includes an automated clinical verification battery covering all test
 * **`3D Image View` Menu (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**: Offline Three.js WebGL 3D solid mesh reconstruction from processed JET heatmaps (with height slider, auto-rotate, reset view, bilateral foot switcher, angle presets, wireframe, theme switcher, PNG export, and direct `Print 3D View`).
 * **Report & PDF 3D Inclusion Toggle**: `Include 3D image in Print / PDF` toggle in `PodoLoad3DView` and `PodoLoadReport` controls whether 3D surface snapshots are included in printed reports and exported PDFs (`reportPdfService.ts`).
 
+### 27. Clinical Cancel Confirmation, Form Reset & Home Navigation (v1.0.88)
+* **Industry-Standard Confirmation Dialog (`ConfirmDiscardModal.tsx`)**: Prompts `"Keep Editing"` vs `"Yes, Clear & Go Home"` before discarding entered patient or exam data.
+* **Complete Reset & Home Routing**: Fixed `Cancel` in `PodoLoadRegistration.tsx`, added `Cancel Exam` across `Capture`, `Process`, `3D Image View`, `Results`, and `Report`, and updated Admin sub-menu `Cancel` handlers to clear all form inputs.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

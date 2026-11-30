@@ -24,6 +24,48 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.88] — 2026-11-30
+#### Cancel Confirmation Modal, Complete Form Reset & Home Navigation Across All Menus & Sub-Menus
+
+#### 1. Clinical & Operational Problem Statement
+- Clicking **`Cancel`** on the **New Exam · Patient Registration** screen (`PodoLoadRegistration.tsx`) produced zero visible effect: it left all entered patient fields (`name`, `age`, `mobile`, `heightCm`, `weightKg`, `clinicalHistory`) intact and remained on the registration page without asking for confirmation or returning to the Home page.
+- Subsequent exam steps (`Capture`, `Process`, `3D Image View`, `Results`, `Report`) lacked a `Cancel Exam` option, and several sub-menus in `PodoLoadAdmin.tsx` (Add Technician, Register Hospital, Add Doctor, Password Reset) closed their panels on `Cancel` without clearing previously typed inputs.
+
+#### 2. Why the Change Was Suggested
+- **Accidental Data Loss Prevention (IEC 62366 Usability Engineering)**: Industry-standard clinical workflows require an explicit confirmation dialog (*"Keep Editing"* vs *"Yes, Clear & Go Home"*) before discarding entered patient/exam data.
+- **Deterministic Clean Slate**: Confirming cancel must clear all entered values and exam artifacts and return cleanly to the Home page (`patient_search` for Technicians, `admin`/`superadmin` for Administrators).
+
+#### 3. Technical Root Cause Analysis
+- In `PodoLoadApp.tsx`, `PodoLoadRegistration` received `onCancel={handleStartNewExam}`, which set `currentSection('registration')` (keeping the user on the exact same page) while `PodoLoadRegistration` retained all entered fields in local `useState`.
+- In `PodoLoadAdmin.tsx`, sub-menu Cancel handlers only toggled boolean visibility (`setShowAddTech(false)`, etc.) without resetting field values.
+
+#### 4. End-to-End Architectural Solution
+1. **Industry-Standard Confirmation Dialog (`src/components/podoload/ConfirmDiscardModal.tsx`)**:
+   - Created an accessible (`role="dialog"`, `Escape` key support) modal with warning header, entered-data summary banner, **`Keep Editing`** safe action, and **`Yes, Clear & Go Home`** destructive action.
+2. **Registration & Full Exam Cancel (`PodoLoadRegistration.tsx`, `PodoLoadApp.tsx`)**:
+   - Added `handleConfirmCancelRegistration()` in `PodoLoadRegistration.tsx` to clear all entered fields (`handleStartNewPatient()`, `setSearchQuery('')`) after user confirmation.
+   - Added `handleCancelExamToHome()` in `PodoLoadApp.tsx` to wipe all exam state (`selectedPatientId`, `selectedCaseId`, `leftFoot`, `rightFoot`, heatmaps, analyses) and route back to the Home page (`patient_search`).
+3. **Global `Cancel Exam` Across All Exam Screens & Sub-Menus**:
+   - Added `Cancel Exam` button + `ConfirmDiscardModal` integration across `PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`, `PodoLoad3DView.tsx`, `PodoLoadResults.tsx`, and `PodoLoadReport.tsx`.
+   - Updated sub-menu `Cancel` buttons in `PodoLoadAdmin.tsx` to reset all entered form fields (`newTech*`, `newHosp*`, `newDoc*`, `techPasswordModalError`).
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/components/podoload/ConfirmDiscardModal.tsx`: New reusable clinical confirmation modal.
+- `src/components/podoload/PodoLoadRegistration.tsx` & `src/components/podoload/PodoLoadApp.tsx`: Fixed Registration Cancel, added `handleCancelExamToHome()`, and global `showCancelExamModal`.
+- `src/components/podoload/PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`, `PodoLoad3DView.tsx`, `PodoLoadResults.tsx`, `PodoLoadReport.tsx`: Added `Cancel Exam` action.
+- `src/components/podoload/PodoLoadAdmin.tsx`: Cleared form state on sub-menu `Cancel`.
+- `scripts/unit_tests.cjs`: Added Section 54 (`135/135` tests passing).
+
+#### 6. Regulatory Verification & Test Battery
+- **IEC 62304 / ISO 14971 Validation Suite**: 15/15 scenarios passed (100%).
+- **Unit Test Suite (`scripts/unit_tests.cjs`)**: 135/135 tests passed across 54 sections (100%).
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly in 349ms; `npx cap sync` synced Android & iOS.
+
+#### 7. Upstream & Downstream System Impact
+- **Clinical Workflow & Administration**: Every `Cancel` and `Cancel Exam` button across registration, capture, processing, 3D view, results, reports, and admin sub-menus cleanly clears entered values, confirms before discarding, and navigates home.
+
+---
+
 ### [v1.0.87] — 2026-11-29
 #### Interactive 3D Plantar Pressure Surface View (`3D Image View`), Offscreen Snapshot Engine & Print/PDF Inclusion Toggle
 

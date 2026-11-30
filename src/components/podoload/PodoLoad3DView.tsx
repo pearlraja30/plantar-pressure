@@ -32,6 +32,7 @@ interface PodoLoad3DViewProps {
   onToggleInclude3dInPrint: (include: boolean) => void;
   onCapture3DSnapshots?: (leftSnap: string | null, rightSnap: string | null) => void;
   onBack?: () => void;
+  onCancelExam?: () => void;
   onContinueToResults?: () => void;
   onContinueToReport?: () => void;
 }
@@ -50,6 +51,7 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
   onToggleInclude3dInPrint,
   onCapture3DSnapshots,
   onBack,
+  onCancelExam,
   onContinueToResults,
   onContinueToReport,
 }) => {
@@ -725,19 +727,29 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
 
       {/* Bottom Navigation Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {onBack ? (
-          <button
-            type="button"
-            className="podoload-btn-secondary"
-            onClick={onBack}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back</span>
-          </button>
-        ) : (
-          <div />
-        )}
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {onBack && (
+            <button
+              type="button"
+              className="podoload-btn-secondary"
+              onClick={onBack}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+          )}
+          {onCancelExam && (
+            <button
+              type="button"
+              className="podoload-btn-secondary"
+              style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+              onClick={onCancelExam}
+            >
+              Cancel Exam
+            </button>
+          )}
+        </div>
 
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {onContinueToResults && (

@@ -15,6 +15,7 @@ interface PodoLoadProcessProps {
   onUpdateHeatmaps: (leftUrl: string, rightUrl: string, leftProcessed: any, rightProcessed: any) => void;
   onBack: () => void;
   onContinue: () => void;
+  onCancelExam?: () => void;
 }
 
 export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
@@ -25,6 +26,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
   onUpdateHeatmaps,
   onBack,
   onContinue,
+  onCancelExam,
 }) => {
   // Load persistent processing parameters from storage (persists across all exams until user explicitly updates)
   const [savedParams, setSavedParams] = useState<ProcessingParameters>(() => dbService.getProcessingParametersSync());
@@ -691,9 +693,21 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
 
       {/* Bottom Action Footer */}
       <div className="podoload-bottom-actions-bar">
-        <button type="button" className="podoload-btn-secondary" onClick={onBack}>
-          Back to capture
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="button" className="podoload-btn-secondary" onClick={onBack}>
+            Back to capture
+          </button>
+          {onCancelExam && (
+            <button
+              type="button"
+              className="podoload-btn-secondary"
+              style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+              onClick={onCancelExam}
+            >
+              Cancel Exam
+            </button>
+          )}
+        </div>
 
         <button
           type="button"

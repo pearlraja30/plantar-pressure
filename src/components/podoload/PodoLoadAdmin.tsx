@@ -2044,7 +2044,21 @@ STEP 2: RETURNING STATION SESSIONS
                       <button type="button" className="podoload-btn-primary podoload-btn-sm" onClick={handleAddTechnician}>
                         Save Login
                       </button>
-                      <button type="button" className="podoload-btn-secondary podoload-btn-sm" onClick={() => setShowAddTech(false)}>
+                      <button
+                        type="button"
+                        className="podoload-btn-secondary podoload-btn-sm"
+                        onClick={() => {
+                          setShowAddTech(false);
+                          setNewTechName('');
+                          setNewTechUsername('');
+                          setNewTechPin('');
+                          setShowNewTechPin(false);
+                          setNewTechPhone('');
+                          setNewTechEmail('');
+                          setNewTechNotes('');
+                          setAddTechError(null);
+                        }}
+                      >
                         Cancel
                       </button>
                     </div>
@@ -3066,7 +3080,15 @@ STEP 2: RETURNING STATION SESSIONS
                       <button type="button" className="podoload-btn-primary podoload-btn-sm" onClick={handleRegisterHospital}>
                         Register & Login
                       </button>
-                      <button type="button" className="podoload-btn-secondary podoload-btn-sm" onClick={() => setShowAddHosp(false)}>
+                      <button
+                        type="button"
+                        className="podoload-btn-secondary podoload-btn-sm"
+                        onClick={() => {
+                          setShowAddHosp(false);
+                          setNewHospName('');
+                          setNewHospCode('');
+                        }}
+                      >
                         Cancel
                       </button>
                     </div>
@@ -3184,7 +3206,15 @@ STEP 2: RETURNING STATION SESSIONS
                       <button type="button" className="podoload-btn-primary podoload-btn-sm" onClick={handleAddDoctor}>
                         Save
                       </button>
-                      <button type="button" className="podoload-btn-secondary podoload-btn-sm" onClick={() => setShowAddDoc(false)}>
+                      <button
+                        type="button"
+                        className="podoload-btn-secondary podoload-btn-sm"
+                        onClick={() => {
+                          setShowAddDoc(false);
+                          setNewDocName('');
+                          setNewDocLic('');
+                        }}
+                      >
                         Cancel
                       </button>
                     </div>
@@ -4145,7 +4175,10 @@ STEP 2: RETURNING STATION SESSIONS
               <button
                 type="button"
                 className="podoload-btn-secondary"
-                onClick={() => setEditingTechPassword(null)}
+                onClick={() => {
+                  setEditingTechPassword(null);
+                  setTechPasswordModalError(null);
+                }}
               >
                 Cancel
               </button>
