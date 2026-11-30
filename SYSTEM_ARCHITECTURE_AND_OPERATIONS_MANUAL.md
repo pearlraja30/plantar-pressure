@@ -733,6 +733,13 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Introduced `.podoload-archive-table` (`table-layout: auto`, `white-space: nowrap`) with explicit `ACTIONS` header and compact `SEARCH REPORTS` filter widths so every report row stays on a single horizontal line.
 2. **Verification**: **140/140** unit tests and **15/15** clinical scenarios passed (`v1.0.93`).
 
+### 16.24 Genuine Captured Report Data & Centered 3D Foot View (v1.0.94)
+1. **Authentic Scan & Metric Preservation (`PodoLoadReport.tsx`, `PodoLoadApp.tsx`)**:
+   - Removed all `generateSyntheticFootprintHeatmap` / `generateSyntheticHarrisMatScan` fallbacks and sample metric overrides so reports strictly render captured images and real measurements.
+2. **Centered 3D Geometry (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**:
+   - Centered 3D foot meshes via `geometry.translate(-center.x, 0, -center.z)` and unified upright isometric camera framing (`yaw = -0.62`, `pitch = 0.52`).
+3. **Verification**: **141/141** unit tests and **15/15** clinical scenarios passed (`v1.0.94`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

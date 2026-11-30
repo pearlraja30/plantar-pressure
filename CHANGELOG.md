@@ -24,6 +24,44 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.94] — 2026-11-30
+#### Zero Synthetic Report Fallbacks (Genuine Captured Images & Metrics) & Centered 3D Foot Geometry
+
+#### 1. Clinical & Operational Problem Statement
+- `PodoLoadReport.tsx` and `PodoLoadApp.tsx` previously fell back to `generateSyntheticFootprintHeatmap()` and `generateSyntheticHarrisMatScan()` (and `254 / 95 / 66` sample measurements) when loading archived cases or when one side had not been scanned, displaying synthetic sample footprints instead of genuine captured scans.
+- `heatmap3DService.ts` and `PodoLoad3DView.tsx` positioned the 3D foot geometry at `(W/2, H/2)` of the raw image canvas rather than the actual foot bounding-box center, and used aggressive `5x5` erosion (`radius = 2`) that could erode thin toe/arch pixels on cropped scans.
+
+#### 2. Why the Change Was Suggested
+- **100% Authentic Patient Data**: Reports and 3D views must strictly display the patient's actual captured and processed scan images and pixel-derived measurements—never synthetic placeholders or stale snapshots.
+- **Accurate 3D Positioning**: Centering the 3D mesh on its actual bounding box and using an upright isometric camera (`yaw = -0.62`, `pitch = 0.52`) ensures the 3D foot renders crisply in the center of both the interactive 3D viewer and report snapshots.
+
+#### 3. Technical Root Cause Analysis
+- `PodoLoadApp.tsx` had a startup `sanitizedCases` repair loop and `handleSelectReport` fallback calling `generateSynthetic*` and overwriting measurements; `PodoLoadReport.tsx` also called `generateSynthetic*` when a side URL was missing.
+- `buildThreeJSFootGeometry()` in `heatmap3DService.ts` did not translate the mesh by its bounding-box center `(-center.x, 0, -center.z)`.
+
+#### 4. End-to-End Architectural Solution
+1. **Eliminated Synthetic Fallbacks (`PodoLoadReport.tsx`, `PodoLoadApp.tsx`)**:
+   - Removed all `generateSyntheticFootprintHeatmap` and `generateSyntheticHarrisMatScan` calls and `254/95/66` overrides from `PodoLoadApp` startup, `handleSelectReport`, and `PodoLoadReport`; cleared stale 3D snapshots when a side has no heatmap.
+2. **Centered & Framed 3D Foot Mesh (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**:
+   - Added bounding-box centering `geometry.translate(-center.x, 0, -center.z)`, adaptive mask erosion (`radius = Math.min(w, h) >= 260 ? 1 : 0`), bounding-box-fitted `dist`, and unified upright isometric camera (`yaw = -0.62, pitch = 0.52`) across `render3DSnapshotDataUrl` and `PodoLoad3DView`.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/components/podoload/PodoLoadReport.tsx` — Strict genuine-scan resolution and stale 3D snapshot clearing.
+- `src/components/podoload/PodoLoadApp.tsx` — Removed startup/load synthetic overwrites so stored scans & metrics remain intact.
+- `src/services/heatmap3DService.ts` — Adaptive erosion, mesh bounding-box centering, and upright isometric snapshot framing.
+- `src/components/podoload/PodoLoad3DView.tsx` — Updated `HOME_CAM` to `{ yaw: -0.62, pitch: 0.52, dist: 380 }`.
+- `scripts/unit_tests.cjs` — Added Section 60 verifying zero synthetic fallbacks and centered 3D geometry.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `141 / 141` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Reports, Print, PDF & 3D**: Every report and 3D view strictly reflects actual captured pixels and measurements.
+
+---
+
 ### [v1.0.93] — 2026-11-30
 #### Single-Line Cloud Archive Table & Search Bar Alignment
 

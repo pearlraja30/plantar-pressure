@@ -2319,6 +2319,20 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.93`.
 
+---
+
+## 69. ACTIVITY: ZERO SYNTHETIC REPORT FALLBACKS & CENTERED 3D FOOT GEOMETRY (v1.0.94)
+- **Date**: 2026-11-30
+- **Version**: `1.0.94`
+- **Scope**: Removed all synthetic footprint/scan fallbacks and sample metric overrides from `PodoLoadReport.tsx` and `PodoLoadApp.tsx` so reports strictly display actual captured images and pixel-derived measurements; updated `heatmap3DService.ts` and `PodoLoad3DView.tsx` to center 3D foot geometry on its bounding box with toe-preserving adaptive erosion and upright isometric camera framing.
+
+### 69.1 Quality Verification & Conformance
+- **Unit Test Battery**: Added Section 60, expanding to **141/141** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 397ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.94`.
+
 
 
 

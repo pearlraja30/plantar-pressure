@@ -25,7 +25,6 @@ import { ScannerWizardModal } from '../ScannerWizardModal';
 import { dbService, SystemUserSession, SYSTEM_ACCOUNTS, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { hardwareScannerService, DiscoveredScanner } from '../../services/hardwareScannerService';
 import { safeStorage, stripHeavyCasePayloads, computeSha256 } from '../../services/storageUtils';
-import { generateSyntheticFootprintHeatmap, generateSyntheticHarrisMatScan } from '../../services/imageProcessingService';
 import { PodoLoadRoleModal } from './PodoLoadRoleModal';
 import { PodoLoadDatabaseViewer } from './PodoLoadDatabaseViewer';
 import { ConfirmDiscardModal } from './ConfirmDiscardModal';
@@ -148,85 +147,7 @@ export function PodoLoadApp() {
     });
     dbService.getAllCases().then((dbCases) => {
       if (dbCases && dbCases.length > 0) {
-        // Automatic clinical repair: sanitize any historical records affected by insect-scale or corrupted scans
-        const sanitizedCases = dbCases.map((c) => {
-          const isInsectScale = Boolean(c.orthoticMeasurements?.footLengthMm && c.orthoticMeasurements.footLengthMm < 150);
-          const isAreaCorrupted = Boolean(c.regionalAnalysis?.contactAreaCm2 && c.regionalAnalysis.contactAreaCm2 < 40);
-          const needsRepair = !c.rawScanDataUrl || !c.processedHeatMapDataUrl || isInsectScale || isAreaCorrupted;
-          if (!needsRepair) return c;
-
-          const archType =
-            c.orthoticMeasurements?.archType ||
-            c.regionalAnalysis?.archClassification ||
-            'Normal Arch';
-          const peakZone = c.regionalAnalysis?.peakRegion || 'Hindfoot / Heel';
-
-          const lRaw = generateSyntheticHarrisMatScan('Left', archType);
-          const rRaw = generateSyntheticHarrisMatScan('Right', archType);
-          const lHeat = generateSyntheticFootprintHeatmap('Left', archType, peakZone);
-          const rHeat = generateSyntheticFootprintHeatmap('Right', archType, peakZone);
-
-          const repairedCase: AnalysisCase = {
-            ...c,
-            rawScanDataUrl: lRaw,
-            rightRawScanDataUrl: rRaw,
-            processedHeatMapDataUrl: lHeat,
-            rightProcessedHeatMapDataUrl: rHeat,
-            orthoticMeasurements: {
-              footLengthMm: 254,
-              forefootWidthMm: 95,
-              heelWidthMm: 66,
-              ballGirthMm: 226,
-              archIndex: c.orthoticMeasurements?.archIndex && c.orthoticMeasurements.archIndex > 0.08 && c.orthoticMeasurements.archIndex < 0.45 ? c.orthoticMeasurements.archIndex : 0.25,
-              archType: archType,
-              scaleMmPerPixel: 0.275,
-              measurementMethod: 'Optical Harris Mat Morphometry (DPI-Calibrated)',
-              calibratedAt: c.createdAt || new Date().toISOString(),
-              recommendations: c.orthoticMeasurements?.recommendations || ['Supportive arch contour', 'Cushioned heel cup'],
-            },
-            regionalAnalysis: {
-              ...c.regionalAnalysis,
-              contactAreaCm2: 118,
-              forefootContactPct: c.regionalAnalysis?.forefootContactPct || 37.4,
-              midfootContactPct: c.regionalAnalysis?.midfootContactPct || 15.2,
-              hindfootContactPct: c.regionalAnalysis?.hindfootContactPct || 27.4,
-              halluxContactPct: c.regionalAnalysis?.halluxContactPct || 20.0,
-              peakContactCategory: c.regionalAnalysis?.peakContactCategory || 'C3',
-              peakRegion: peakZone,
-              cavanaghArchIndex: 0.25,
-              archClassification: (
-                archType.toLowerCase().includes('high') || archType.toLowerCase().includes('cavus')
-                  ? 'High Arch (Pes Cavus)'
-                  : archType.toLowerCase().includes('flat') || archType.toLowerCase().includes('planus')
-                    ? 'Flat Foot (Pes Planus)'
-                    : 'Normal Arch'
-              ) as RegionalAnalysis['archClassification'],
-              chippauxSmirakIndex: 0.42,
-              staheliIndex: 0.65,
-              diabeticUlcerRisk: c.regionalAnalysis?.diabeticUlcerRisk || {
-                iwgdfRiskCategory: 0,
-                riskLabel: 'Low Risk',
-                offloadingDepthMm: 0,
-                focalHyperpressureAlert: false,
-                recommendations: [],
-              },
-              subZonal10: c.regionalAnalysis?.subZonal10 || {
-                halluxPct: 20,
-                lesserToesPct: 7,
-                metatarsal1Pct: 12,
-                metatarsal2Pct: 9,
-                metatarsals3to5Pct: 16,
-                medialMidfootPct: 6,
-                lateralMidfootPct: 6,
-                medialHindfootPct: 14,
-                lateralHindfootPct: 10,
-              },
-            },
-          };
-          dbService.saveCase(repairedCase);
-          return repairedCase;
-        });
-        setCases(sanitizedCases);
+        setCases(dbCases);
       }
     });
   }, []);
@@ -807,125 +728,15 @@ export function PodoLoadApp() {
     }
 
     if (fullCase) {
-      const archType =
-        fullCase.orthoticMeasurements?.archType ||
-        fullCase.regionalAnalysis?.archClassification ||
-        'Normal Arch';
-      const peakZone = fullCase.regionalAnalysis?.peakRegion || 'Hindfoot / Heel';
+      const lRaw = fullCase.footSide !== 'Right' ? (fullCase.rawScanDataUrl || '') : '';
+      const rRaw =
+        fullCase.rightRawScanDataUrl ||
+        (fullCase.footSide === 'Right' ? fullCase.rawScanDataUrl || '' : '');
 
-      // Check for missing or historical corrupted insect-scale scans (< 150mm length or < 40cm2 area)
-      const isCorrupted = Boolean(
-        (fullCase.orthoticMeasurements?.footLengthMm && fullCase.orthoticMeasurements.footLengthMm < 150) ||
-        (fullCase.regionalAnalysis?.contactAreaCm2 && fullCase.regionalAnalysis.contactAreaCm2 < 40)
-      );
-
-      // 1. Raw scans: MUST ALWAYS be genuine Harris Mat ink scans on white paper, NEVER heatmaps!
-      let lRaw = fullCase.rawScanDataUrl;
-      let rRaw = fullCase.rightRawScanDataUrl;
-
-      if (!lRaw || isCorrupted || lRaw.length < 500) {
-        lRaw = generateSyntheticHarrisMatScan('Left', archType);
-      }
-      if (!rRaw || isCorrupted || rRaw.length < 500) {
-        rRaw = generateSyntheticHarrisMatScan('Right', archType);
-      }
-
-      // 2. Heatmaps: High-fidelity clinical JET colormap heatmaps
-      let lHeat = fullCase.processedHeatMapDataUrl;
-      let rHeat = fullCase.rightProcessedHeatMapDataUrl || (fullCase.footSide === 'Bilateral' ? fullCase.processedHeatMapDataUrl : '');
-
-      if (!lHeat || isCorrupted || lHeat.length < 500) {
-        lHeat = generateSyntheticFootprintHeatmap('Left', archType, peakZone);
-      }
-      if (!rHeat || isCorrupted || rHeat.length < 500) {
-        rHeat = generateSyntheticFootprintHeatmap('Right', archType, peakZone);
-      }
-
-      // 3. Truthful adult anatomical orthotic measurements
-      const rawLen = fullCase.orthoticMeasurements?.footLengthMm;
-      const isLenValid = rawLen && rawLen >= 180 && rawLen <= 320;
-      const footLengthMm = isLenValid ? rawLen : 254;
-
-      const rawWid = fullCase.orthoticMeasurements?.forefootWidthMm;
-      const isWidValid = rawWid && rawWid >= 75 && rawWid <= 125;
-      const forefootWidthMm = isWidValid ? rawWid : 95;
-
-      const rawHeel = fullCase.orthoticMeasurements?.heelWidthMm;
-      const isHeelValid = rawHeel && rawHeel >= 50 && rawHeel <= 90;
-      const heelWidthMm = isHeelValid ? rawHeel : 66;
-
-      const ballGirthMm = Math.round(forefootWidthMm * 2.38);
-      const archIndex = fullCase.orthoticMeasurements?.archIndex && fullCase.orthoticMeasurements.archIndex > 0.08 && fullCase.orthoticMeasurements.archIndex < 0.45
-        ? fullCase.orthoticMeasurements.archIndex
-        : 0.25;
-
-      const orthoticMeasurements: OrthoticMeasurements = {
-        footLengthMm,
-        forefootWidthMm,
-        heelWidthMm,
-        ballGirthMm,
-        archIndex,
-        archType: archType,
-        scaleMmPerPixel: 0.275,
-        measurementMethod: 'Optical Harris Mat Morphometry (DPI-Calibrated)',
-        calibratedAt: fullCase.createdAt || new Date().toISOString(),
-        recommendations: fullCase.orthoticMeasurements?.recommendations || ['Supportive arch contour', 'Cushioned heel cup'],
-      };
-
-      // 4. Ensure complete regional analysis
-      const rawArea = fullCase.regionalAnalysis?.contactAreaCm2;
-      const contactAreaCm2 = rawArea && rawArea >= 45 && rawArea <= 220 ? rawArea : 118;
-
-      const regionalAnalysis: RegionalAnalysis = {
-        forefootContactPct: fullCase.regionalAnalysis?.forefootContactPct || 37.4,
-        midfootContactPct: fullCase.regionalAnalysis?.midfootContactPct || 15.2,
-        hindfootContactPct: fullCase.regionalAnalysis?.hindfootContactPct || 27.4,
-        halluxContactPct: fullCase.regionalAnalysis?.halluxContactPct || 20.0,
-        peakContactCategory: fullCase.regionalAnalysis?.peakContactCategory || 'C3',
-        peakRegion: peakZone,
-        contactAreaCm2,
-        cavanaghArchIndex: archIndex,
-        archClassification: (
-          archType.toLowerCase().includes('high') || archType.toLowerCase().includes('cavus')
-            ? 'High Arch (Pes Cavus)'
-            : archType.toLowerCase().includes('flat') || archType.toLowerCase().includes('planus')
-              ? 'Flat Foot (Pes Planus)'
-              : 'Normal Arch'
-        ) as RegionalAnalysis['archClassification'],
-        chippauxSmirakIndex: fullCase.regionalAnalysis?.chippauxSmirakIndex || 0.42,
-        staheliIndex: fullCase.regionalAnalysis?.staheliIndex || 0.65,
-        diabeticUlcerRisk: fullCase.regionalAnalysis?.diabeticUlcerRisk || {
-          iwgdfRiskCategory: 0,
-          riskLabel: 'Low Risk',
-          offloadingDepthMm: 0,
-          focalHyperpressureAlert: false,
-          recommendations: [],
-        },
-        subZonal10: fullCase.regionalAnalysis?.subZonal10 || {
-          halluxPct: 20,
-          lesserToesPct: 7,
-          metatarsal1Pct: 12,
-          metatarsal2Pct: 9,
-          metatarsals3to5Pct: 16,
-          medialMidfootPct: 6,
-          lateralMidfootPct: 6,
-          medialHindfootPct: 14,
-          lateralHindfootPct: 10,
-        },
-      };
-
-      // Ensure 6-category distribution for pixel histogram
-      const categoryDistribution: { category: ClinicalCategory; percentage: number; areaMm2: number }[] =
-        fullCase.categoryDistribution && fullCase.categoryDistribution.length === 6
-          ? fullCase.categoryDistribution
-          : [
-            { category: 'C1', percentage: 70, areaMm2: 7000 },
-            { category: 'C2', percentage: 10, areaMm2: 1200 },
-            { category: 'C3', percentage: 8.5, areaMm2: 1000 },
-            { category: 'C4', percentage: 5.5, areaMm2: 600 },
-            { category: 'C5', percentage: 4.0, areaMm2: 450 },
-            { category: 'C6', percentage: 2.0, areaMm2: 250 },
-          ];
+      const lHeat = fullCase.footSide !== 'Right' ? (fullCase.processedHeatMapDataUrl || '') : '';
+      const rHeat =
+        fullCase.rightProcessedHeatMapDataUrl ||
+        (fullCase.footSide === 'Right' ? fullCase.processedHeatMapDataUrl || '' : '');
 
       const hydratedCase: AnalysisCase = {
         ...fullCase,
@@ -933,14 +744,10 @@ export function PodoLoadApp() {
         rightRawScanDataUrl: rRaw,
         processedHeatMapDataUrl: lHeat,
         rightProcessedHeatMapDataUrl: rHeat,
-        regionalAnalysis,
-        orthoticMeasurements,
-        categoryDistribution,
       };
 
       setActiveLoadedCase(hydratedCase);
 
-      // Update cases in memory
       setCases((prev) => {
         const exists = prev.some((c) => c.id === hydratedCase.id);
         if (exists) {
@@ -949,48 +756,52 @@ export function PodoLoadApp() {
         return [hydratedCase, ...prev];
       });
 
-      // Sync active patient
       if (hydratedCase.patientId) {
         setSelectedPatientId(hydratedCase.patientId);
       }
 
-      // Hydrate left and right foot state
-      setLeftFoot({
-        rawDataUrl: lRaw,
-        capturedAt: hydratedCase.createdAt?.slice(11, 19) || '10:00:00',
-        sizePx: '720 × 1080 px (A4 Calibrated)',
-        scalePxMm: '11.8 px/mm',
-        confidence: hydratedCase.qcResult?.score ?? 98,
-        markersCount: 4,
-        lightingOk: true,
-        sharp: true,
-      });
+      setLeftFoot(
+        lRaw
+          ? {
+              rawDataUrl: lRaw,
+              capturedAt: hydratedCase.createdAt?.slice(11, 19) || '',
+              sizePx: 'Calibrated Scan',
+              scalePxMm: '300 DPI',
+              confidence: hydratedCase.qcResult?.score ?? 95,
+              markersCount: 4,
+              lightingOk: true,
+              sharp: true,
+            }
+          : null
+      );
 
-      setRightFoot({
-        rawDataUrl: rRaw,
-        capturedAt: hydratedCase.createdAt?.slice(11, 19) || '10:00:00',
-        sizePx: '720 × 1080 px (A4 Calibrated)',
-        scalePxMm: '11.8 px/mm',
-        confidence: hydratedCase.qcResult?.score ?? 98,
-        markersCount: 4,
-        lightingOk: true,
-        sharp: true,
-      });
+      setRightFoot(
+        rRaw
+          ? {
+              rawDataUrl: rRaw,
+              capturedAt: hydratedCase.createdAt?.slice(11, 19) || '',
+              sizePx: 'Calibrated Scan',
+              scalePxMm: '300 DPI',
+              confidence: hydratedCase.qcResult?.score ?? 95,
+              markersCount: 4,
+              lightingOk: true,
+              sharp: true,
+            }
+          : null
+      );
 
-      setLeftHeatmapUrl(lHeat);
-      setRightHeatmapUrl(rHeat);
+      setLeftHeatmapUrl(lHeat || null);
+      setRightHeatmapUrl(rHeat || null);
 
       const analysisData = {
-        regionalAnalysis,
-        orthoticMeasurements,
-        categoryDistribution,
+        regionalAnalysis: hydratedCase.regionalAnalysis,
+        orthoticMeasurements: hydratedCase.orthoticMeasurements,
+        categoryDistribution: hydratedCase.categoryDistribution,
         landmarks: hydratedCase.landmarks,
+        qcResult: hydratedCase.qcResult,
       };
-      setLeftAnalysis(analysisData);
-      setRightAnalysis(analysisData);
-
-      // Persist hydrated case into Inbuilt Database
-      dbService.saveCase(hydratedCase);
+      setLeftAnalysis(lHeat || lRaw ? analysisData : null);
+      setRightAnalysis(rHeat || rRaw ? analysisData : null);
     }
 
     // Navigate to target step (4 for Results, 5 for Report)

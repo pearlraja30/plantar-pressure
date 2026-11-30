@@ -6,7 +6,6 @@ import { PodoLoadReportPages } from './PodoLoadReportPages';
 import { computeSha256 } from '../../services/storageUtils';
 import { FootCaptureData } from './PodoLoadCapture';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
-import { generateSyntheticFootprintHeatmap, generateSyntheticHarrisMatScan } from '../../services/imageProcessingService';
 import { render3DSnapshotDataUrl } from '../../services/heatmap3DService';
 import { Download, Printer, Share2, FolderArchive, Sliders, Building2 } from 'lucide-react';
 
@@ -253,21 +252,16 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     }));
   };
 
-  // Resolve left and right images with clinical separation: Raw Scans (Harris Mat) vs Heatmaps (JET Colormap)
-  const leftArch = currentCase?.orthoticMeasurements?.archType || currentCase?.regionalAnalysis?.archClassification || 'Normal Arch';
-  const leftPeak = currentCase?.regionalAnalysis?.peakRegion || 'Hindfoot / Heel';
-
-  const isScanValid = (url?: string | null) => Boolean(url && typeof url === 'string' && url.length > 500);
+  // Resolve left and right images strictly from genuine captured/processed scans (zero synthetic fallbacks)
+  const isScanValid = (url?: string | null) => Boolean(url && typeof url === 'string' && url.length > 200);
 
   const leftHeatmap =
     (isScanValid(leftHeatmapUrl) ? leftHeatmapUrl : null) ||
-    (isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase?.processedHeatMapDataUrl : null) ||
-    (typeof window !== 'undefined' ? generateSyntheticFootprintHeatmap('Left', leftArch, leftPeak) : null);
+    (currentCase?.footSide !== 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase?.processedHeatMapDataUrl : null);
 
   const leftRawScan =
     (isScanValid(leftFoot?.rawDataUrl) ? leftFoot?.rawDataUrl : null) ||
-    (isScanValid(currentCase?.rawScanDataUrl) ? currentCase?.rawScanDataUrl : null) ||
-    (typeof window !== 'undefined' ? generateSyntheticHarrisMatScan('Left', leftArch) : null);
+    (currentCase?.footSide !== 'Right' && isScanValid(currentCase?.rawScanDataUrl) ? currentCase?.rawScanDataUrl : null);
 
   const leftImg = reportViewMode === 'raw'
     ? (leftRawScan || leftHeatmap)
@@ -276,14 +270,12 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   const rightHeatmap =
     (isScanValid(rightHeatmapUrl) ? rightHeatmapUrl : null) ||
     (isScanValid(currentCase?.rightProcessedHeatMapDataUrl) ? currentCase?.rightProcessedHeatMapDataUrl : null) ||
-    (currentCase?.footSide === 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase.processedHeatMapDataUrl : null) ||
-    (typeof window !== 'undefined' && currentCase?.footSide !== 'Left' ? generateSyntheticFootprintHeatmap('Right', leftArch, leftPeak) : null);
+    (currentCase?.footSide === 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase.processedHeatMapDataUrl : null);
 
   const rightRawScan =
     (isScanValid(rightFoot?.rawDataUrl) ? rightFoot?.rawDataUrl : null) ||
     (isScanValid(currentCase?.rightRawScanDataUrl) ? currentCase?.rightRawScanDataUrl : null) ||
-    (currentCase?.footSide === 'Right' && isScanValid(currentCase?.rawScanDataUrl) ? currentCase.rawScanDataUrl : null) ||
-    (typeof window !== 'undefined' && currentCase?.footSide !== 'Left' ? generateSyntheticHarrisMatScan('Right', leftArch) : null);
+    (currentCase?.footSide === 'Right' && isScanValid(currentCase?.rawScanDataUrl) ? currentCase.rawScanDataUrl : null);
 
   const rightImg = reportViewMode === 'raw'
     ? (rightRawScan || rightHeatmap)
@@ -310,10 +302,14 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         if (leftHeatmap) {
           const lSnap = await render3DSnapshotDataUrl(leftHeatmap, { background: '#f8fafc' });
           if (!cancelled) setLeft3DSnapshot(lSnap);
+        } else if (!cancelled) {
+          setLeft3DSnapshot(null);
         }
         if (rightHeatmap) {
           const rSnap = await render3DSnapshotDataUrl(rightHeatmap, { background: '#f8fafc' });
           if (!cancelled) setRight3DSnapshot(rSnap);
+        } else if (!cancelled) {
+          setRight3DSnapshot(null);
         }
       } catch {
         // Non-fatal fallback
@@ -747,8 +743,8 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
             operatorName={technicianName}
             doctorName={doctorName}
             comments={deduplicateSentences(comments)}
-            leftHeatmapUrl={leftImg}
-            rightHeatmapUrl={rightImg}
+            leftHeatmapUrl={leftImg ?? null}
+            rightHeatmapUrl={rightImg ?? null}
             leftConfidence={leftAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
             rightConfidence={rightAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
             include3dInPrint={include3dInPrint}

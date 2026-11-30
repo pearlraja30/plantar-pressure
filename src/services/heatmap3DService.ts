@@ -171,7 +171,8 @@ export async function extract3DIntensityGrid(
     }
   }
 
-  const mask = erodeBinary5x5(rawMask, w, h, 2);
+  const erodeRadius = Math.min(w, h) >= 260 ? 1 : 0;
+  const mask = erodeRadius > 0 ? erodeBinary5x5(rawMask, w, h, erodeRadius) : rawMask;
 
   // Step 2: Undo JET colormap via nearest-neighbour RGB match
   const inten = new Float32Array(w * h);
@@ -379,6 +380,13 @@ export function buildThreeJSFootGeometry(
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   geometry.setIndex(I);
+  geometry.computeBoundingBox();
+  if (geometry.boundingBox) {
+    const center = new THREE.Vector3();
+    geometry.boundingBox.getCenter(center);
+    geometry.translate(-center.x, 0, -center.z);
+    geometry.computeBoundingBox();
+  }
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -436,11 +444,15 @@ export async function render3DSnapshotDataUrl(
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
 
-  const yaw = options.yaw ?? 0.5;
-  const pitch = options.pitch ?? 0.55;
-  const maxDim = Math.max(grid.width, grid.height, 140);
-  const dist = options.dist ?? maxDim * 1.9;
-  const targetY = baseHeight + heightScale * 0.3;
+  const yaw = options.yaw ?? -0.62;
+  const pitch = options.pitch ?? 0.52;
+  const size = new THREE.Vector3(grid.width, baseHeight + heightScale, grid.height);
+  if (geometry.boundingBox) {
+    geometry.boundingBox.getSize(size);
+  }
+  const maxDim = Math.max(size.x, size.y * 1.4, size.z, 120);
+  const dist = options.dist ?? maxDim * 1.65;
+  const targetY = size.y * 0.35;
 
   camera.position.set(
     dist * Math.cos(pitch) * Math.sin(yaw),

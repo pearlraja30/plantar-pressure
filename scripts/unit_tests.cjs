@@ -6769,6 +6769,29 @@ it("Verifies PodoLoadCloudRecords uses .podoload-archive-table with table-layout
   expect(cssSource.includes('white-space: nowrap;')).toBe(true);
 });
 
+console.log("\n--- SECTION 60: Zero Synthetic Report Fallbacks & Centered 3D Foot Geometry ---");
+
+it("Verifies PodoLoadReport and PodoLoadApp eliminate synthetic image fallbacks and heatmap3DService centers 3D geometry", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const h3dSource = fs.readFileSync(path.resolve(__dirname, '../src/services/heatmap3DService.ts'), 'utf8');
+  const view3dSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoad3DView.tsx'), 'utf8');
+
+  // 1. No synthetic footprint/scan fallbacks in Report or App
+  expect(reportSource.includes('generateSyntheticFootprintHeatmap')).toBe(false);
+  expect(reportSource.includes('generateSyntheticHarrisMatScan')).toBe(false);
+  expect(appSource.includes('generateSyntheticFootprintHeatmap')).toBe(false);
+  expect(appSource.includes('generateSyntheticHarrisMatScan')).toBe(false);
+
+  // 2. 3D geometry centers on actual bounding box and uses upright isometric camera
+  expect(h3dSource.includes('geometry.translate(-center.x, 0, -center.z)')).toBe(true);
+  expect(h3dSource.includes('const yaw = options.yaw ?? -0.62')).toBe(true);
+  expect(view3dSource.includes('const HOME_CAM = { yaw: -0.62, pitch: 0.52, dist: 380 }')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

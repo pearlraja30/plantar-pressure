@@ -333,6 +333,10 @@ The system includes an automated clinical verification battery covering all test
 ### 32. Single-Line Cloud Archive Table & Search Bar Alignment (v1.0.93)
 * **One-Line Report Rows (`PodoLoadCloudRecords.tsx`, `podoload.css`)**: Replaced fixed equal-width table layout with `.podoload-archive-table` (`table-layout: auto; white-space: nowrap;`) and aligned `SEARCH REPORTS` filter controls onto a single row.
 
+### 33. Genuine Captured Report Data & Centered 3D Foot View (v1.0.94)
+* **Zero Synthetic Fallbacks (`PodoLoadReport.tsx`, `PodoLoadApp.tsx`)**: Eliminated all synthetic footprint/scan fallbacks and sample metric overrides so reports always display actual captured images and pixel-derived values.
+* **Centered & Upright 3D View (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**: Centered 3D mesh geometry on its actual bounding box with adaptive toe-preserving erosion and an upright isometric camera (`yaw = -0.62`, `pitch = 0.52`).
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
