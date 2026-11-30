@@ -714,6 +714,13 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Standardized screen preview, `window.print()`, and PDF exports onto a 4-page clinical report structure (Page 1: Bilateral Map & Load Summary; Page 2: Sections A–E; Page 3: Hallux/Arch/Heel & Recommendation; Page 4: `L01–L15`, `W01–W09`, `H01–H08`, `G01–G06`, `A01–A04` tables; plus optional Page 5 3D surface view).
 2. **Verification**: **137/137** unit tests and **15/15** clinical scenarios passed (`v1.0.90`).
 
+### 16.21 Deferred Exam Persistence & Confirmed Patient Deletion (v1.0.91)
+1. **In-Memory Drafts Until Final Report (`PodoLoadApp.tsx`)**:
+   - `draftPatient` and `draftCase` remain in React state during Registration, Capture, Process, 3D View, and Results, committing to IndexedDB via `commitDraftExamToDatabase()` only when entering **Step 5 (Report)**. Cancelling clears all drafts with zero DB writes.
+2. **Confirmed Patient Deletion (`PodoLoadPatientSearch.tsx`)**:
+   - Added `Delete record` with `ConfirmDiscardModal` and a live deletion confirmation banner.
+3. **Verification**: **138/138** unit tests and **15/15** clinical scenarios passed (`v1.0.91`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

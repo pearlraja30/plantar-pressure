@@ -322,6 +322,10 @@ The system includes an automated clinical verification battery covering all test
   * **Page 3**: Detailed `Hallux (Big Toe) Analysis`, `Arch Analysis` (with Cavanagh AI scales), `Heel Analysis`, Evaluation Criteria, and `Recommendation`.
   * **Page 4**: Complete `Length (L01–L15)`, `Width (W01–W09)`, `Height (H01–H08)`, `Girth (G01–G06)`, and `Angle (A01–A04)` tables with `Measured` / `Estimated` / `Manual` source tags.
 
+### 30. Deferred Exam Persistence & Confirmed Patient Deletion (v1.0.91)
+* **Zero Dummy Records (`PodoLoadApp.tsx`)**: New patients and in-progress exams stay in memory (`draftPatient`, `draftCase`) until reaching **Step 5 (Final Report)**; cancelling at any earlier step discards them cleanly without saving to IndexedDB.
+* **Patient Record Deletion (`PodoLoadPatientSearch.tsx`)**: Added a **`Delete record`** button with `ConfirmDiscardModal` confirmation and a status banner confirming deletion.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

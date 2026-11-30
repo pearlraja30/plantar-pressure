@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Patient, AnalysisCase } from '../../types';
-import { Plus, Filter, Calendar, FileText, Activity } from 'lucide-react';
+import { Plus, Filter, Calendar, FileText, Activity, Trash2, CheckCircle2 } from 'lucide-react';
 import { dbService } from '../../services/dbService';
+import { ConfirmDiscardModal } from './ConfirmDiscardModal';
 
 interface PodoLoadPatientSearchProps {
   patients: Patient[];
@@ -21,10 +22,13 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
   onSelectPatient,
   onSelectCase,
   onStartNewExamForPatient,
+  onDeletePatient,
   onAddNewPatient,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMode, setFilterMode] = useState<'All' | 'Recent' | 'Pending report'>('All');
+  const [patientToDelete, setPatientToDelete] = useState<Patient | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
 
   // Examination history time filter
   const [examTimeMode, setExamTimeMode] = useState<'all' | 'year' | 'month'>('all');
@@ -294,29 +298,74 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
             </div>
           </div>
 
-          {/* Actions: Save changes & Start new exam */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-            <button
-              type="button"
-              className="podoload-btn-secondary"
-              onClick={() => {
-                // save local edits
+          {deleteNotice && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                backgroundColor: '#ecfdf5',
+                border: '1px solid #a7f3d0',
+                color: '#065f46',
+                borderRadius: '6px',
+                padding: '0.45rem 0.65rem',
+                fontSize: '0.74rem',
+                fontWeight: 600,
+                marginBottom: '0.75rem',
               }}
             >
-              Save changes
-            </button>
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <span>{deleteNotice}</span>
+            </div>
+          )}
 
-            <button
-              type="button"
-              className="podoload-btn-primary"
-              onClick={() => {
-                if (activePatient) {
-                  onStartNewExamForPatient(activePatient);
-                }
-              }}
-            >
-              Start new exam
-            </button>
+          {/* Actions: Delete record, Save changes & Start new exam */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            {activePatient && onDeletePatient ? (
+              <button
+                type="button"
+                className="podoload-btn-secondary"
+                style={{
+                  color: '#dc2626',
+                  borderColor: '#fca5a5',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+                onClick={() => setPatientToDelete(activePatient)}
+                title="Permanently delete this patient record"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete record</span>
+              </button>
+            ) : (
+              <span />
+            )}
+
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="podoload-btn-secondary"
+                onClick={() => {
+                  // save local edits
+                }}
+              >
+                Save changes
+              </button>
+
+              <button
+                type="button"
+                className="podoload-btn-primary"
+                onClick={() => {
+                  if (activePatient) {
+                    onStartNewExamForPatient(activePatient);
+                  }
+                }}
+              >
+                Start new exam
+              </button>
+            </div>
           </div>
         </div>
 
@@ -472,6 +521,29 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
           </div>
         </div>
       </div>
+
+      <ConfirmDiscardModal
+        isOpen={Boolean(patientToDelete)}
+        title="Delete Patient Record?"
+        message="Are you sure you want to permanently delete this patient record and all associated examination history? This action cannot be undone."
+        detailText={
+          patientToDelete
+            ? `${patientToDelete.name} (${patientToDelete.mrn}) · ${allPatientExams.length} exam(s)`
+            : undefined
+        }
+        confirmLabel="Yes, Delete Record"
+        cancelLabel="Keep Record"
+        onCancel={() => setPatientToDelete(null)}
+        onConfirm={() => {
+          if (patientToDelete && onDeletePatient) {
+            const deletedLabel = `${patientToDelete.name} (${patientToDelete.mrn})`;
+            onDeletePatient(patientToDelete.id);
+            setPatientToDelete(null);
+            setDeleteNotice(`Patient record "${deletedLabel}" deleted cleanly.`);
+            setTimeout(() => setDeleteNotice(null), 4500);
+          }
+        }}
+      />
     </div>
   );
 };

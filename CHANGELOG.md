@@ -24,6 +24,44 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.91] — 2026-11-30
+#### Deferred Exam Persistence Until Final Report & Patient Record Delete Confirmation
+
+#### 1. Clinical & Operational Problem Statement
+- Clicking **`Save and continue to scan`** on `PodoLoadRegistration.tsx` immediately persisted newly entered patients to `dbService` (IndexedDB), and `handleUpdateHeatmaps` immediately saved partial cases at Step 3 (`Process`), leaving orphaned/dummy patient records with `EXAMINATION HISTORY (0)` in `Patient records · Search directory` whenever a clinician cancelled mid-exam.
+- Additionally, `PodoLoadPatientSearch.tsx` lacked a visible **Delete record** button, confirmation dialog, and deletion status message.
+
+#### 2. Why the Change Was Suggested
+- **Zero Dummy / Abandoned Records**: New patients and in-progress exams must remain strictly in memory (`draftPatient`, `draftCase`) until the clinician advances to **Step 5 (Final Report generation)**. Cancelling at any step prior discards all drafts cleanly without writing to the database.
+- **Safe Record Management**: Clinicians need a confirmed **Delete record** action on `Patient records · Search directory` with clear deletion feedback.
+
+#### 3. Technical Root Cause Analysis
+- `handleSavePatient` in `PodoLoadApp.tsx` called `dbService.savePatient(fullPatient)` at Step 1, and `handleUpdateHeatmaps` called `dbService.saveCase(newCase)` at Step 3.
+- `PodoLoadPatientSearch.tsx` accepted `onDeletePatient` in props without destructuring or rendering a Delete UI control.
+
+#### 4. End-to-End Architectural Solution
+1. **Deferred Persistence (`src/components/podoload/PodoLoadApp.tsx`)**:
+   - Added `draftPatient` and `draftCase` state; `handleSavePatient` and `handleUpdateHeatmaps` stage records in memory only.
+   - Added `commitDraftExamToDatabase()` invoked only when advancing to Step 5 (`Report`) or saving to archive.
+   - Updated `handleCancelExamToHome()` and `onAddNewPatient` to clear `draftPatient` and `draftCase` without saving.
+2. **Confirmed Patient Deletion (`src/components/podoload/PodoLoadPatientSearch.tsx`)**:
+   - Added **`Delete record`** button in `PATIENT DETAILS`, wired `ConfirmDiscardModal` (`"Delete Patient Record?"` / `"Yes, Delete Record"`), and displayed a confirmation status banner (`Patient record "..." deleted cleanly.`).
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/components/podoload/PodoLoadApp.tsx` — In-memory `draftPatient` / `draftCase`, `commitDraftExamToDatabase()`, and clean draft discard on `handleCancelExamToHome()`.
+- `src/components/podoload/PodoLoadPatientSearch.tsx` — `Delete record` button, `ConfirmDiscardModal` confirmation, and deletion status banner.
+- `scripts/unit_tests.cjs` — Added Section 57 verifying deferred persistence and patient delete confirmation.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `138 / 138` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Database & Sync Hygiene**: Prevents uncompleted/cancelled dummy exams from entering IndexedDB or queuing for Supabase cloud sync.
+
+---
+
 ### [v1.0.90] — 2026-11-30
 #### Comprehensive 4-Page Clinical Report Format (UI Preview, Print & PDF Export)
 

@@ -112,6 +112,8 @@ export function PodoLoadApp() {
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
   const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(true);
   const [showCancelExamModal, setShowCancelExamModal] = useState<boolean>(false);
+  const [draftPatient, setDraftPatient] = useState<Patient | null>(null);
+  const [draftCase, setDraftCase] = useState<AnalysisCase | null>(null);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => dbService.getSettingsSync());
 
   useEffect(() => {
@@ -508,18 +510,23 @@ export function PodoLoadApp() {
     }
   };
 
-  // Selected patient & case (Active loaded case priority, strict matching)
+  // Selected patient & case (Draft > Active loaded case > Persisted case)
   const currentCase =
-    activeLoadedCase && activeLoadedCase.id === selectedCaseId
-      ? activeLoadedCase
-      : selectedCaseId
-        ? cases.find((c) => c.id === selectedCaseId)
-        : undefined;
-  const selectedPatient = selectedPatientId
-    ? patients.find((p) => p.id === selectedPatientId)
-    : currentCase?.patientId
-      ? patients.find((p) => p.id === currentCase.patientId)
-      : undefined;
+    draftCase && (!selectedCaseId || draftCase.id === selectedCaseId)
+      ? draftCase
+      : activeLoadedCase && activeLoadedCase.id === selectedCaseId
+        ? activeLoadedCase
+        : selectedCaseId
+          ? cases.find((c) => c.id === selectedCaseId)
+          : undefined;
+  const selectedPatient =
+    draftPatient && (!selectedPatientId || draftPatient.id === selectedPatientId)
+      ? draftPatient
+      : selectedPatientId
+        ? patients.find((p) => p.id === selectedPatientId)
+        : currentCase?.patientId
+          ? patients.find((p) => p.id === currentCase.patientId)
+          : undefined;
 
   // Active hospital profile
   const [activeHospital, setActiveHospital] = useState<HospitalProfile>(() => dbService.getActiveHospitalSync());
@@ -695,16 +702,47 @@ export function PodoLoadApp() {
     else if (section === 'report') setCurrentStep(5);
   };
 
+  // Commit draft patient & draft case to Inbuilt DB ONLY when entering Final Report generation
+  const commitDraftExamToDatabase = () => {
+    if (draftPatient) {
+      const exists = patients.some((p) => p.id === draftPatient.id);
+      const updatedPatients = exists
+        ? patients.map((p) => (p.id === draftPatient.id ? draftPatient : p))
+        : [draftPatient, ...patients];
+      setPatients(updatedPatients);
+      setSelectedPatientId(draftPatient.id);
+      dbService.savePatient(draftPatient);
+      logAuditEvent(
+        'PATIENT_REGISTERED',
+        `Patient ${draftPatient.name} (${draftPatient.mrn}) registered under ${draftPatient.hospitalName}`,
+        currentUser.name
+      );
+      setDraftPatient(null);
+    }
+
+    if (draftCase) {
+      setCases((prev) => [draftCase, ...prev.filter((c) => c.id !== draftCase.id)]);
+      setSelectedCaseId(draftCase.id);
+      dbService.saveCase(draftCase);
+      setDraftCase(null);
+    }
+  };
+
   const handleStepClick = (step: 1 | 2 | 3 | 4 | 5) => {
     setCurrentStep(step);
     if (step === 1) setCurrentSection('registration');
     else if (step === 2) setCurrentSection('capture');
     else if (step === 3) setCurrentSection('process');
     else if (step === 4) setCurrentSection('results');
-    else if (step === 5) setCurrentSection('report');
+    else if (step === 5) {
+      commitDraftExamToDatabase();
+      setCurrentSection('report');
+    }
   };
 
   const handleStartNewExam = () => {
+    setDraftPatient(null);
+    setDraftCase(null);
     setSelectedPatientId('');
     setSelectedCaseId('');
     setActiveLoadedCase(null);
@@ -718,9 +756,11 @@ export function PodoLoadApp() {
     setRightAnalysis(null);
   };
 
-  // Cancel active exam: clear all entered values & scans and return to Home page
+  // Cancel active exam: clear all entered values, drafts & scans WITHOUT saving and return to Home page
   const handleCancelExamToHome = () => {
     setShowCancelExamModal(false);
+    setDraftPatient(null);
+    setDraftCase(null);
     setSelectedPatientId('');
     setSelectedCaseId('');
     setActiveLoadedCase(null);
@@ -740,7 +780,7 @@ export function PodoLoadApp() {
     }
   };
 
-  // Step 1: Save Patient & Proceed
+  // Step 1: Stage Patient in memory (deferred persistence until final report generation)
   const handleSavePatient = (patientRecord: Patient) => {
     const activeHosp = activeHospital || dbService.getActiveHospitalSync();
     const fullPatient: Patient = {
@@ -748,24 +788,10 @@ export function PodoLoadApp() {
       hospitalId: patientRecord.hospitalId || activeHosp.id,
       hospitalName: patientRecord.hospitalName || activeHosp.name,
     };
-    const exists = patients.some((p) => p.id === fullPatient.id);
-    let updated: Patient[];
-    if (exists) {
-      updated = patients.map((p) => (p.id === fullPatient.id ? fullPatient : p));
-    } else {
-      updated = [fullPatient, ...patients];
-    }
-    setPatients(updated);
+    setDraftPatient(fullPatient);
     setSelectedPatientId(fullPatient.id);
-    dbService.savePatient(fullPatient);
 
-    logAuditEvent(
-      'PATIENT_REGISTERED',
-      `Patient ${fullPatient.name} (${fullPatient.mrn}) registered under ${fullPatient.hospitalName}`,
-      currentUser.name
-    );
-
-    // Advance to Step 2: Capture
+    // Advance to Step 2: Capture (do NOT persist to DB until Final Report)
     setCurrentStep(2);
     setCurrentSection('capture');
   };
@@ -1084,14 +1110,15 @@ export function PodoLoadApp() {
         integrityHash: computeSha256(`${caseId}-${selectedPatient.id}-${new Date().toISOString()}`),
       };
 
-      setCases((prev) => [newCase, ...prev.filter((c) => c.id !== newCase.id)]);
+      // Stage in memory until Final Report generation (do not persist dummy/cancelled exams)
+      setDraftCase(newCase);
       setSelectedCaseId(newCase.id);
-      dbService.saveCase(newCase);
     }
   };
 
   // Step 5: Save Archive updates
   const handleSaveToArchive = (updates: Partial<AnalysisCase>) => {
+    commitDraftExamToDatabase();
     const existingCase = currentCase;
     const baseId = existingCase?.id || `case-${Date.now()}`;
     const baseCaseNumber =
@@ -1630,6 +1657,8 @@ export function PodoLoadApp() {
               onSelectCase={(cid, step = 5) => handleSelectReport(cid, step)}
               onStartNewExamForPatient={handleStartNewReportForPatient}
               onAddNewPatient={() => {
+                setDraftPatient(null);
+                setDraftCase(null);
                 setSelectedPatientId('');
                 setSelectedCaseId('');
                 setCurrentStep(1);

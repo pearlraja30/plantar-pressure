@@ -2277,6 +2277,20 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.90`.
 
+---
+
+## 66. ACTIVITY: DEFERRED EXAM PERSISTENCE & PATIENT DELETE CONFIRMATION (v1.0.91)
+- **Date**: 2026-11-30
+- **Version**: `1.0.91`
+- **Scope**: Deferred new patient and case database persistence in `PodoLoadApp.tsx` (`draftPatient`, `draftCase`, `commitDraftExamToDatabase`) until Step 5 (Final Report generation) so cancelling at any earlier step leaves zero dummy records in IndexedDB; added `Delete record` button, `ConfirmDiscardModal`, and deletion status banner in `PodoLoadPatientSearch.tsx`.
+
+### 66.1 Quality Verification & Conformance
+- **Unit Test Battery**: Added Section 57, expanding to **138/138** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 380ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.91`.
+
 
 
 

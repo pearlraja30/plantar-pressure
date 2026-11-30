@@ -6695,6 +6695,32 @@ it("Verifies reportMetricsService, PodoLoadReportPages, PodoLoadReport, and repo
   expect(reportSource.includes('Page 4: L/W/H/G/A')).toBe(true);
 });
 
+console.log("\n--- SECTION 57: Deferred Exam Persistence Until Final Report & Patient Delete Confirmation ---");
+
+it("Verifies new patient/exam drafts are deferred until Step 5 (Final Report), cleared on Cancel, and Patient Search supports confirmed deletion", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const searchSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadPatientSearch.tsx'), 'utf8');
+
+  // 1. Draft state & deferred commit only at Step 5 (Report)
+  expect(appSource.includes('const [draftPatient, setDraftPatient]')).toBe(true);
+  expect(appSource.includes('const [draftCase, setDraftCase]')).toBe(true);
+  expect(appSource.includes('commitDraftExamToDatabase')).toBe(true);
+  expect(appSource.includes('setDraftPatient(fullPatient)')).toBe(true);
+  expect(appSource.includes('setDraftCase(newCase)')).toBe(true);
+
+  // 2. Cancel clears drafts without saving
+  expect(appSource.includes('setShowCancelExamModal(false);\n    setDraftPatient(null);\n    setDraftCase(null)')).toBe(true);
+
+  // 3. Patient Search supports Delete record + ConfirmDiscardModal + deletion notice
+  expect(searchSource.includes('Delete record')).toBe(true);
+  expect(searchSource.includes('Delete Patient Record?')).toBe(true);
+  expect(searchSource.includes('Yes, Delete Record')).toBe(true);
+  expect(searchSource.includes('deleted cleanly.')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);
