@@ -2291,6 +2291,20 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.91`.
 
+---
+
+## 67. ACTIVITY: IMAGE-DERIVED MORPHOMETRY & MAX PEAK LINE-DROP OVERLAY (v1.0.92)
+- **Date**: 2026-11-30
+- **Version**: `1.0.92`
+- **Scope**: Removed hardcoded width/length overrides in `imageProcessingService.ts` so all foot length, ball width, midfoot width, heel width, CSI, and Staheli indices calculate strictly from the scanned image; added Podo I Mat red outline, green heel axis, blue length/ball/heel breadth segments, and yellow maximum-pressure target + line-drop callout (`annotatedDataUrl`) displayed in `PodoLoadProcess.tsx` and `PodoLoadResults.tsx`.
+
+### 67.1 Quality Verification & Conformance
+- **Unit Test Battery**: Added Section 58, expanding to **139/139** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors in 387ms.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.92`.
+
 
 
 

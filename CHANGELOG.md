@@ -24,6 +24,44 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.92] — 2026-11-30
+#### Image-Derived Foot Length/Width Detection, Podo I Mat Geometric Overlay & Max Pressure Line-Drop Highlight
+
+#### 1. Clinical & Operational Problem Statement
+- `imageProcessingService.ts` previously used hardcoded placeholder widths (`estForefootWidthMm = 95`, `estHeelWidthMm = 65`) for Chippaux-Smirak & Staheli indices and clamped out-of-range foot lengths to `254 mm` instead of strictly calculating length and width from the scanned image pixels.
+- After image processing (`Step 3: Process` and `Step 4: Results`), the processed heatmap did not display the Podo I Mat geometric outline, heel longitudinal axis, length/ball/heel breadth segments, or a line-drop highlight pointing to the maximum pressure peak.
+
+#### 2. Why the Change Was Suggested
+- **100% Image-Derived Morphometry**: Foot length, forefoot ball width, midfoot minimum width, heel width, CSI, and Staheli Index must always be calculated directly from the scanned image contours and calibrated `mmPerPixel` scale.
+- **Visual Clinical Transparency**: Displaying the traced red outline, green heel PCA axis, blue length/width segments with endpoint dots, and yellow maximum-pressure line-drop callout (`MAX C<n> (<pct>%)`) lets clinicians immediately verify measurement landmarks and focal peak pressure.
+
+#### 3. Technical Root Cause Analysis
+- `processHarrisMatScan()` in `imageProcessingService.ts` did not compute row-wise midfoot/ball/heel pixel spans or draw the Podo I Mat geometric overlay (`traceAllOutlines`, `computePCA`, `findPolygonIntersections`) onto an annotated canvas for `PodoLoadProcess` and `PodoLoadResults`.
+
+#### 4. End-to-End Architectural Solution
+1. **Strict Image-Derived Morphometry (`src/services/imageProcessingService.ts`)**:
+   - Eliminated hardcoded width estimates (`95 mm` / `65 mm`) and `254 mm` length overrides; computed `measuredMidfootMm`, `measuredBallMm`, `measuredHeelMm`, `footLengthMm`, `chippauxSmirakIndex`, and `staheliIndex` directly from the traced foot outline and image mask.
+   - Tracked `(maxPeakX, maxPeakY, maxPeakVal)` inside the foot mask during heatmap synthesis.
+2. **Podo I Mat Geometric & Max-Peak Line-Drop Overlay (`imageProcessingService.ts`, `PodoLoadProcess.tsx`, `PodoLoadResults.tsx`)**:
+   - Generated `annotatedDataUrl` containing: red traced foot outline, green heel PCA longitudinal axis, blue `Foot Length` (`heelVertex → toeVertex`), `Ball Breadth` (`ballP1 → ballP2`), and `Heel Breadth` (`heelP1 → heelP2`) segments with endpoint dots, plus a yellow target ring and **line-drop callout** (`MAX C<n> (<pct>%)`) at the maximum pressure pixel.
+   - Displayed `annotatedDataUrl` by default in `PodoLoadProcess` and `PodoLoadResults` with a `Lines & Peak` toggle, while keeping `processedDataUrl` clean for 3D extrusion and report rendering.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/services/imageProcessingService.ts` — Image-derived row widths, Podo I Mat outline/axis/segments in crop space, max-peak tracking, and `annotatedDataUrl` rendering.
+- `src/components/podoload/PodoLoadProcess.tsx` — Displays `annotatedDataUrl` with `Lines & Peak ON/OFF` toggle and legend.
+- `src/components/podoload/PodoLoadResults.tsx` — Displays `annotatedDataUrl` with `✓ Lines & Peak` toggle.
+- `scripts/unit_tests.cjs` — Added Section 58 verifying image-derived measurements and geometric + max-peak line-drop overlay.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `139 / 139` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **3D & Reports Unaffected**: Clean `processedDataUrl` remains untouched for `heatmap3DService.ts` and `PodoLoadReportPages.tsx`, while `Process` and `Results` gain full landmark + peak-drop visibility.
+
+---
+
 ### [v1.0.91] — 2026-11-30
 #### Deferred Exam Persistence Until Final Report & Patient Record Delete Confirmation
 

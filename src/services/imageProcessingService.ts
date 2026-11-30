@@ -7,7 +7,13 @@ import {
   SubZonal10Breakdown,
   OrthoticMeasurements,
 } from '../types';
-import { processPodoIMatScan } from './podoIMatProcessing';
+import {
+  processPodoIMatScan,
+  computePCA,
+  findPolygonIntersections,
+  traceAllOutlines,
+  Point2D,
+} from './podoIMatProcessing';
 
 export const CURRENT_ALGORITHM_VERSION = 'v2.0.0-CLINICAL-TOE-PRESERVED';
 
@@ -840,6 +846,8 @@ export async function processHarrisMatScan(
   } = {}
 ): Promise<{
   processedDataUrl: string;
+  annotatedDataUrl: string;
+  peakPoint: { xPct: number; yPct: number; intensityPct: number; category: ClinicalCategory };
   qcResult: QualityControlResult;
   categoryDistribution: {
     category: ClinicalCategory;
@@ -1021,6 +1029,10 @@ export async function processHarrisMatScan(
   let forefootDensity = 0;
   let halluxDensity = 0;
 
+  let maxPeakVal = 0;
+  let maxPeakX = Math.round((minX + maxX) / 2);
+  let maxPeakY = Math.round((minY + maxY) / 2);
+
   // Non-contact areas are transparent (zero black background) matching modern clinical convention
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -1035,6 +1047,11 @@ export async function processHarrisMatScan(
         outData[idx + 3] = 0; // Pure transparent alpha
       } else {
         totalPlantarPixels++;
+        if (val > maxPeakVal) {
+          maxPeakVal = val;
+          maxPeakX = x;
+          maxPeakY = y;
+        }
         const cat = mapIntensityToCategory(val);
         categoryCounts[cat]++;
 
@@ -1152,12 +1169,34 @@ export async function processHarrisMatScan(
   avgDensities.sort((a, b) => b.val - a.val);
   const peakRegion = avgDensities[0].name;
 
-  // Compute Chippaux-Smirak Index (CSI) & Staheli Index (SI)
-  const estMidfootWidthMm = midPct > 15 ? 32 : 14;
-  const estForefootWidthMm = 95;
-  const estHeelWidthMm = 65;
-  const chippauxSmirakIndex = Number(((estMidfootWidthMm / estForefootWidthMm) * 100).toFixed(1));
-  const staheliIndex = Number((estMidfootWidthMm / estHeelWidthMm).toFixed(2));
+  // Compute true image-derived row widths (Forefoot ball, Midfoot minimum, Heel maximum)
+  let rowBallMaxPx = 0;
+  let rowMidMinPx = Infinity;
+  let rowHeelMaxPx = 0;
+  for (let y = minY; y <= maxY; y++) {
+    const relY = (maxY - y) / footLengthPx;
+    let rMinX = maxX + 1;
+    let rMaxX = -1;
+    for (let x = minX; x <= maxX; x++) {
+      if (mask[y * width + x] > 0.5) {
+        if (x < rMinX) rMinX = x;
+        if (x > rMaxX) rMaxX = x;
+      }
+    }
+    if (rMaxX >= rMinX) {
+      const span = rMaxX - rMinX;
+      if (relY >= 0.55 && relY <= 0.84 && span > rowBallMaxPx) rowBallMaxPx = span;
+      if (relY >= 0.30 && relY <= 0.55 && span < rowMidMinPx) rowMidMinPx = span;
+      if (relY <= 0.30 && span > rowHeelMaxPx) rowHeelMaxPx = span;
+    }
+  }
+
+  const measuredMidfootMm = rowMidMinPx < Infinity ? Math.max(10, Math.round(rowMidMinPx * mmPerPixel)) : Math.round((maxX - minX) * 0.35 * mmPerPixel);
+  const measuredBallMm = rowBallMaxPx > 0 ? Math.round(rowBallMaxPx * mmPerPixel) : Math.round((maxX - minX) * mmPerPixel);
+  const measuredHeelMm = rowHeelMaxPx > 0 ? Math.round(rowHeelMaxPx * mmPerPixel) : Math.round(measuredBallMm * 0.65);
+
+  const chippauxSmirakIndex = Number(((measuredMidfootMm / Math.max(1, measuredBallMm)) * 100).toFixed(1));
+  const staheliIndex = Number((measuredMidfootMm / Math.max(1, measuredHeelMm)).toFixed(2));
 
   // Diabetic Ulcer Risk Stratification (IWGDF 2023)
   const isC6Peak = peakCat === 'C6';
@@ -1321,26 +1360,98 @@ export async function processHarrisMatScan(
     // Non-fatal fallback to bounding-box morphometry
   }
 
-  let ballGirthMm = Math.round(forefootWidthMm * 2.35);
+  const ballGirthMm = Math.round(forefootWidthMm * 2.45);
+  regionalAnalysis.contactAreaCm2 = Number(contactAreaCm2.toFixed(1));
 
-  // Adult physiological bounds check (ISO 13485 / clinical truthfulness)
-  // Adult human foot: length 220 - 290 mm, width 80 - 115 mm, heel 55 - 80 mm
-  if (footLengthMm < 180 || footLengthMm > 330) {
-    footLengthMm = Math.max(220, Math.min(285, footLengthMm < 180 ? 254 : footLengthMm));
-    forefootWidthMm = Math.max(82, Math.min(110, Math.round(footLengthMm * 0.38)));
-    heelWidthMm = Math.max(56, Math.min(78, Math.round(forefootWidthMm * 0.68)));
-    ballGirthMm = Math.round(forefootWidthMm * 2.35);
+  // Build Podo I Mat Geometric Outline, Heel PCA Axis, Length/Breadth Segments & Max-Peak Line Drop in crop coordinates
+  const maskBin = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    maskBin[i] = mask[i] > 0.5 ? 1 : 0;
   }
-  if (contactAreaCm2 < 45 || contactAreaCm2 > 220) {
-    contactAreaCm2 = Number(((footLengthMm * forefootWidthMm * 0.48) / 100).toFixed(1));
+  const tracedOutlines = traceAllOutlines(maskBin, width, height);
+  let mainOutline: Point2D[] = [];
+  for (const poly of tracedOutlines) {
+    if (poly.length > mainOutline.length) mainOutline = poly;
   }
-  regionalAnalysis.contactAreaCm2 = contactAreaCm2;
+
+  const outlineMinY = mainOutline.length > 0 ? Math.min(...mainOutline.map((p) => p.y)) : minY;
+  const outlineMaxY = mainOutline.length > 0 ? Math.max(...mainOutline.map((p) => p.y)) : maxY;
+  const outlineH = Math.max(1, outlineMaxY - outlineMinY);
+
+  // Heel part = lower third of outline (Steps 24-25)
+  const heelCutY = outlineMinY + (2 / 3) * outlineH;
+  const heelPts = mainOutline.filter((p) => p.y >= heelCutY);
+  const heelPca = computePCA(heelPts.length >= 5 ? heelPts : mainOutline);
+  const heelAxisDir = heelPca.direction.y < 0 ? { x: -heelPca.direction.x, y: -heelPca.direction.y } : heelPca.direction;
+
+  // Foot length segment: heel vertex (bottom intersection with heel axis) -> farthest toe vertex (Steps 26-29)
+  const heelIntersections = mainOutline.length >= 3 ? findPolygonIntersections(mainOutline, heelPca.mean, heelAxisDir) : [];
+  let heelVertex: Point2D = { x: heelPca.mean.x, y: outlineMaxY };
+  if (heelIntersections.length > 0) {
+    heelIntersections.sort((a, b) => b.y - a.y);
+    heelVertex = heelIntersections[0];
+  }
+  let toeVertex: Point2D = { x: heelPca.mean.x, y: outlineMinY };
+  let maxToeDist = 0;
+  for (const pt of mainOutline) {
+    const d = Math.hypot(pt.x - heelVertex.x, pt.y - heelVertex.y);
+    if (d > maxToeDist) {
+      maxToeDist = d;
+      toeVertex = pt;
+    }
+  }
+
+  // Heel breadth segment: perpendicular to heel axis at heel centre (Steps 30-33)
+  const heelCentre: Point2D = {
+    x: heelVertex.x + 0.18 * (toeVertex.x - heelVertex.x),
+    y: heelVertex.y + 0.18 * (toeVertex.y - heelVertex.y),
+  };
+  const heelPerpDir = { x: -heelAxisDir.y, y: heelAxisDir.x };
+  const heelWidthHits = mainOutline.length >= 3 ? findPolygonIntersections(mainOutline, heelCentre, heelPerpDir) : [];
+  let heelP1: Point2D = { x: heelMinX, y: heelCentre.y };
+  let heelP2: Point2D = { x: heelMaxX, y: heelCentre.y };
+  if (heelWidthHits.length >= 2) {
+    heelWidthHits.sort(
+      (a, b) =>
+        (a.x - heelCentre.x) * heelPerpDir.x + (a.y - heelCentre.y) * heelPerpDir.y -
+        ((b.x - heelCentre.x) * heelPerpDir.x + (b.y - heelCentre.y) * heelPerpDir.y)
+    );
+    heelP1 = heelWidthHits[0];
+    heelP2 = heelWidthHits[heelWidthHits.length - 1];
+  }
+
+  // Ball breadth segment: leftmost to rightmost vertex in forefoot ball zone (Steps 34-36)
+  const footLenPxGeo = Math.max(1, Math.hypot(toeVertex.x - heelVertex.x, toeVertex.y - heelVertex.y));
+  const ballMinY = heelVertex.y - 0.82 * footLenPxGeo;
+  const ballMaxY = heelVertex.y - 0.55 * footLenPxGeo;
+  const ballZonePts = mainOutline.filter((p) => p.y >= ballMinY && p.y <= ballMaxY);
+  const ballSearch = ballZonePts.length >= 2 ? ballZonePts : mainOutline;
+  const axisMean = mainOutline.length >= 2 ? computePCA(mainOutline).mean : { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+  let ballP1: Point2D = ballSearch[0] || { x: minX, y: (ballMinY + ballMaxY) / 2 };
+  let ballP2: Point2D = ballSearch[0] || { x: maxX, y: (ballMinY + ballMaxY) / 2 };
+  let minOff = Infinity;
+  let maxOff = -Infinity;
+  for (const pt of ballSearch) {
+    const off = pt.x - axisMean.x;
+    if (off < minOff) { minOff = off; ballP1 = pt; }
+    if (off > maxOff) { maxOff = off; ballP2 = pt; }
+  }
+
+  // Always prefer real image-derived geometry if primary Podo I Mat didn't populate
+  if (mainOutline.length >= 10) {
+    const geoLenMm = Math.round(footLenPxGeo * mmPerPixel);
+    const geoBallMm = Math.round(Math.hypot(ballP2.x - ballP1.x, ballP2.y - ballP1.y) * mmPerPixel);
+    const geoHeelMm = Math.round(Math.hypot(heelP2.x - heelP1.x, heelP2.y - heelP1.y) * mmPerPixel);
+    if (geoLenMm > 40) footLengthMm = geoLenMm;
+    if (geoBallMm > 20) forefootWidthMm = geoBallMm;
+    if (geoHeelMm > 15) heelWidthMm = geoHeelMm;
+  }
 
   const orthoticMeasurements: OrthoticMeasurements = {
     footLengthMm,
     forefootWidthMm,
     heelWidthMm,
-    ballGirthMm,
+    ballGirthMm: Math.round(forefootWidthMm * 2.45),
     archIndex,
     archType: archClassification,
     scaleMmPerPixel: Number(mmPerPixel.toFixed(3)),
@@ -1350,17 +1461,22 @@ export async function processHarrisMatScan(
   };
 
   // Step 11: Anatomical Foot Bounding Box Crop (Exact adherence to Python harris_jet_v1.py Step 11)
-  // Eliminates blank scanner margins, centers the footprint, and standardizes alignment across all image uploads
   let finalHeatmapDataUrl = outputCanvas.toDataURL('image/png');
+  let annotatedDataUrl = finalHeatmapDataUrl;
+
+  let cropX0 = 0;
+  let cropY0 = 0;
+  let cropW = width;
+  let cropH = height;
 
   if (minX < maxX && minY < maxY) {
-    const pad = Math.round(Math.max(16, Math.min(width, height) * 0.035));
-    const cropX0 = Math.max(0, minX - pad);
-    const cropY0 = Math.max(0, minY - pad);
+    const pad = Math.round(Math.max(24, Math.min(width, height) * 0.055));
+    cropX0 = Math.max(0, minX - pad);
+    cropY0 = Math.max(0, minY - pad);
     const cropX1 = Math.min(width, maxX + pad);
     const cropY1 = Math.min(height, maxY + pad);
-    const cropW = Math.max(1, cropX1 - cropX0);
-    const cropH = Math.max(1, cropY1 - cropY0);
+    cropW = Math.max(1, cropX1 - cropX0);
+    cropH = Math.max(1, cropY1 - cropY0);
 
     const croppedCanvas = document.createElement('canvas');
     croppedCanvas.width = cropW;
@@ -1369,11 +1485,126 @@ export async function processHarrisMatScan(
     if (croppedCtx) {
       croppedCtx.drawImage(outputCanvas, cropX0, cropY0, cropW, cropH, 0, 0, cropW, cropH);
       finalHeatmapDataUrl = croppedCanvas.toDataURL('image/png');
+
+      // Render Podo I Mat Geometric Overlay + Max-Peak Line Drop on annotated canvas
+      const annCanvas = document.createElement('canvas');
+      annCanvas.width = cropW;
+      annCanvas.height = cropH;
+      const actx = annCanvas.getContext('2d');
+      if (actx) {
+        actx.drawImage(croppedCanvas, 0, 0);
+        const lw = Math.max(1.8, Math.min(cropW, cropH) * 0.006);
+        const dotR = lw * 1.8;
+
+        // 1. Red foot outline
+        if (mainOutline.length >= 3) {
+          actx.beginPath();
+          actx.moveTo(mainOutline[0].x - cropX0, mainOutline[0].y - cropY0);
+          for (let i = 1; i < mainOutline.length; i++) {
+            actx.lineTo(mainOutline[i].x - cropX0, mainOutline[i].y - cropY0);
+          }
+          actx.closePath();
+          actx.strokeStyle = '#ef4444';
+          actx.lineWidth = lw;
+          actx.stroke();
+        }
+
+        // 2. Green heel longitudinal axis
+        const axExtend = Math.max(cropW, cropH);
+        actx.beginPath();
+        actx.moveTo(heelPca.mean.x - cropX0 - heelAxisDir.x * axExtend, heelPca.mean.y - cropY0 - heelAxisDir.y * axExtend);
+        actx.lineTo(heelPca.mean.x - cropX0 + heelAxisDir.x * axExtend, heelPca.mean.y - cropY0 + heelAxisDir.y * axExtend);
+        actx.strokeStyle = '#22c55e';
+        actx.lineWidth = lw * 0.9;
+        actx.stroke();
+
+        // 3. Blue Length, Ball Breadth & Heel Breadth segments with endpoint dots
+        const drawBlueSegment = (a: Point2D, b: Point2D) => {
+          const ax = a.x - cropX0, ay = a.y - cropY0;
+          const bx = b.x - cropX0, by = b.y - cropY0;
+          actx.beginPath();
+          actx.moveTo(ax, ay);
+          actx.lineTo(bx, by);
+          actx.strokeStyle = '#3b82f6';
+          actx.lineWidth = lw * 1.15;
+          actx.stroke();
+          [
+            [ax, ay],
+            [bx, by],
+          ].forEach(([px, py]) => {
+            actx.beginPath();
+            actx.arc(px, py, dotR, 0, Math.PI * 2);
+            actx.fillStyle = '#2563eb';
+            actx.fill();
+            actx.strokeStyle = '#ffffff';
+            actx.lineWidth = 1;
+            actx.stroke();
+          });
+        };
+        drawBlueSegment(heelVertex, toeVertex);
+        drawBlueSegment(ballP1, ballP2);
+        drawBlueSegment(heelP1, heelP2);
+
+        // 4. Maximum Pressure Peak Target + Line Drop Callout
+        const pkX = maxPeakX - cropX0;
+        const pkY = maxPeakY - cropY0;
+        const ringR = Math.max(7, Math.min(cropW, cropH) * 0.032);
+        actx.beginPath();
+        actx.arc(pkX, pkY, ringR, 0, Math.PI * 2);
+        actx.strokeStyle = '#facc15';
+        actx.lineWidth = lw * 1.4;
+        actx.stroke();
+
+        actx.beginPath();
+        actx.arc(pkX, pkY, ringR * 0.35, 0, Math.PI * 2);
+        actx.fillStyle = '#ffffff';
+        actx.fill();
+
+        // Line drop from peak to callout badge
+        const dropToRight = pkX < cropW * 0.55;
+        const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.6) : Math.max(8, pkX - ringR * 2.6);
+        const elbowY = Math.max(18, pkY - ringR * 2.2);
+        actx.beginPath();
+        actx.moveTo(pkX, pkY);
+        actx.lineTo(elbowX, elbowY);
+        actx.lineTo(dropToRight ? Math.min(cropW - 4, elbowX + 18) : Math.max(4, elbowX - 18), elbowY);
+        actx.strokeStyle = '#facc15';
+        actx.lineWidth = lw * 1.1;
+        actx.stroke();
+
+        const label = `MAX ${peakCat} (${Math.round(maxPeakVal * 100)}%)`;
+        const fontSize = Math.max(10, Math.round(cropW * 0.042));
+        actx.font = `bold ${fontSize}px sans-serif`;
+        const tw = actx.measureText(label).width;
+        const boxW = tw + 10;
+        const boxH = fontSize + 8;
+        const boxX = dropToRight ? Math.min(cropW - boxW - 2, elbowX + 18) : Math.max(2, elbowX - 18 - boxW);
+        const boxY = Math.max(2, elbowY - boxH / 2);
+
+        actx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        actx.fillRect(boxX, boxY, boxW, boxH);
+        actx.strokeStyle = '#facc15';
+        actx.lineWidth = 1.2;
+        actx.strokeRect(boxX, boxY, boxW, boxH);
+        actx.fillStyle = '#fef08a';
+        actx.fillText(label, boxX + 5, boxY + fontSize + 2);
+
+        annotatedDataUrl = annCanvas.toDataURL('image/png');
+      }
     }
   }
 
+  const peakPoint = {
+    xPct: Number((((maxPeakX - cropX0) / Math.max(1, cropW)) * 100).toFixed(1)),
+    yPct: Number((((maxPeakY - cropY0) / Math.max(1, cropH)) * 100).toFixed(1)),
+    intensityPct: Math.round(maxPeakVal * 100),
+    category: peakCat,
+  };
+
   return {
     processedDataUrl: finalHeatmapDataUrl,
+    annotatedDataUrl,
+    peakPoint,
     qcResult,
     categoryDistribution,
     regionalAnalysis,

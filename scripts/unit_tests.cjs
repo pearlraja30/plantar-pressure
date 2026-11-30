@@ -6498,7 +6498,7 @@ it("Verifies true 2D morphologicalClose, Moore-Neighbor outline tracing, unclipp
   expect(podoSource.includes('Math.abs(maxProj) > Math.abs(minProj)')).toBe(true);
 
   // 4. Verify processHarrisMatScan invokes processPodoIMatScan
-  expect(imgProcSource.includes("import { processPodoIMatScan } from './podoIMatProcessing';")).toBe(true);
+  expect(imgProcSource.includes("from './podoIMatProcessing';")).toBe(true);
   expect(imgProcSource.includes('await processPodoIMatScan(rawCanvas')).toBe(true);
   expect(imgProcSource.includes('Podo I Mat 39-Step PCA Morphometry (DPI-Calibrated)')).toBe(true);
 
@@ -6719,6 +6719,38 @@ it("Verifies new patient/exam drafts are deferred until Step 5 (Final Report), c
   expect(searchSource.includes('Delete Patient Record?')).toBe(true);
   expect(searchSource.includes('Yes, Delete Record')).toBe(true);
   expect(searchSource.includes('deleted cleanly.')).toBe(true);
+});
+
+console.log("\n--- SECTION 58: Image-Derived Length/Width Calculation, Podo I Mat Geometric Overlay & Max Peak Line Drop ---");
+
+it("Verifies imageProcessingService computes length/width/CSI/SI strictly from image pixels and renders outline, axis, segments & max peak line drop", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const imgProcSource = fs.readFileSync(path.resolve(__dirname, '../src/services/imageProcessingService.ts'), 'utf8');
+  const processSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadProcess.tsx'), 'utf8');
+  const resultsSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadResults.tsx'), 'utf8');
+
+  // 1. Hardcoded dummy width/length fallbacks eliminated
+  expect(imgProcSource.includes('estForefootWidthMm = 95')).toBe(false);
+  expect(imgProcSource.includes('estHeelWidthMm = 65')).toBe(false);
+  expect(imgProcSource.includes('measuredMidfootMm')).toBe(true);
+  expect(imgProcSource.includes('measuredBallMm')).toBe(true);
+  expect(imgProcSource.includes('measuredHeelMm')).toBe(true);
+
+  // 2. Podo I Mat geometry + Max Peak Line Drop rendered onto annotatedDataUrl
+  expect(imgProcSource.includes('annotatedDataUrl')).toBe(true);
+  expect(imgProcSource.includes('peakPoint')).toBe(true);
+  expect(imgProcSource.includes('drawBlueSegment(heelVertex, toeVertex)')).toBe(true);
+  expect(imgProcSource.includes('drawBlueSegment(ballP1, ballP2)')).toBe(true);
+  expect(imgProcSource.includes('drawBlueSegment(heelP1, heelP2)')).toBe(true);
+  expect(imgProcSource.includes('MAX ${peakCat}')).toBe(true);
+
+  // 3. Process and Results display annotatedDataUrl with toggle
+  expect(processSource.includes('showGeometryOverlay')).toBe(true);
+  expect(processSource.includes('leftAnnotatedUrl')).toBe(true);
+  expect(resultsSource.includes('showGeometryOverlay')).toBe(true);
+  expect(resultsSource.includes('annotatedDataUrl')).toBe(true);
 });
 
 console.log("\n======================================================================");

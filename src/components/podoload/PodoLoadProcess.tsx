@@ -33,6 +33,9 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
   const [smoothingStrength, setSmoothingStrength] = useState<number>(savedParams.smoothingStrength);
   const [intensityLevels, setIntensityLevels] = useState<string>(savedParams.intensityLevels);
   const [colorMap, setColorMap] = useState<string>(savedParams.colorMap);
+  const [showGeometryOverlay, setShowGeometryOverlay] = useState<boolean>(true);
+  const [leftAnnotatedUrl, setLeftAnnotatedUrl] = useState<string | null>(null);
+  const [rightAnnotatedUrl, setRightAnnotatedUrl] = useState<string | null>(null);
   const [backgroundThreshold, setBackgroundThreshold] = useState<number>(savedParams.backgroundThreshold);
   const [flattenLighting, setFlattenLighting] = useState<boolean>(savedParams.flattenLighting);
   const [removePaperNoise, setRemovePaperNoise] = useState<boolean>(savedParams.removePaperNoise);
@@ -152,6 +155,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             sensitivity: 1.0,
           });
           leftUrl = leftResult.processedDataUrl;
+          if (leftResult.annotatedDataUrl) setLeftAnnotatedUrl(leftResult.annotatedDataUrl);
         } catch (err) {
           console.warn('[PodoLoadProcess] Left foot heatmap generation fallback:', err);
           leftUrl = leftFoot.rawDataUrl;
@@ -171,6 +175,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             sensitivity: 1.0,
           });
           rightUrl = rightResult.processedDataUrl;
+          if (rightResult.annotatedDataUrl) setRightAnnotatedUrl(rightResult.annotatedDataUrl);
         } catch (err) {
           console.warn('[PodoLoadProcess] Right foot heatmap generation fallback:', err);
           rightUrl = rightFoot.rawDataUrl;
@@ -328,7 +333,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             >
               {leftHeatmapUrl ? (
                 <img
-                  src={leftHeatmapUrl}
+                  src={showGeometryOverlay && leftAnnotatedUrl ? leftAnnotatedUrl : leftHeatmapUrl}
                   alt="Left Plantar Heatmap"
                   style={{
                     maxWidth: '100%',
@@ -345,9 +350,28 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
                 <div style={{ color: '#0ea5e9', fontSize: '0.74rem', fontWeight: 600 }}>Processing Heatmap...</div>
               )}
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#657e84', marginTop: '0.2rem', fontWeight: 600, textAlign: 'center' }}>
-              Plantar Pressure Heatmap (Bilateral Calibration)
-            </span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.2rem', gap: '0.4rem' }}>
+              <span style={{ fontSize: '0.62rem', color: '#657e84', fontWeight: 600 }}>
+                Red: Outline · Green: Axis · Blue: L/W · Yellow: Max Peak Drop
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowGeometryOverlay((v) => !v)}
+                style={{
+                  padding: '1px 6px',
+                  fontSize: '0.6rem',
+                  fontWeight: 700,
+                  borderRadius: '4px',
+                  border: `1px solid ${showGeometryOverlay ? '#0d9488' : '#cbd5e1'}`,
+                  backgroundColor: showGeometryOverlay ? '#f0fdfa' : '#ffffff',
+                  color: showGeometryOverlay ? '#0f766e' : '#64748b',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {showGeometryOverlay ? '✓ Lines & Peak ON' : 'Lines & Peak OFF'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -442,7 +466,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             >
               {rightHeatmapUrl ? (
                 <img
-                  src={rightHeatmapUrl}
+                  src={showGeometryOverlay && rightAnnotatedUrl ? rightAnnotatedUrl : rightHeatmapUrl}
                   alt="Right Plantar Heatmap"
                   style={{
                     maxWidth: '100%',
@@ -459,8 +483,8 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
                 <div style={{ color: '#0ea5e9', fontSize: '0.74rem', fontWeight: 600 }}>Processing Heatmap...</div>
               )}
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#657e84', marginTop: '0.2rem', fontWeight: 600, textAlign: 'center' }}>
-              Plantar Pressure Heatmap (Bilateral Calibration)
+            <span style={{ fontSize: '0.62rem', color: '#657e84', marginTop: '0.2rem', fontWeight: 600, textAlign: 'center' }}>
+              Red: Outline · Green: Axis · Blue: L/W · Yellow: Max Peak Drop
             </span>
           </div>
         </div>

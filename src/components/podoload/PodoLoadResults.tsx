@@ -127,10 +127,16 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
   }, [leftFoot, rightFoot, leftHeatmapUrl, rightHeatmapUrl, leftAnalysis, rightAnalysis, isProcessing, onUpdateHeatmaps]);
 
   // Fallback image URLs with currentCase support
+  const [showGeometryOverlay, setShowGeometryOverlay] = useState<boolean>(true);
   const effectiveLeftRaw = leftFoot?.rawDataUrl || currentCase?.rawScanDataUrl || '';
   const effectiveRightRaw = rightFoot?.rawDataUrl || currentCase?.rightRawScanDataUrl || '';
-  const effectiveLeftHeatmap = leftHeatmapUrl || currentCase?.processedHeatMapDataUrl || '';
+  const effectiveLeftHeatmap =
+    (showGeometryOverlay && leftAnalysis?.annotatedDataUrl) ||
+    leftHeatmapUrl ||
+    currentCase?.processedHeatMapDataUrl ||
+    '';
   const effectiveRightHeatmap =
+    (showGeometryOverlay && rightAnalysis?.annotatedDataUrl) ||
     rightHeatmapUrl ||
     currentCase?.rightProcessedHeatMapDataUrl ||
     (currentCase?.footSide === 'Bilateral' ? currentCase.processedHeatMapDataUrl : '') ||
@@ -372,15 +378,31 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
               </div>
             </div>
 
-            {/* Export Image Button */}
-            <button
-              type="button"
-              className="podoload-btn-secondary podoload-btn-sm"
-              onClick={handleExportImage}
-            >
-              <Download className="w-3.5 h-3.5 mr-1 inline" />
-              Export image
-            </button>
+            {/* Geometry & Max Peak Overlay Toggle + Export Image Button */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <button
+                type="button"
+                className="podoload-btn-secondary podoload-btn-sm"
+                style={{
+                  borderColor: showGeometryOverlay ? '#0d9488' : '#cbd5e1',
+                  backgroundColor: showGeometryOverlay ? '#f0fdfa' : undefined,
+                  color: showGeometryOverlay ? '#0f766e' : undefined,
+                }}
+                onClick={() => setShowGeometryOverlay((v) => !v)}
+                title="Toggle Podo I Mat foot outline, axis, length/width lines, and max peak drop"
+              >
+                {showGeometryOverlay ? '✓ Lines & Peak' : 'Lines & Peak'}
+              </button>
+
+              <button
+                type="button"
+                className="podoload-btn-secondary podoload-btn-sm"
+                onClick={handleExportImage}
+              >
+                <Download className="w-3.5 h-3.5 mr-1 inline" />
+                Export image
+              </button>
+            </div>
           </div>
 
           {/* Canvas Viewport with Left & Right Feet Side-by-Side (Dynamic BG & Zero Overflow) */}

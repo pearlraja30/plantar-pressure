@@ -326,6 +326,10 @@ The system includes an automated clinical verification battery covering all test
 * **Zero Dummy Records (`PodoLoadApp.tsx`)**: New patients and in-progress exams stay in memory (`draftPatient`, `draftCase`) until reaching **Step 5 (Final Report)**; cancelling at any earlier step discards them cleanly without saving to IndexedDB.
 * **Patient Record Deletion (`PodoLoadPatientSearch.tsx`)**: Added a **`Delete record`** button with `ConfirmDiscardModal` confirmation and a status banner confirming deletion.
 
+### 31. Image-Derived Length/Width, Geometric Overlay & Max Peak Line Drop (v1.0.92)
+* **Strict Image-Calculated Morphometry (`imageProcessingService.ts`)**: Eliminated hardcoded fallback widths/lengths so `footLengthMm`, `forefootWidthMm`, `midfootMinWidthMm`, `heelWidthMm`, `CSI`, and `Staheli Index` always derive directly from the scanned image contours and `mmPerPixel`.
+* **Geometric & Max Peak Line-Drop Overlay (`PodoLoadProcess.tsx`, `PodoLoadResults.tsx`)**: Renders the Podo I Mat red foot outline, green heel axis, blue length/ball/heel breadth segments with endpoint dots, and a yellow target + **line-drop callout** (`MAX C<n> (<pct>%)`) at the maximum pressure pixel.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

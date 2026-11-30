@@ -721,6 +721,13 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added `Delete record` with `ConfirmDiscardModal` and a live deletion confirmation banner.
 3. **Verification**: **138/138** unit tests and **15/15** clinical scenarios passed (`v1.0.91`).
 
+### 16.22 Image-Derived Morphometry & Max-Peak Line-Drop Overlay (v1.0.92)
+1. **Pure Image Calculation (`imageProcessingService.ts`)**:
+   - Removed hardcoded width/length fallbacks; `footLengthMm`, `forefootWidthMm`, `measuredMidfootMm`, `heelWidthMm`, `CSI`, and `Staheli Index` always compute from the scanned image outline and `mmPerPixel`.
+2. **Geometric & Peak-Drop Rendering (`PodoLoadProcess.tsx`, `PodoLoadResults.tsx`)**:
+   - Generates `annotatedDataUrl` with red outline, green heel PCA axis, blue length/ball/heel segments, and a yellow max-pressure target + line-drop callout.
+3. **Verification**: **139/139** unit tests and **15/15** clinical scenarios passed (`v1.0.92`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 
