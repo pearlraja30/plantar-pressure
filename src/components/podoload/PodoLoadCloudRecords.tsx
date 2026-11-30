@@ -179,7 +179,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
         </h4>
 
         <div className="podoload-search-reports-row">
-          <div className="podoload-form-group" style={{ flex: 1.5, minWidth: '180px' }}>
+          <div className="podoload-form-group" style={{ flex: 1, minWidth: '150px' }}>
             <label className="podoload-label">Name, ID or mobile</label>
             <input
               type="text"
@@ -189,7 +189,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
             />
           </div>
 
-          <div className="podoload-form-group" style={{ width: '130px' }}>
+          <div className="podoload-form-group" style={{ width: '112px' }}>
             <label className="podoload-label">From</label>
             <input
               type="text"
@@ -200,7 +200,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
             />
           </div>
 
-          <div className="podoload-form-group" style={{ width: '130px' }}>
+          <div className="podoload-form-group" style={{ width: '112px' }}>
             <label className="podoload-label">To</label>
             <input
               type="text"
@@ -211,7 +211,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
             />
           </div>
 
-          <div className="podoload-form-group" style={{ width: '130px' }}>
+          <div className="podoload-form-group" style={{ width: '105px' }}>
             <label className="podoload-label">Cloud status</label>
             <select
               className="podoload-input"
@@ -225,7 +225,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
             </select>
           </div>
 
-          <div className="podoload-form-group" style={{ width: '150px' }}>
+          <div className="podoload-form-group" style={{ width: '130px' }}>
             <label className="podoload-label">Technician</label>
             <select
               className="podoload-input"
@@ -301,12 +301,12 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
             </div>
           </div>
 
-          {/* Table matching Screenshot 4 */}
+          {/* Single-Line Archive Table */}
           <div style={{ overflowX: 'auto', flex: 1 }}>
-            <table className="podoload-metrics-table" style={{ width: '100%', fontSize: '0.75rem' }}>
+            <table className="podoload-archive-table">
               <thead>
                 <tr>
-                  <th style={{ width: '32px' }}>
+                  <th style={{ width: '28px', textAlign: 'center' }}>
                     <input
                       type="checkbox"
                       checked={selectedIds.length === displayReports.length && displayReports.length > 0}
@@ -314,13 +314,13 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
                       style={{ accentColor: 'var(--podo-primary)' }}
                     />
                   </th>
-                  <th style={{ textAlign: 'left' }}>REPORT NO.</th>
-                  <th style={{ textAlign: 'left' }}>PATIENT</th>
-                  <th style={{ textAlign: 'left' }}>ID</th>
-                  <th style={{ textAlign: 'left' }}>TECHNICIAN</th>
-                  <th style={{ textAlign: 'left' }}>DATE</th>
-                  <th style={{ textAlign: 'left' }}>CLOUD</th>
-                  <th style={{ textAlign: 'right' }}></th>
+                  <th>REPORT NO.</th>
+                  <th>PATIENT</th>
+                  <th>ID</th>
+                  <th>TECHNICIAN</th>
+                  <th>DATE</th>
+                  <th>CLOUD</th>
+                  <th style={{ textAlign: 'right' }}>ACTIONS</th>
                 </tr>
               </thead>
               <tbody>

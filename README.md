@@ -330,6 +330,9 @@ The system includes an automated clinical verification battery covering all test
 * **Strict Image-Calculated Morphometry (`imageProcessingService.ts`)**: Eliminated hardcoded fallback widths/lengths so `footLengthMm`, `forefootWidthMm`, `midfootMinWidthMm`, `heelWidthMm`, `CSI`, and `Staheli Index` always derive directly from the scanned image contours and `mmPerPixel`.
 * **Geometric & Max Peak Line-Drop Overlay (`PodoLoadProcess.tsx`, `PodoLoadResults.tsx`)**: Renders the Podo I Mat red foot outline, green heel axis, blue length/ball/heel breadth segments with endpoint dots, and a yellow target + **line-drop callout** (`MAX C<n> (<pct>%)`) at the maximum pressure pixel.
 
+### 32. Single-Line Cloud Archive Table & Search Bar Alignment (v1.0.93)
+* **One-Line Report Rows (`PodoLoadCloudRecords.tsx`, `podoload.css`)**: Replaced fixed equal-width table layout with `.podoload-archive-table` (`table-layout: auto; white-space: nowrap;`) and aligned `SEARCH REPORTS` filter controls onto a single row.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

@@ -24,6 +24,40 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.93] — 2026-11-30
+#### Single-Line Cloud Archive Table & Search Bar Alignment
+
+#### 1. Clinical & Operational Problem Statement
+- On **Clinical records · Reports and cloud archive** (`PodoLoadCloudRecords.tsx`), the reports table inherited `.podoload-metrics-table` (`table-layout: fixed`), which forced equal column widths across all 8 columns (including the 28px checkbox column), causing `REPORT NO.` (`PPA-2026-6536`) and `DATE` (`30-11-2026`) to wrap across 2–3 lines per row.
+- Additionally, the `SEARCH REPORTS` filter bar wrapped `Reset` onto a second row on standard viewports.
+
+#### 2. Why the Change Was Suggested
+- **Crisp One-Line Readability**: Each archived report row must display `REPORT NO.`, `PATIENT`, `ID`, `TECHNICIAN`, `DATE`, `CLOUD`, and `ACTIONS` cleanly on a single horizontal line without multi-line cell wrapping.
+
+#### 3. Technical Root Cause Analysis
+- `.podoload-metrics-table` in `podoload.css` set `table-layout: fixed`, squeezing text columns into equal fractions of the table width.
+
+#### 4. End-to-End Architectural Solution
+1. **Dedicated Single-Line Archive Table (`src/components/podoload/podoload.css`, `PodoLoadCloudRecords.tsx`)**:
+   - Added `.podoload-archive-table` with `table-layout: auto;` and `white-space: nowrap;` on `th` and `td`, added an explicit `ACTIONS` column header, and tuned `.podoload-cloud-reports-grid` (`minmax(0, 1fr) 275px`).
+2. **Compact Search Bar Alignment**:
+   - Tightened `.podoload-search-reports-row` gaps and field widths (`112px`/`112px`/`105px`/`130px`) so all filter fields and `Search` / `Reset` buttons align on one horizontal row.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/components/podoload/podoload.css` — Added `.podoload-archive-table`, updated `.podoload-cloud-reports-grid` and `.podoload-search-reports-row`.
+- `src/components/podoload/PodoLoadCloudRecords.tsx` — Switched archive table to `.podoload-archive-table`, added `ACTIONS` header, and aligned filter bar widths.
+- `scripts/unit_tests.cjs` — Added Section 59 verifying single-line archive table CSS and alignment.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `140 / 140` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Archive & Cloud Sync**: Improves visual scanning and bulk selection across desktop and tablet viewports without altering data binding or export actions.
+
+---
+
 ### [v1.0.92] — 2026-11-30
 #### Image-Derived Foot Length/Width Detection, Podo I Mat Geometric Overlay & Max Pressure Line-Drop Highlight
 

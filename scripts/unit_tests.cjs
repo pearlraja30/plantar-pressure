@@ -6753,6 +6753,22 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(resultsSource.includes('annotatedDataUrl')).toBe(true);
 });
 
+console.log("\n--- SECTION 59: Single-Line Cloud Archive Table & Search Bar Alignment ---");
+
+it("Verifies PodoLoadCloudRecords uses .podoload-archive-table with table-layout: auto and white-space: nowrap", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const cloudSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCloudRecords.tsx'), 'utf8');
+  const cssSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/podoload.css'), 'utf8');
+
+  expect(cloudSource.includes('className="podoload-archive-table"')).toBe(true);
+  expect(cloudSource.includes('>ACTIONS<')).toBe(true);
+  expect(cssSource.includes('.podoload-archive-table')).toBe(true);
+  expect(cssSource.includes('table-layout: auto;')).toBe(true);
+  expect(cssSource.includes('white-space: nowrap;')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

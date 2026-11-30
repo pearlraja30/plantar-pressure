@@ -728,6 +728,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Generates `annotatedDataUrl` with red outline, green heel PCA axis, blue length/ball/heel segments, and a yellow max-pressure target + line-drop callout.
 3. **Verification**: **139/139** unit tests and **15/15** clinical scenarios passed (`v1.0.92`).
 
+### 16.23 Single-Line Cloud Archive Table & Search Bar Alignment (v1.0.93)
+1. **Table & Filter Alignment (`PodoLoadCloudRecords.tsx`, `podoload.css`)**:
+   - Introduced `.podoload-archive-table` (`table-layout: auto`, `white-space: nowrap`) with explicit `ACTIONS` header and compact `SEARCH REPORTS` filter widths so every report row stays on a single horizontal line.
+2. **Verification**: **140/140** unit tests and **15/15** clinical scenarios passed (`v1.0.93`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 
