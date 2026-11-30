@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Patient, AnalysisCase, SystemSettings } from '../../types';
+import { Patient, AnalysisCase, SystemSettings, ManualFootMeasurements } from '../../types';
 import { generateBilateralClubbedReportPdf, generateClinicalReportPdf } from '../../services/reportPdfService';
+import { computeComprehensiveReportData } from '../../services/reportMetricsService';
+import { PodoLoadReportPages } from './PodoLoadReportPages';
 import { computeSha256 } from '../../services/storageUtils';
 import { FootCaptureData } from './PodoLoadCapture';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
@@ -226,6 +228,30 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
 
   // Imaging View Mode: Heatmap | Scanned Imprint | Dual
   const [reportViewMode, setReportViewMode] = useState<'heatmap' | 'raw' | 'dual'>('heatmap');
+  const [activeReportPage, setActiveReportPage] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
+  const [manualMeasurements, setManualMeasurements] = useState<ManualFootMeasurements>(
+    () => currentCase?.manualMeasurements || {}
+  );
+
+  const reportData = useMemo(
+    () => computeComprehensiveReportData(leftAnalysis, rightAnalysis, currentCase, currentCase, manualMeasurements),
+    [leftAnalysis, rightAnalysis, currentCase, manualMeasurements]
+  );
+
+  const updateManualField = (
+    side: 'left' | 'right',
+    field: keyof NonNullable<ManualFootMeasurements['left']>,
+    raw: string
+  ) => {
+    const val = raw.trim() === '' ? undefined : parseFloat(raw);
+    setManualMeasurements((prev) => ({
+      ...prev,
+      [side]: {
+        ...(prev[side] || {}),
+        [field]: Number.isFinite(val) ? val : undefined,
+      },
+    }));
+  };
 
   // Resolve left and right images with clinical separation: Raw Scans (Harris Mat) vs Heatmaps (JET Colormap)
   const leftArch = currentCase?.orthoticMeasurements?.archType || currentCase?.regionalAnalysis?.archClassification || 'Normal Arch';
@@ -396,6 +422,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         processedHeatMapDataUrl: leftHeatmap || activeCase.processedHeatMapDataUrl,
         regionalAnalysis: leftAnalysis?.regionalAnalysis || activeCase.regionalAnalysis,
         orthoticMeasurements: leftAnalysis?.orthoticMeasurements || activeCase.orthoticMeasurements,
+        manualMeasurements,
       };
 
       const rightCaseForPdf: AnalysisCase = {
@@ -405,6 +432,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         processedHeatMapDataUrl: rightHeatmap || activeCase.rightProcessedHeatMapDataUrl || '',
         regionalAnalysis: rightAnalysis?.regionalAnalysis || (hasRightData ? activeCase.regionalAnalysis : undefined),
         orthoticMeasurements: rightAnalysis?.orthoticMeasurements || (hasRightData ? activeCase.orthoticMeasurements : undefined),
+        manualMeasurements,
       };
 
       let lSnap = left3DSnapshot;
@@ -482,6 +510,7 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
     onSaveToArchive({
       clinicName,
       operatorName: technicianName,
+      manualMeasurements,
       signOff: {
         physicianName: doctorName,
         role: 'Attending Podiatrist',
@@ -518,8 +547,8 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: '0.65rem', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
       {/* 3-Column Report Layout */}
       <div className="podoload-report-grid">
-        {/* ================= COLUMN 1: HEADER/FOOTER & SIGNATORIES ================= */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', minWidth: 0 }}>
+        {/* ================= COLUMN 1: HEADER/FOOTER, SIGNATORIES & MANUAL MEASUREMENTS ================= */}
+        <div className="podoload-report-side-col" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', minWidth: 0 }}>
           {/* Card 1: Hospital Profile Status & Settings Shortcut */}
           <div className="podoload-card" style={{ padding: '0.65rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -594,66 +623,91 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
             </div>
 
             <div style={{ fontSize: '0.68rem', color: '#556f75', marginTop: '0.1rem' }}>
-              Contents: <span style={{ color: '#0c2328', fontWeight: 600 }}>Map · measurements · interpretation</span>
+              Contents: <span style={{ color: '#0c2328', fontWeight: 600 }}>4-Page Clinical Report</span>
             </div>
+          </div>
+
+          {/* Card 3: Optional Manual Measurements (for Pages 2-4) */}
+          <div className="podoload-card" style={{ padding: '0.65rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: 0 }}>
+            <h4 className="podoload-card-title" style={{ margin: 0, fontSize: '0.72rem' }}>
+              MANUAL MEASUREMENTS (OPTIONAL)
+            </h4>
+            <div style={{ fontSize: '0.62rem', color: '#64748b', lineHeight: 1.3 }}>
+              Enter side-view / posterior values if measured physically.
+            </div>
+            {[
+              ['Instep height (mm)', 'instepHeightMm'],
+              ['Navicular height (mm)', 'navicularHeightMm'],
+              ['Heel slant (°)', 'heelSlantDeg'],
+              ['Ankle girth (mm)', 'ankleGirthMm'],
+            ].map(([label, key]) => (
+              <div key={key} style={{ display: 'grid', gridTemplateColumns: '1fr 48px 48px', gap: '0.25rem', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.62rem', color: '#334155', fontWeight: 600 }}>{label}</span>
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="L"
+                  className="podoload-input"
+                  style={{ padding: '0.2rem 0.3rem', fontSize: '0.65rem' }}
+                  value={manualMeasurements.left?.[key as keyof NonNullable<ManualFootMeasurements['left']>] ?? ''}
+                  onChange={(e) => updateManualField('left', key as keyof NonNullable<ManualFootMeasurements['left']>, e.target.value)}
+                />
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="R"
+                  className="podoload-input"
+                  style={{ padding: '0.2rem 0.3rem', fontSize: '0.65rem' }}
+                  value={manualMeasurements.right?.[key as keyof NonNullable<ManualFootMeasurements['right']>] ?? ''}
+                  onChange={(e) => updateManualField('right', key as keyof NonNullable<ManualFootMeasurements['right']>, e.target.value)}
+                />
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* ================= COLUMN 2: LIVE A4 REPORT PREVIEW ================= */}
-        <div className="podoload-report-sheet">
-          {/* Hospital Header with Logo */}
+        {/* ================= COLUMN 2: LIVE 4-PAGE A4 REPORT PREVIEW ================= */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', minWidth: 0 }}>
+          {/* Page Navigation Bar */}
           <div
-            className="podoload-report-header"
+            className="podoload-report-page-nav"
             style={{
-              justifyContent: logoPosition === 'Centre' ? 'center' : logoPosition === 'Right' ? 'flex-end' : 'flex-start',
-              gap: '0.75rem',
+              display: 'flex',
               alignItems: 'center',
+              justifyContent: 'space-between',
               flexWrap: 'wrap',
+              gap: '0.35rem',
+              backgroundColor: '#ffffff',
+              border: '1px solid #cbd5e1',
+              borderRadius: '6px',
+              padding: '0.4rem 0.6rem',
             }}
           >
-            <div className="podoload-report-logo-box">
-              {logoUrl ? (
-                <img src={logoUrl} alt="Clinic Logo" style={{ maxHeight: '38px', maxWidth: '75px', objectFit: 'contain' }} />
-              ) : (
-                'Logo'
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
+              {([
+                ['all', 'All Pages'],
+                [1, 'Page 1: Map'],
+                [2, 'Page 2: A–E Metrics'],
+                [3, 'Page 3: Hallux/Arch/Heel'],
+                [4, 'Page 4: L/W/H/G/A'],
+                ...(include3dInPrint ? [[5, 'Page 5: 3D']] : []),
+              ] as [('all' | 1 | 2 | 3 | 4 | 5), string][]).map(([pg, lbl]) => (
+                <button
+                  key={String(pg)}
+                  type="button"
+                  className={`podoload-seg-btn ${activeReportPage === pg ? 'active' : ''}`}
+                  style={{ fontSize: '0.66rem', padding: '0.25rem 0.5rem' }}
+                  onClick={() => setActiveReportPage(pg)}
+                >
+                  {lbl}
+                </button>
+              ))}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0c2328', wordBreak: 'break-word', lineHeight: 1.3 }}>
-                {clinicName || 'Hospital / clinic name'}
-              </span>
-              <span style={{ fontSize: '0.68rem', color: '#64748b', wordBreak: 'break-word', lineHeight: 1.3 }}>
-                {clinicContact}
-              </span>
-            </div>
-          </div>
-
-          <div className="podoload-report-divider" />
-
-          {/* Report Title */}
-          <div style={{ textAlign: 'center', fontSize: '0.82rem', fontWeight: 800, letterSpacing: '0.04em', color: '#0c2328', marginBottom: '0.45rem' }}>
-            PLANTAR PRESSURE REPORT
-          </div>
-
-          {/* Patient Details Meta Grid */}
-          <div className="podoload-report-meta-grid" style={{ marginBottom: '0.45rem', paddingBottom: '0.35rem' }}>
-            <div style={{ minWidth: 0, wordBreak: 'break-word', lineHeight: 1.35 }}>Name: <strong>{patientName}</strong></div>
-            <div style={{ minWidth: 0, wordBreak: 'break-word', lineHeight: 1.35 }}>ID: <strong>[{patientId}]</strong></div>
-            <div style={{ minWidth: 0, wordBreak: 'break-word', lineHeight: 1.35 }}>Age / gender: <strong>[{patientAge}] / [{patientGender}]</strong></div>
-            <div style={{ minWidth: 0, wordBreak: 'break-word', lineHeight: 1.35 }}>Date: <strong>[{examDate}]</strong></div>
-          </div>
-
-          {/* Presentation Mode Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.3rem', marginBottom: '0.35rem', padding: '0 2px' }}>
-            <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Plantar Imaging Presentation
-            </span>
-            <div className="podoload-segmented-buttons" style={{ transform: 'scale(0.82)', transformOrigin: 'right center' }}>
+            <div className="podoload-segmented-buttons" style={{ transform: 'scale(0.84)', transformOrigin: 'right center' }}>
               <button
                 type="button"
                 className={`podoload-seg-btn ${reportViewMode === 'heatmap' ? 'active' : ''}`}
                 onClick={() => setReportViewMode('heatmap')}
-                title="View pressure colormaps"
               >
                 Heatmap
               </button>
@@ -661,251 +715,51 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
                 type="button"
                 className={`podoload-seg-btn ${reportViewMode === 'raw' ? 'active' : ''}`}
                 onClick={() => setReportViewMode('raw')}
-                title="View original scanned footprints"
               >
                 Scanned Imprint
               </button>
-              {hasBothTypes && (
-                <button
-                  type="button"
-                  className={`podoload-seg-btn ${reportViewMode === 'dual' ? 'active' : ''}`}
-                  onClick={() => setReportViewMode('dual')}
-                  title="View scan alongside heatmap"
-                >
-                  Dual View
-                </button>
-              )}
             </div>
           </div>
 
-          {/* Bilateral Image Presentation Box */}
-          <div
-            style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              minHeight: '135px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '1rem',
-              padding: '0.5rem',
-              marginBottom: '0.45rem',
-              position: 'relative',
-              overflow: 'hidden',
-            }}
-          >
-            {reportViewMode === 'dual' ? (
-              // 4-Pane Dual Comparison View
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', width: '100%', height: '100%' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                  <span style={{ color: '#475569', fontSize: '0.6rem', fontWeight: 700 }}>LEFT SCAN</span>
-                  <img src={leftRawScan || leftHeatmap || ''} alt="Left Raw Scan" style={{ maxHeight: '115px', objectFit: 'contain' }} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                  <span style={{ color: '#0284c7', fontSize: '0.6rem', fontWeight: 700 }}>LEFT HEATMAP</span>
-                  <img src={leftHeatmap || leftRawScan || ''} alt="Left Heatmap" style={{ maxHeight: '115px', objectFit: 'contain' }} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                  <span style={{ color: '#475569', fontSize: '0.6rem', fontWeight: 700 }}>RIGHT SCAN</span>
-                  <img src={rightRawScan || rightHeatmap || ''} alt="Right Raw Scan" style={{ maxHeight: '115px', objectFit: 'contain' }} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                  <span style={{ color: '#0284c7', fontSize: '0.6rem', fontWeight: 700 }}>RIGHT HEATMAP</span>
-                  <img src={rightHeatmap || rightRawScan || ''} alt="Right Heatmap" style={{ maxHeight: '115px', objectFit: 'contain' }} />
-                </div>
-              </div>
-            ) : (
-              // Standard Bilateral Left & Right Foot View
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2rem', width: '100%', height: '100%' }}>
-                {hasAnyLeft || hasAnyRight ? (
-                  <>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                      <span style={{ color: '#94a3b8', fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.05em' }}>LEFT</span>
-                      {leftImg ? (
-                        <img
-                          src={leftImg}
-                          alt="Left Footprint Scan"
-                          style={{ maxHeight: '125px', maxWidth: '120px', objectFit: 'contain' }}
-                        />
-                      ) : (
-                        <div style={{ color: '#64748b', fontSize: '0.65rem', fontStyle: 'italic', padding: '0.75rem' }}>No Left Scan</div>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                      <span style={{ color: '#94a3b8', fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.05em' }}>RIGHT</span>
-                      {rightImg ? (
-                        <img
-                          src={rightImg}
-                          alt="Right Footprint Scan"
-                          style={{ maxHeight: '125px', maxWidth: '120px', objectFit: 'contain' }}
-                        />
-                      ) : (
-                        <div style={{ color: '#64748b', fontSize: '0.65rem', fontStyle: 'italic', padding: '0.75rem' }}>No Right Scan</div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem', color: '#94a3b8', padding: '0.85rem' }}>
-                    <span style={{ fontSize: '1.1rem' }}>👣</span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>No Scanned Footprint Available</span>
-                    <span style={{ fontSize: '0.65rem', color: '#64748b' }}>Return to Step 2 (Capture) to capture or import Harris Mat paper</span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Optional 3D Plantar Pressure Surface View (Rendered & Printed only when Include 3D Image is enabled) */}
-          {include3dInPrint && (left3DSnapshot || right3DSnapshot) && (
-            <div
-              style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: '6px',
-                padding: '0.5rem',
-                marginBottom: '0.45rem',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0f766e', letterSpacing: '0.03em' }}>
-                  3D PLANTAR LOAD SURFACE RECONSTRUCTION
-                </span>
-                <span style={{ fontSize: '0.6rem', color: '#64748b' }}>
-                  Relative ink intensity heightmap
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-                {left3DSnapshot && (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                    <span style={{ color: '#475569', fontSize: '0.6rem', fontWeight: 700 }}>LEFT 3D SURFACE</span>
-                    <img src={left3DSnapshot} alt="Left 3D Plantar Surface" style={{ maxHeight: '130px', objectFit: 'contain' }} />
-                  </div>
-                )}
-                {right3DSnapshot && (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                    <span style={{ color: '#475569', fontSize: '0.6rem', fontWeight: 700 }}>RIGHT 3D SURFACE</span>
-                    <img src={right3DSnapshot} alt="Right 3D Plantar Surface" style={{ maxHeight: '130px', objectFit: 'contain' }} />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Measurements Table (Truthful Measured Values, Zero Hallucination) */}
-          <table className="podoload-metrics-table" style={{ marginBottom: '0.75rem', tableLayout: 'fixed', width: '100%' }}>
-            <thead>
-              <tr>
-                <th style={{ width: '42%' }}></th>
-                <th style={{ width: '29%' }}>LEFT</th>
-                <th style={{ width: '29%' }}>RIGHT</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Length</td>
-                <td>
-                  {dbService.formatMeasurement(
-                    leftAnalysis?.orthoticMeasurements?.footLengthMm ?? currentCase?.orthoticMeasurements?.footLengthMm,
-                    savedSettings.region?.unit
-                  )}
-                </td>
-                <td>
-                  {dbService.formatMeasurement(
-                    rightAnalysis?.orthoticMeasurements?.footLengthMm ?? currentCase?.orthoticMeasurements?.footLengthMm,
-                    savedSettings.region?.unit
-                  )}
-                </td>
-              </tr>
-              <tr>
-                <td>Arch index</td>
-                <td>
-                  {leftAnalysis?.regionalAnalysis?.cavanaghArchIndex !== undefined
-                    ? leftAnalysis?.regionalAnalysis?.cavanaghArchIndex?.toFixed(2)
-                    : currentCase?.regionalAnalysis?.cavanaghArchIndex !== undefined
-                    ? currentCase?.regionalAnalysis?.cavanaghArchIndex?.toFixed(2)
-                    : currentCase?.orthoticMeasurements?.archIndex !== undefined
-                    ? currentCase?.orthoticMeasurements?.archIndex?.toFixed(2)
-                    : '—'}
-                </td>
-                <td>
-                  {rightAnalysis?.regionalAnalysis?.cavanaghArchIndex !== undefined
-                    ? rightAnalysis?.regionalAnalysis?.cavanaghArchIndex?.toFixed(2)
-                    : currentCase?.regionalAnalysis?.cavanaghArchIndex !== undefined
-                    ? currentCase?.regionalAnalysis?.cavanaghArchIndex?.toFixed(2)
-                    : currentCase?.orthoticMeasurements?.archIndex !== undefined
-                    ? currentCase?.orthoticMeasurements?.archIndex?.toFixed(2)
-                    : '—'}
-                </td>
-              </tr>
-              <tr>
-                <td>Forefoot / Heel load</td>
-                <td>
-                  {leftAnalysis?.regionalAnalysis?.forefootContactPct
-                    ? `${leftAnalysis?.regionalAnalysis?.forefootContactPct} / ${leftAnalysis?.regionalAnalysis?.hindfootContactPct} %`
-                    : currentCase?.regionalAnalysis?.forefootContactPct
-                    ? `${currentCase?.regionalAnalysis?.forefootContactPct} / ${currentCase?.regionalAnalysis?.hindfootContactPct} %`
-                    : '—'}
-                </td>
-                <td>
-                  {rightAnalysis?.regionalAnalysis?.forefootContactPct
-                    ? `${rightAnalysis?.regionalAnalysis?.forefootContactPct} / ${rightAnalysis?.regionalAnalysis?.hindfootContactPct} %`
-                    : currentCase?.regionalAnalysis?.forefootContactPct
-                    ? `${currentCase?.regionalAnalysis?.forefootContactPct} / ${currentCase?.regionalAnalysis?.hindfootContactPct} %`
-                    : '—'}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          {/* Interpretation (Concise Diagnostic Label, Zero Repetition) */}
-          <div style={{ fontSize: '0.72rem', marginBottom: '0.45rem', lineHeight: 1.4, wordBreak: 'break-word' }}>
-            <span style={{ fontWeight: 700, color: '#0f172a' }}>Interpretation (auto): </span>
-            <span style={{ color: '#334155' }}>
-              {archClassification} plantar pattern · Peak contact at {peakRegion}.
-            </span>
-          </div>
-
-          {/* Doctor Comments (Full Clinical Assessment) */}
-          <div style={{ fontSize: '0.68rem', marginBottom: '0.65rem', lineHeight: 1.4, wordBreak: 'break-word' }}>
-            <span style={{ fontWeight: 700, color: '#0f172a' }}>Doctor comments: </span>
-            <span style={{ color: '#334155' }}>
-              {deduplicateSentences(comments) || 'Plantar screening completed.'}
-            </span>
-          </div>
-
-          {/* Signatures */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              fontSize: '0.68rem',
-              marginTop: '0.45rem',
-              paddingTop: '0.35rem',
-              borderTop: '1px solid #e2e8f0',
-              minWidth: 0,
-            }}
-          >
-            <div style={{ minWidth: 0, wordBreak: 'break-word', flex: '1 1 120px' }}>
-              Doctor: <strong>{doctorName}</strong>
-              <div style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '1px' }}>Signature Verified</div>
-            </div>
-            <div style={{ minWidth: 0, wordBreak: 'break-word', textAlign: 'right', flex: '1 1 120px' }}>
-              Technician: <strong>{technicianName || 'Clinical Specialist'}</strong>
-            </div>
-          </div>
-
-          {/* Footer Note */}
-          <div style={{ textAlign: 'center', fontSize: '0.62rem', color: '#94a3b8', marginTop: '0.35rem', wordBreak: 'break-word', lineHeight: 1.3 }}>
-            {customFooter ? `${customFooter} · ` : ''}Software supported by Technomind Healthcare
-          </div>
+          <PodoLoadReportPages
+            data={reportData}
+            clinicName={clinicName}
+            clinicContact={clinicContact}
+            logoUrl={logoUrl}
+            customFooter={customFooter}
+            reportNumber={currentCase?.caseNumber || `PPA-${new Date().getFullYear()}-${patientId}`}
+            examDate={examDate}
+            patientName={patientName}
+            patientId={patientId}
+            patientAge={patientAge}
+            patientGender={patientGender}
+            heightWeight={
+              selectedPatient?.heightCm || selectedPatient?.weightKg
+                ? `${selectedPatient?.heightCm || '—'} cm / ${selectedPatient?.weightKg || '—'} kg`
+                : '—'
+            }
+            bmi={
+              selectedPatient?.heightCm && selectedPatient?.weightKg
+                ? `${(selectedPatient.weightKg / Math.pow(selectedPatient.heightCm / 100, 2)).toFixed(1)} kg/m²`
+                : '—'
+            }
+            referredBy={selectedPatient?.referringDoctor || doctorName || 'Attending Physician'}
+            operatorName={technicianName}
+            doctorName={doctorName}
+            comments={deduplicateSentences(comments)}
+            leftHeatmapUrl={leftImg}
+            rightHeatmapUrl={rightImg}
+            leftConfidence={leftAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
+            rightConfidence={rightAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
+            include3dInPrint={include3dInPrint}
+            left3DSnapshot={left3DSnapshot}
+            right3DSnapshot={right3DSnapshot}
+            visiblePage={activeReportPage}
+          />
         </div>
 
         {/* ================= COLUMN 3: COMMENTS & OUTPUT ================= */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', minWidth: 0 }}>
+        <div className="podoload-report-side-col" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', minWidth: 0 }}>
           {/* Card 1: Doctor Comments */}
           <div className="podoload-card" style={{ padding: '0.65rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

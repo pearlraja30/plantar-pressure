@@ -112,6 +112,28 @@ export interface OrthoticMeasurements {
   recommendations: string[];
 }
 
+export interface ManualSideMeasurements {
+  instepHeightMm?: number;
+  navicularHeightMm?: number;
+  mtp1JointHeightMm?: number;
+  halluxHeightMm?: number;
+  forefootDorsumHeightMm?: number;
+  tarsalDorsumHeightMm?: number;
+  lateralMalleolusHeightMm?: number;
+  medialMalleolusHeightMm?: number;
+  tarsalGirthMm?: number;
+  heelInstepGirthMm?: number;
+  waistGirthMm?: number;
+  instepGirthMm?: number;
+  ankleGirthMm?: number;
+  heelSlantDeg?: number;
+}
+
+export interface ManualFootMeasurements {
+  left?: ManualSideMeasurements;
+  right?: ManualSideMeasurements;
+}
+
 export interface AnalysisCase {
   id: string;
   schemaVersion?: number;
@@ -154,6 +176,7 @@ export interface AnalysisCase {
   // Orthotics
   landmarks: OrthoticLandmarks;
   orthoticMeasurements: OrthoticMeasurements;
+  manualMeasurements?: ManualFootMeasurements;
 
   // Sign-off & Cloud
   signOff?: {

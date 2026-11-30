@@ -315,6 +315,13 @@ The system includes an automated clinical verification battery covering all test
 * **Uncluttered Capture Cards (`PodoLoadCapture.tsx`, `podoload.css`)**: Removed the `SCAN & CALIBRATION SPECIFICATIONS` sidebar and sample footprint SVG drawings from Left and Right Foot capture cards.
 * **Settings-Driven Bed Proportions**: Capture bed rectangles now scale dynamically using CSS `aspectRatio` derived from configured sheet width and length (`customWidthMm × customHeightMm`).
 
+### 29. Comprehensive 4-Page Clinical Report Format (v1.0.90)
+* **4-Page Screen, Print & PDF Parity (`PodoLoadReportPages.tsx`, `reportMetricsService.ts`, `reportPdfService.ts`)**:
+  * **Page 1**: Bilateral Plantar Pressure Map (`C1–C6` scale, zone boundaries, peak callouts) & Load Distribution / Contact Summary KPIs.
+  * **Page 2**: Sections **A–E** (`Foot Dimensions, Girth, Height & Angles`, `Foot Diagram`, `Zone-Wise & 8 Plantar Regions`, `Arch Type Analysis`, `Automatic Interpretation`).
+  * **Page 3**: Detailed `Hallux (Big Toe) Analysis`, `Arch Analysis` (with Cavanagh AI scales), `Heel Analysis`, Evaluation Criteria, and `Recommendation`.
+  * **Page 4**: Complete `Length (L01–L15)`, `Width (W01–W09)`, `Height (H01–H08)`, `Girth (G01–G06)`, and `Angle (A01–A04)` tables with `Measured` / `Estimated` / `Manual` source tags.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

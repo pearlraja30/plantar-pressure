@@ -5924,12 +5924,11 @@ it("Enforces Two-Tier Header Architecture, Clean Scanner Naming & Bounded Cell T
   const pdfSource = fs.readFileSync(pdfServicePath, 'utf8');
 
   // 1. Two-Tier Header Architecture Verification (Zero Y-Collision)
-  // Section Title on Tier 1 at Y=31, Metadata/Subtitles on Tier 2 at Y=36, Divider at Y=39.5, Content at curY=44
-  expect(pdfSource.includes("doc.text(title, margin, 31)")).toBe(true);
-  expect(pdfSource.includes("doc.text('Clinical Diagnostic Examination")).toBe(true);
-  expect(pdfSource.includes("margin, 36")).toBe(true);
-  expect(pdfSource.includes("pageWidth - margin, 36, { align: 'right' }")).toBe(true);
-  expect(pdfSource.includes("doc.line(margin, 39.5, pageWidth - margin, 39.5)")).toBe(true);
+  // Dark Navy Header with Title & Subtitle on Left and Clinic Name & Report/Page on Right
+  expect(pdfSource.includes("const drawHeader = (pageNum: number, title: string)")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, title, margin, 10, 118)")).toBe(true);
+  expect(pdfSource.includes("doc.text(`Report No. ${reportNumber} · Page ${pageNum} of ${totalPages}`")).toBe(true);
+  expect(pdfSource.includes("buildComprehensive4PagePdf")).toBe(true);
 
   // 2. Scanner Hardware String Cleansing (cleanScannerModelName)
   expect(pdfSource.includes("function cleanScannerModelName")).toBe(true);
@@ -5979,11 +5978,10 @@ it("Enforces Two-Tier Header Architecture, Clean Scanner Naming & Bounded Cell T
   expect(mockMeasureWidth(truncatedStr) <= 40).toBe(true);
   expect(drawSafeCellSim(null, 30)).toBe('—');
 
-  // 4. Verification that Table Rendering Calls drawSafeCellText in both Single and Bilateral Reports
-  expect(pdfSource.includes("drawSafeCellText(doc, row[0], margin + 4, rowY + 5.5, 36)")).toBe(true);
-  expect(pdfSource.includes("drawSafeCellText(doc, r[0], margin + 4, rowY + 5.2, 50)")).toBe(true);
-  expect(pdfSource.includes("drawSafeCellText(doc, r[1], margin + 56, rowY + 5.2, 58)")).toBe(true);
-  expect(pdfSource.includes("drawSafeCellText(doc, r[2], margin + 116, rowY + 5.2, 52)")).toBe(true);
+  // 4. Verification that Table Rendering Calls drawSafeCellText across 4-Page PDF Tables
+  expect(pdfSource.includes("drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 48)")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 40)")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, label, tc[1], y + 2.9, tableW - 58)")).toBe(true);
 });
 
 // -----------------------------------------------------------------------------
@@ -6449,7 +6447,7 @@ it("Enforces live Settings propagation (unit mm/cm, dateFormat, resolution, bran
   expect(resultsSource.includes('dbService.formatMeasurement(')).toBe(true);
   expect(reportSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
   expect(reportSource.includes('dbService.formatClinicalDate(')).toBe(true);
-  expect(reportSource.includes('dbService.formatMeasurement(')).toBe(true);
+  expect(reportSource.includes('savedSettings.region?.dateFormat')).toBe(true);
   expect(regSource.includes('SETTINGS_UPDATED_EVENT')).toBe(true);
   expect(regSource.includes('dbService.formatClinicalDate(')).toBe(true);
   expect(searchSource.includes('dbService.formatClinicalDate(')).toBe(true);
@@ -6567,8 +6565,9 @@ it("Verifies heatmap3DService, PodoLoad3DView UI, Sidebar menu, and Report/PDF 3
   expect(appSource.includes('include3dInPrint')).toBe(true);
 
   // 4. Report & PDF support toggling 3D image inclusion during printing/PDF export
+  const reportPagesSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReportPages.tsx'), 'utf8');
   expect(reportSource.includes('Include 3D image in Print / PDF')).toBe(true);
-  expect(reportSource.includes('3D PLANTAR LOAD SURFACE RECONSTRUCTION')).toBe(true);
+  expect(reportPagesSource.includes('3D PLANTAR LOAD SURFACE RECONSTRUCTION')).toBe(true);
   expect(pdfSource.includes('append3DSurfacePage')).toBe(true);
   expect(pdfSource.includes('Report3DPrintOptions')).toBe(true);
 });
@@ -6644,6 +6643,56 @@ it("Verifies Capture screen removes Scan & Calibration Specs sidebar, removes sa
   expect(cssSource.includes('width: 215px;')).toBe(false);
   expect(cssSource.includes('height: 310px;')).toBe(false);
   expect(cssSource.includes('height: 94%;')).toBe(true);
+});
+
+console.log("\n--- SECTION 56: 4-Page Comprehensive Clinical Report Format (UI, Print & PDF) ---");
+
+it("Verifies reportMetricsService, PodoLoadReportPages, PodoLoadReport, and reportPdfService implement the full 4-page clinical report structure", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const metricsSource = fs.readFileSync(path.resolve(__dirname, '../src/services/reportMetricsService.ts'), 'utf8');
+  const pagesSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReportPages.tsx'), 'utf8');
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  const pdfSource = fs.readFileSync(path.resolve(__dirname, '../src/services/reportPdfService.ts'), 'utf8');
+
+  // 1. Unified metrics computation
+  expect(metricsSource.includes('computeComprehensiveReportData')).toBe(true);
+  expect(metricsSource.includes('L15')).toBe(true);
+  expect(metricsSource.includes('W09')).toBe(true);
+  expect(metricsSource.includes('H08')).toBe(true);
+  expect(metricsSource.includes('G06')).toBe(true);
+  expect(metricsSource.includes('A04')).toBe(true);
+
+  // 2. All 4 clinical report pages in PodoLoadReportPages & reportPdfService
+  const requiredSections = [
+    '1 BILATERAL PLANTAR PRESSURE MAP',
+    '2 LOAD DISTRIBUTION & CONTACT SUMMARY',
+    'KEY FINDINGS (AUTOMATIC SUMMARY)',
+    'A FOOT DIMENSIONS, GIRTH, HEIGHT & ANGLES',
+    'B FOOT DIAGRAM',
+    'C ZONE-WISE MEASUREMENT',
+    'PLANTAR REGIONS',
+    'D ARCH TYPE ANALYSIS',
+    'E AUTOMATIC INTERPRETATION',
+    'HALLUX (BIG TOE) ANALYSIS',
+    'ARCH ANALYSIS',
+    'HEEL ANALYSIS',
+    'AUTOMATIC INTERPRETATION & RECOMMENDATION',
+    'Length measurement',
+    'Width measurement',
+    'Height measurement',
+  ];
+  for (const sec of requiredSections) {
+    expect(pagesSource.includes(sec)).toBe(true);
+    expect(pdfSource.includes(sec)).toBe(true);
+  }
+
+  // 3. PodoLoadReport integrates 4-page viewer and optional manual measurements
+  expect(reportSource.includes('PodoLoadReportPages')).toBe(true);
+  expect(reportSource.includes('MANUAL MEASUREMENTS (OPTIONAL)')).toBe(true);
+  expect(reportSource.includes('Page 1: Map')).toBe(true);
+  expect(reportSource.includes('Page 4: L/W/H/G/A')).toBe(true);
 });
 
 console.log("\n======================================================================");

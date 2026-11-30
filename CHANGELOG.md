@@ -24,6 +24,45 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.90] — 2026-11-30
+#### Comprehensive 4-Page Clinical Report Format (UI Preview, Print & PDF Export)
+
+#### 1. Clinical & Operational Problem Statement
+- The previous report preview (`PodoLoadReport.tsx`) rendered a single condensed summary sheet, while PDF exports (`reportPdfService.ts`) used an older layout that did not match the 4-page clinical report standard showing Bilateral Plantar Pressure Map + Load Distribution (Page 1), Dimensions/Zone/Plantar Regions/Arch/Interpretation A–E (Page 2), Hallux/Arch/Heel Analysis & Recommendation (Page 3), and Detailed Length/Width/Height/Girth/Angle L01–L15, W01–W09, H01–H08, G01–G06, A01–A04 tables (Page 4).
+
+#### 2. Why the Change Was Suggested
+- **Unified Screen, Print & PDF Parity**: Clinicians need identical, crystal-clear 4-page clinical reports on screen, via browser/kiosk print, and in exported PDFs, including source tags (`Measured`, `Estimated`, `Manual`), evaluation criteria, arch index scales, and optional manual clinician inputs.
+
+#### 3. Technical Root Cause Analysis
+- `PodoLoadReport.tsx` and `reportPdfService.ts` computed separate subsets of metrics without a shared comprehensive report model (`reportMetricsService.ts`).
+
+#### 4. End-to-End Architectural Solution
+1. **Unified Report Metrics Engine (`src/services/reportMetricsService.ts`)**:
+   - Added `computeComprehensiveReportData()` deriving bilateral dimensions, 8 plantar sub-regions, zone-wise breakdowns, Hallux/Arch/Heel classifications, `L01–L15`, `W01–W09`, `H01–H08`, `G01–G06`, `A01–A04` tables, and rule-based automatic interpretations.
+2. **4-Page Live Report Preview & Print (`src/components/podoload/PodoLoadReportPages.tsx`, `PodoLoadReport.tsx`, `podoload.css`)**:
+   - Implemented all 4 clinical report pages (plus optional Page 5 3D Surface Reconstruction), page navigation tabs (`All Pages`, `Page 1`–`Page 4`), optional manual clinician measurement inputs, and `@media print` A4 page-break rules.
+3. **4-Page PDF Generator (`src/services/reportPdfService.ts`)**:
+   - Unified `generateClinicalReportPdf()` and `generateBilateralClubbedReportPdf()` onto `buildComprehensive4PagePdf()` with matching dark navy/teal headers, source pills, category pills, and crisp table boundaries.
+
+#### 5. Modified Artifacts & Code Responsibilities
+- `src/types/index.ts` — Added `ManualSideMeasurements` & `ManualFootMeasurements` on `AnalysisCase`.
+- `src/services/reportMetricsService.ts` — Created unified 4-page clinical report data & interpretation engine.
+- `src/components/podoload/PodoLoadReportPages.tsx` — Created 4-page A4 report renderer (+ optional Page 5 3D view).
+- `src/components/podoload/PodoLoadReport.tsx` — Integrated 4-page preview, page switcher tabs, and optional manual measurement inputs.
+- `src/services/reportPdfService.ts` — Updated PDF export to generate the identical 4-page clinical report (+ optional Page 5 3D view).
+- `src/components/podoload/podoload.css` — Added `.podoload-report-page`, `.podoload-report-table`, and `@media print` page-break styles.
+- `scripts/unit_tests.cjs` — Added Section 56 verifying all 4 report pages across UI, metrics, and PDF services.
+
+#### 6. Regulatory Verification & Test Battery
+- **Unit Test Suite**: `137 / 137` unit tests passed (`npm test`).
+- **Clinical Validation Suite**: `15 / 15` scenarios passed (`npm run test:validate`).
+- **Production Build**: `tsc -b && vite build` succeeded with 0 errors.
+
+#### 7. Upstream & Downstream System Impact
+- **Archive & Cloud Sync**: Optional `manualMeasurements` persist on `AnalysisCase` and flow seamlessly into PDFs and printouts.
+
+---
+
 ### [v1.0.89] — 2026-11-30
 #### Clean Capture Bed Layout, Dynamic Aspect Ratio Scaling & Removal of Specs Sidebar / Sample Drawings
 

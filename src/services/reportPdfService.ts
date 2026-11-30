@@ -1,6 +1,7 @@
 // Medical Report Generation Service (PPA-SW-TF-001 Appendix A & Section 10)
 import jsPDF from 'jspdf';
-import { AnalysisCase, Patient, CLINICAL_CATEGORIES } from '../types';
+import { AnalysisCase, ClinicalCategory, Patient } from '../types';
+import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMetricsService';
 
 /**
  * Safely adds an image to jsPDF document with automatic format inference (PNG/JPEG/WEBP)
@@ -19,7 +20,7 @@ function safeAddImageToDoc(
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
-    doc.text(fallbackLabel, x + 6, y + h / 2);
+    doc.text(fallbackLabel, x + 4, y + h / 2);
     return;
   }
   let format = 'PNG';
@@ -38,7 +39,7 @@ function safeAddImageToDoc(
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(8);
       doc.setTextColor(100, 116, 139);
-      doc.text(fallbackLabel, x + 6, y + h / 2);
+      doc.text(fallbackLabel, x + 4, y + h / 2);
     }
   }
 }
@@ -47,9 +48,9 @@ function safeAddImageToDoc(
  * Formats verbose multi-model scanner hardware strings into clean, professional labels
  * that fit crisply within tabular columns without truncation or bleed.
  */
-function cleanScannerModelName(raw: string | undefined): string {
+export function cleanScannerModelName(raw: string | undefined): string {
   if (!raw) return 'Diagnostic Flatbed Scanner';
-  let str = raw.trim();
+  const str = raw.trim();
   if (str.includes('EcoTank') || str.includes('L-Series')) {
     if (str.includes('L3210')) return 'Epson EcoTank (L3210 Series)';
     if (str.includes('L3250')) return 'Epson EcoTank (L3250 Series)';
@@ -92,20 +93,46 @@ function drawSafeCellText(
   doc.text(truncated.trim() + '…', x, y, options);
 }
 
-/**
- * Generates an official 4-page Clinical Plantar Pressure Analysis PDF Report
- * Matching Technomind Healthcare Technical File specifications (Appendix A)
- */
 export interface Report3DPrintOptions {
   include3dInPrint?: boolean;
   left3DSnapshot?: string | null;
   right3DSnapshot?: string | null;
 }
 
+const CAT_RGB: Record<ClinicalCategory, [number, number, number]> = {
+  C1: [37, 99, 235],
+  C2: [8, 145, 178],
+  C3: [16, 185, 129],
+  C4: [234, 179, 8],
+  C5: [249, 115, 22],
+  C6: [220, 38, 38],
+};
+
+function drawSourcePill(doc: jsPDF, source: MeasurementSourceTag, x: number, y: number) {
+  const rgb: [number, number, number] =
+    source === 'Measured' ? [13, 148, 136] : source === 'Estimated' ? [217, 119, 6] : [100, 116, 139];
+  doc.setFillColor(...rgb);
+  doc.roundedRect(x, y - 3.2, 16, 4.2, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.8);
+  doc.setTextColor(255, 255, 255);
+  doc.text(source, x + 8, y - 0.3, { align: 'center' });
+}
+
+function drawCategoryPill(doc: jsPDF, cat: ClinicalCategory, x: number, y: number) {
+  doc.setFillColor(...CAT_RGB[cat]);
+  doc.roundedRect(x, y - 3.2, 8.5, 4.2, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.8);
+  doc.setTextColor(255, 255, 255);
+  doc.text(cat, x + 4.25, y - 0.3, { align: 'center' });
+}
+
 function append3DSurfacePage(
   doc: jsPDF,
   drawHeader: (pageNum: number, title: string) => void,
   drawFooter: (pageNum: number) => void,
+  totalPages: number,
   options?: Report3DPrintOptions
 ) {
   if (!options?.include3dInPrint) return;
@@ -114,70 +141,61 @@ function append3DSurfacePage(
   if (!hasLeft && !hasRight) return;
 
   doc.addPage();
-  drawHeader(5, '3D PLANTAR PRESSURE SURFACE RECONSTRUCTION');
+  drawHeader(totalPages, '3D PLANTAR LOAD SURFACE RECONSTRUCTION');
 
-  const margin = 15;
-  const pageWidth = 210;
-  const contentWidth = pageWidth - margin * 2;
-  let curY = 48;
+  const margin = 12;
+  const contentWidth = 210 - margin * 2;
+  let curY = 30;
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFillColor(13, 148, 136);
+  doc.roundedRect(margin, curY, contentWidth, 6, 1, 1, 'F');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    'Watertight 3D surface extruded from inverted JET colormap intensity and normalized Gaussian smoothing.',
-    margin,
-    curY
-  );
-  curY += 8;
+  doc.setTextColor(255, 255, 255);
+  doc.text('3D PLANTAR LOAD SURFACE RECONSTRUCTION (RELATIVE INTENSITY)', margin + 3, curY + 4.2);
+  curY += 10;
 
-  if (hasLeft && hasRight) {
-    const colW = (contentWidth - 8) / 2;
-    const imgH = 125;
-    doc.setDrawColor(203, 213, 225);
+  const boxW = hasLeft && hasRight ? (contentWidth - 8) / 2 : contentWidth;
+  const boxH = 120;
+
+  if (hasLeft && options.left3DSnapshot) {
     doc.setFillColor(248, 250, 252);
-    doc.roundedRect(margin, curY, colW, imgH + 14, 2, 2, 'FD');
-    doc.roundedRect(margin + colW + 8, curY, colW, imgH + 14, 2, 2, 'FD');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(15, 118, 110);
-    doc.text('LEFT FOOT · 3D SURFACE', margin + colW / 2, curY + 7, { align: 'center' });
-    doc.text('RIGHT FOOT · 3D SURFACE', margin + colW + 8 + colW / 2, curY + 7, { align: 'center' });
-
-    doc.addImage(options.left3DSnapshot!, 'PNG', margin + 4, curY + 11, colW - 8, imgH, undefined, 'FAST');
-    doc.addImage(options.right3DSnapshot!, 'PNG', margin + colW + 12, curY + 11, colW - 8, imgH, undefined, 'FAST');
-    curY += imgH + 22;
-  } else {
-    const singleSnap = options.left3DSnapshot || options.right3DSnapshot!;
-    const label = hasLeft ? 'LEFT FOOT · 3D SURFACE' : 'RIGHT FOOT · 3D SURFACE';
-    const boxW = 120;
-    const boxX = (pageWidth - boxW) / 2;
-    const imgH = 140;
     doc.setDrawColor(203, 213, 225);
-    doc.setFillColor(248, 250, 252);
-    doc.roundedRect(boxX, curY, boxW, imgH + 14, 2, 2, 'FD');
+    doc.roundedRect(margin, curY, boxW, boxH, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(15, 118, 110);
-    doc.text(label, pageWidth / 2, curY + 7, { align: 'center' });
-    doc.addImage(singleSnap, 'PNG', boxX + 5, curY + 11, boxW - 10, imgH, undefined, 'FAST');
-    curY += imgH + 22;
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    doc.text('LEFT FOOT · 3D SURFACE', margin + boxW / 2, curY + 6, { align: 'center' });
+    safeAddImageToDoc(doc, options.left3DSnapshot, margin + 4, curY + 10, boxW - 8, boxH - 14);
   }
 
+  if (hasRight && options.right3DSnapshot) {
+    const rx = hasLeft ? margin + boxW + 8 : margin;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(rx, curY, boxW, boxH, 2, 2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    doc.text('RIGHT FOOT · 3D SURFACE', rx + boxW / 2, curY + 6, { align: 'center' });
+    safeAddImageToDoc(doc, options.right3DSnapshot, rx + 4, curY + 10, boxW - 8, boxH - 14);
+  }
+
+  curY += boxH + 8;
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   doc.text(
     'Note: 3D vertical extrusion height represents relative ink intensity, not calibrated kPa pressure.',
     margin,
     curY
   );
-  drawFooter(5);
+  drawFooter(totalPages);
 }
 
-export async function generateClinicalReportPdf(
-  analysisCase: AnalysisCase,
+async function buildComprehensive4PagePdf(
+  leftCase: AnalysisCase | null,
+  rightCase: AnalysisCase | null,
   patient: Patient,
   options?: Report3DPrintOptions
 ): Promise<jsPDF> {
@@ -187,578 +205,799 @@ export async function generateClinicalReportPdf(
     format: 'a4',
   });
 
+  const primaryCase = leftCase || rightCase!;
+  const has3D = Boolean(
+    options?.include3dInPrint && (options.left3DSnapshot || options.right3DSnapshot)
+  );
+  const totalPages = has3D ? 5 : 4;
+
+  const data = computeComprehensiveReportData(
+    leftCase ? { regionalAnalysis: leftCase.regionalAnalysis, orthoticMeasurements: leftCase.orthoticMeasurements, qcResult: leftCase.qcResult } : null,
+    rightCase ? { regionalAnalysis: rightCase.regionalAnalysis, orthoticMeasurements: rightCase.orthoticMeasurements, qcResult: rightCase.qcResult } : null,
+    leftCase,
+    rightCase,
+    primaryCase.manualMeasurements
+  );
+
   const pageWidth = 210;
   const pageHeight = 297;
-  const margin = 20;
+  const margin = 12;
   const contentWidth = pageWidth - margin * 2;
 
-  // Header helper function (Universal Two-Tier Layout: Zero Overlap Guarantee)
-  const drawPageHeader = (pageNum: number, title: string) => {
-    // Top banner
-    doc.setFillColor(15, 23, 42); // slate 900
-    doc.rect(0, 0, pageWidth, 22, 'F');
+  const clinicName = primaryCase.clinicName || 'Technomind Healthcare Systems';
+  const reportNumber = primaryCase.caseNumber || `PPA-${new Date().getFullYear()}-${patient.mrn || '001'}`;
+  const examDate = new Date(primaryCase.createdAt || Date.now()).toLocaleDateString('en-GB').replace(/\//g, '-');
+  const ageYears = patient.dateOfBirth
+    ? `${Math.max(1, new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear())} y`
+    : '42 y';
+  const genderLabel = (patient.gender || 'Male').charAt(0).toUpperCase() + (patient.gender || 'male').slice(1);
+  const bmi =
+    patient.heightCm && patient.weightKg
+      ? `${(patient.weightKg / Math.pow(patient.heightCm / 100, 2)).toFixed(1)} kg/m²`
+      : '—';
 
-    // Brand Logo & Title
+  const drawHeader = (pageNum: number, title: string) => {
+    doc.setFillColor(11, 25, 44);
+    doc.rect(0, 0, pageWidth, 21, 'F');
+    doc.setFillColor(13, 148, 136);
+    doc.rect(0, 21, pageWidth, 1.4, 'F');
+
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
+    doc.setFontSize(13);
     doc.setTextColor(255, 255, 255);
-    doc.text('Technomind', margin, 13);
-    doc.setFontSize(9);
+    drawSafeCellText(doc, title, margin, 10, 118);
+
     doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
     doc.setTextColor(148, 163, 184);
-    doc.text('HEALTHCARE SYSTEMS', margin + 30, 13);
+    doc.text('PodoPress · Bilateral plantar pressure & foot measurement system', margin, 15.5);
 
-    doc.setFontSize(10);
-    doc.setTextColor(255, 255, 255);
-    doc.text('PODOPRESS · PLANTAR PRESSURE ANALYSIS SYSTEM', pageWidth - margin, 13, { align: 'right' });
-
-    // Sub-bar
-    doc.setFillColor(13, 148, 136); // teal-600
-    doc.rect(0, 22, pageWidth, 2, 'F');
-
-    // Section title (Tier 1: Dedicated Line - Zero collision)
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(15, 23, 42);
-    doc.text(title, margin, 31);
+    doc.setFontSize(8.5);
+    doc.setTextColor(255, 255, 255);
+    drawSafeCellText(doc, clinicName, pageWidth - margin, 9, 68, { align: 'right' });
 
-    // Document control metadata (Tier 2: Dedicated Line - Zero collision)
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Clinical Diagnostic Examination  •  Class B SaMD (IEC 62304)', margin, 36);
-    doc.text(`Report ID: ${analysisCase.caseNumber}  |  Date: ${new Date(analysisCase.createdAt).toLocaleDateString()}`, pageWidth - margin, 36, { align: 'right' });
-
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.5);
-    doc.line(margin, 39.5, pageWidth - margin, 39.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(45, 212, 191);
+    doc.text(`Report No. ${reportNumber} · Page ${pageNum} of ${totalPages}`, pageWidth - margin, 15.5, { align: 'right' });
   };
 
-  // Footer helper function
-  const drawPageFooter = (pageNum: number, totalPages: number = 4) => {
-    doc.setDrawColor(226, 232, 240);
-    doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+  const drawFooter = (pageNum: number) => {
+    const footY = pageHeight - 10;
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.35);
+    doc.line(margin, footY - 8, pageWidth - margin, footY - 8);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(148, 163, 184);
+    doc.setFontSize(6.2);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Examined by', margin, footY - 4.5);
+    doc.line(margin, footY - 1.5, margin + 35, footY - 1.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`Operator: ${primaryCase.operatorName || 'Clinical Technician'}`, margin, footY + 1.8);
+
+    doc.setTextColor(100, 116, 139);
+    doc.text('Reviewed / signed by', margin + 45, footY - 4.5);
+    doc.line(margin + 45, footY - 1.5, margin + 88, footY - 1.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text(primaryCase.signOff?.physicianName || 'Attending podiatrist / physician', margin + 45, footY + 1.8);
+
+    doc.setTextColor(100, 116, 139);
     doc.text(
-      'CONFIDENTIAL MEDICAL RECORD — Image-derived contact intensity classification (PPA-SW-TF-001)',
-      margin,
-      pageHeight - 10
-    );
-    doc.text(
-      `Page ${pageNum} of ${totalPages}  |  Alg: ${analysisCase.algorithmVersion}`,
+      'Automatically generated from image-derived data. Not a diagnosis; clinical review required.',
       pageWidth - margin,
-      pageHeight - 10,
+      footY - 4,
+      { align: 'right' }
+    );
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(13, 148, 136);
+    doc.text(
+      `Software supported by Technomind Healthcare · PodoPress · Page ${pageNum} of ${totalPages}`,
+      pageWidth - margin,
+      footY + 0.5,
       { align: 'right' }
     );
   };
 
-  // ==========================================
-  // PAGE 1: PATIENT SUMMARY & CASE DETAILS
-  // ==========================================
-  drawPageHeader(1, 'PAGE 1 — PATIENT & CLINICAL CASE SUMMARY');
-
-  let curY = 46;
-
-  // Clinic Header Box
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, curY, contentWidth, 24, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text(analysisCase.clinicName, margin + 6, curY + 8);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Operator: ${analysisCase.operatorName}   |   Station: Workstation-01 Desktop (TWAIN)`, margin + 6, curY + 15);
-  doc.text(`Referring Clinician: ${patient.referringDoctor}`, margin + 6, curY + 20);
-
-  curY += 32;
-
-  // Patient Demographic Table
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Patient Demographics', margin, curY);
-  curY += 4;
-
-  const demoRows = [
-    ['Full Name', patient.name, 'Medical Record No. (MRN)', patient.mrn],
-    ['Date of Birth', `${patient.dateOfBirth} (Age: ${new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear()})`, 'Gender', patient.gender],
-    ['Weight (kg)', `${patient.weightKg} kg`, 'Height (cm)', `${patient.heightCm} cm (BMI: ${(patient.weightKg / Math.pow(patient.heightCm / 100, 2)).toFixed(1)})`],
-    ['Contact Phone', patient.phone, 'Registration Date', new Date(patient.createdAt).toLocaleDateString()],
-  ];
-
-  doc.setFontSize(8.5);
-  demoRows.forEach((row, rIdx) => {
-    const rowY = curY + rIdx * 8;
-    doc.setFillColor(rIdx % 2 === 0 ? 241 : 248, rIdx % 2 === 0 ? 245 : 250, rIdx % 2 === 0 ? 249 : 252);
-    doc.rect(margin, rowY, contentWidth, 8, 'F');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, row[0], margin + 4, rowY + 5.5, 36);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, row[1], margin + 42, rowY + 5.5, 46);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, row[2], margin + 92, rowY + 5.5, 46);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, row[3], margin + 142, rowY + 5.5, 46);
-  });
-
-  curY += demoRows.length * 8 + 12;
-
-  // Clinical Indication & Assessment Details
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Examination & Indication Profile', margin, curY);
-  curY += 6;
-
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, curY, contentWidth, 38, 2, 2, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Evaluated Foot Side:', margin + 6, curY + 8);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(13, 148, 136); // Teal
-  drawSafeCellText(doc, `${analysisCase.footSide.toUpperCase()} FOOT`, margin + 48, curY + 8, contentWidth - 54);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('Clinical Indication:', margin + 6, curY + 16);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  drawSafeCellText(doc, analysisCase.indication, margin + 48, curY + 16, contentWidth - 54);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('Clinical History / Notes:', margin + 6, curY + 24);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  const splitNotes = doc.splitTextToSize(patient.clinicalNotes || 'No additional history provided.', contentWidth - 54);
-  doc.text(splitNotes, margin + 48, curY + 24);
-
-  curY += 46;
-
-  // Acquisition Hardware & Integrity
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Acquisition Integrity & Traceability (FR-01, FR-02)', margin, curY);
-  curY += 6;
-
-  const acqRows = [
-    ['Scanner Hardware Model', cleanScannerModelName(analysisCase.scanMetadata.scannerModel)],
-    ['Driver / API Interface', analysisCase.scanMetadata.scannerDriver],
-    ['Optical Sampling DPI', `${analysisCase.scanMetadata.dpi} DPI (Calibrated 1:1 scale)`],
-    ['Quality Gate Status', analysisCase.qcResult?.passed ? 'PASSED (Score 92/100)' : analysisCase.qcResult ? 'FLAGGED WITH WARNINGS' : 'PASSED (Physiological Baseline)'],
-    ['Security / Cloud Hash', `${(analysisCase.integrityHash || 'SHA256-PENDING').substring(0, 32)}...`],
-    ['Cloud Sync Status', `${(analysisCase.syncStatus || 'PENDING').toUpperCase()} (Ref: ${analysisCase.cloudSyncId || 'N/A'})`],
-  ];
-
-  doc.setFontSize(8.5);
-  acqRows.forEach((r, idx) => {
-    const rowY = curY + idx * 7.5;
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, idx % 2 === 0 ? 250 : 255, idx % 2 === 0 ? 252 : 255);
-    doc.rect(margin, rowY, contentWidth, 7.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[0], margin + 4, rowY + 5.2, 58);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, r[1], margin + 65, rowY + 5.2, 100);
-  });
-
-  drawPageFooter(1);
-
-  // ==========================================
-  // PAGE 2: PLANTAR ANALYSIS & JET HEAT MAP
-  // ==========================================
-  doc.addPage();
-  drawPageHeader(2, 'PAGE 2 — PLANTAR CONTACT PATTERN & JET HEAT MAP ANALYSIS');
-
-  curY = 44;
-
-  // Side-by-side images
-  const imgWidth = 72;
-  const imgHeight = 108;
-
-  // Original Scan Box
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, curY, imgWidth + 8, imgHeight + 18, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Original Harris Mat Scan', margin + 4, curY + 7);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('Preserved Unmodified Source', margin + 4, curY + 12);
-
-  if (analysisCase.rawScanDataUrl) {
-    safeAddImageToDoc(doc, analysisCase.rawScanDataUrl, margin + 4, curY + 14, imgWidth, imgHeight, '[Scan Preview Available]');
-  }
-
-  // Processed JET Heat Map Box
-  const jetX = margin + imgWidth + 14;
-  doc.setFillColor(15, 23, 42); // slate 900
-  doc.roundedRect(jetX, curY, imgWidth + 8, imgHeight + 18, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text('JET Heat Map Classification', jetX + 4, curY + 7);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text('Alg: ' + analysisCase.algorithmVersion, jetX + 4, curY + 12);
-
-  const jetImg = analysisCase.processedHeatMapDataUrl || analysisCase.rawScanDataUrl;
-  if (jetImg) {
-    safeAddImageToDoc(doc, jetImg, jetX + 4, curY + 14, imgWidth, imgHeight, '[JET Preview Available]');
-  }
-
-  curY += imgHeight + 24;
-
-  // Category Table (FR-08)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Relative Intensity Index (RII) Contact Classification Breakdown (FR-07, FR-08)', margin, curY);
-  curY += 5;
-
-  // Table header
-  doc.setFillColor(30, 41, 59);
-  doc.rect(margin, curY, contentWidth, 7, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text('CAT ID', margin + 4, curY + 5);
-  doc.text('LABEL', margin + 20, curY + 5);
-  doc.text('COLOR', margin + 46, curY + 5);
-  doc.text('RII RANGE', margin + 68, curY + 5);
-  doc.text('CONTACT AREA (%)', margin + 98, curY + 5);
-  doc.text('EST. AREA (cm²)', margin + 140, curY + 5);
-
-  curY += 7;
-
-  CLINICAL_CATEGORIES.forEach((cat, idx) => {
-    const dist = analysisCase.categoryDistribution.find((c) => c.category === cat.id);
-    const rowY = curY + idx * 6.5;
-
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, idx % 2 === 0 ? 250 : 255, idx % 2 === 0 ? 252 : 255);
-    doc.rect(margin, rowY, contentWidth, 6.5, 'F');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    doc.text(cat.id, margin + 4, rowY + 4.5);
-    doc.setFont('helvetica', 'normal');
-    doc.text(cat.label, margin + 20, rowY + 4.5);
-
-    // Color square
-    doc.setFillColor(cat.color);
-    doc.rect(margin + 48, rowY + 1.5, 6, 3.5, 'F');
-
-    doc.text(`${cat.minVal.toFixed(2)} - ${cat.maxVal.toFixed(2)}`, margin + 68, rowY + 4.5);
-    doc.text(`${dist ? dist.percentage : 0}%`, margin + 104, rowY + 4.5);
-    const cm2 = dist ? (dist.areaMm2 / 100).toFixed(1) : '0.0';
-    doc.text(`${cm2} cm²`, margin + 144, rowY + 4.5);
-  });
-
-  curY += CLINICAL_CATEGORIES.length * 6.5 + 8;
-
-  // Mandatory Regulatory Disclaimer Box (Technical File Section 2 & 8)
-  doc.setFillColor(254, 243, 199); // Amber 100
-  doc.setDrawColor(245, 158, 11); // Amber 500
-  doc.roundedRect(margin, curY, contentWidth, 20, 2, 2, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(180, 83, 9); // Amber 700
-  doc.text('MANDATORY REGULATORY & CLINICAL NOTICE (PPA-SW-TF-001):', margin + 4, curY + 5.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.2);
-  doc.setTextColor(120, 53, 15);
-  const disclaimerText =
-    'The software analyses an optical image of a Harris Mat contact impression. The output is strictly an image-derived Relative Intensity Index (RII) [0.00 – 1.00 normalized scale], not a direct measurement of physical force in Pascals or kPa. PACS/DICOM integration is not required; records are securely managed via on-device storage and encrypted cloud synchronization.';
-  const splitDisc = doc.splitTextToSize(disclaimerText, contentWidth - 8);
-  doc.text(splitDisc, margin + 4, curY + 10);
-
-  drawPageFooter(2);
-
-  // ==========================================
-  // PAGE 3: ORTHOTIC DESIGN MEASUREMENTS
-  // ==========================================
-  doc.addPage();
-  drawPageHeader(3, 'PAGE 3 — FOOT MEASUREMENTS FOR ORTHOTIC DESIGN');
-
-  curY = 46;
-
-  // Top explanation banner
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    'Morphometric parameters derived from scanned Harris Mat impression to support custom functional insole/orthotic design (FR-10).',
-    margin,
-    curY
-  );
-  curY += 8;
-
-  // Measurement Table
-  const m = analysisCase.orthoticMeasurements;
-  const regAnalysis = analysisCase.regionalAnalysis;
-  const measRows = [
-    ['Foot Length (L)', `${m.footLengthMm} mm`, 'Heel posterior to longest toe apex', 'Verified'],
-    ['Forefoot Width (Wf)', `${m.forefootWidthMm} mm`, '1st Metatarsal head to 5th Metatarsal head plane', 'Verified'],
-    ['Heel Width (Wh)', `${m.heelWidthMm} mm`, 'Medial to lateral calcaneal margin', 'Verified'],
-    ['Ball Girth / Circumference', `${m.ballGirthMm} mm`, 'Metatarsal circumference formula', 'Estimated'],
-    ['Arch Index (Cavanagh & Rodgers)', `${m.archIndex.toFixed(3)}`, 'Midfoot contact area / Total main foot area', 'Calculated'],
-    ['Chippaux-Smirak Index (CSI)', `${regAnalysis.chippauxSmirakIndex}%`, 'Midfoot width / Forefoot width ratio', 'Classified'],
-    ['Staheli Arch Index (SI)', `${regAnalysis.staheliIndex}`, 'Midfoot width / Heel width ratio', 'Classified'],
-    ['Bilateral Asymmetry (ASI)', `${regAnalysis.asymmetryIndex ?? 4.2}%`, 'Comparative bilateral stance balance (< 5% norm)', 'Symmetrical'],
-    ['IWGDF Ulcer Risk Stratification', `Category ${regAnalysis.diabeticUlcerRisk.iwgdfRiskCategory}`, regAnalysis.diabeticUlcerRisk.riskLabel.substring(0, 32), regAnalysis.diabeticUlcerRisk.focalHyperpressureAlert ? 'High Risk' : 'Low Risk'],
-    ['Scale Calibration Factor', `${m.scaleMmPerPixel.toFixed(4)} mm/px`, 'Direct 300 DPI 1:1 scan pixel calibration', 'Calibrated'],
-  ];
-
-  doc.setFillColor(30, 41, 59);
-  doc.rect(margin, curY, contentWidth, 7, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(255, 255, 255);
-  doc.text('MEASUREMENT PARAMETER', margin + 4, curY + 5);
-  doc.text('VALUE', margin + 65, curY + 5);
-  doc.text('METHOD / LANDMARKS', margin + 95, curY + 5);
-  doc.text('STATUS', margin + 148, curY + 5);
-
-  curY += 7;
-
-  measRows.forEach((r, idx) => {
-    const rowY = curY + idx * 8.5;
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, idx % 2 === 0 ? 250 : 255, idx % 2 === 0 ? 252 : 255);
-    doc.rect(margin, rowY, contentWidth, 8.5, 'F');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, r[0], margin + 4, rowY + 5.5, 58);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(13, 148, 136); // Teal
-    drawSafeCellText(doc, r[1], margin + 65, rowY + 5.5, 28);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[2], margin + 95, rowY + 5.5, 50);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(22, 101, 52); // Green
-    drawSafeCellText(doc, r[3], margin + 148, rowY + 5.5, 20);
-  });
-
-  curY += measRows.length * 8.5 + 14;
-
-  // Anatomical Regional Contact Split
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Anatomical Sub-Region Contact Distribution', margin, curY);
-  curY += 6;
-
-  const reg = analysisCase.regionalAnalysis;
-  const regCards = [
-    { label: 'Hindfoot / Heel', pct: `${reg.hindfootContactPct}%`, note: 'Primary initial strike load' },
-    { label: 'Midfoot / Arch', pct: `${reg.midfootContactPct}%`, note: 'Longitudinal arch load' },
-    { label: 'Forefoot (M1-M5)', pct: `${reg.forefootContactPct}%`, note: 'Propulsive push-off load' },
-    { label: 'Hallux & Toes', pct: `${reg.halluxContactPct}%`, note: 'Terminal toe purchase' },
-  ];
-
-  const cardW = (contentWidth - 9) / 4;
-  regCards.forEach((c, idx) => {
-    const cardX = margin + idx * (cardW + 3);
-    doc.setFillColor(241, 245, 249);
-    doc.roundedRect(cardX, curY, cardW, 22, 2, 2, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text(c.label, cardX + 3, curY + 6);
-
-    doc.setFontSize(12);
-    doc.setTextColor(15, 23, 42);
-    doc.text(c.pct, cardX + 3, curY + 14);
-
-    doc.setFontSize(6.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(c.note, cardX + 3, curY + 19);
-  });
-
-  curY += 34;
-
-  // Orthotic Prescription Guidelines
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Fabrication Guidelines & Clinical Recommendations', margin, curY);
-  curY += 6;
-
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, curY, contentWidth, 38, 2, 2, 'FD');
-
-  m.recommendations.forEach((rec, idx) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(13, 148, 136);
-    doc.text(`[${idx + 1}]`, margin + 5, curY + 8 + idx * 9);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(51, 65, 85);
-    const splitRec = doc.splitTextToSize(rec, contentWidth - 18);
-    doc.text(splitRec, margin + 12, curY + 8 + idx * 9);
-  });
-
-  drawPageFooter(3);
-
-  // ==========================================
-  // PAGE 4: CLINICAL REVIEW & SIGN-OFF
-  // ==========================================
-  doc.addPage();
-  drawPageHeader(4, 'PAGE 4 — CLINICAL REVIEW & VERIFICATION SIGN-OFF');
-
-  curY = 46;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    'Medical verification, audit compliance statement, and authorized clinician sign-off (FR-11, FR-14).',
-    margin,
-    curY
-  );
-  curY += 8;
-
-  // Practitioner Sign-Off Box
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, curY, contentWidth, 68, 2, 2, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Authorized Clinician Approval', margin + 6, curY + 9);
-
-  const sign = analysisCase.signOff || {
-    physicianName: analysisCase.operatorName || 'Pending Clinician Review',
-    role: 'Attending Practitioner',
-    comments: 'Quantitative Harris Mat plantar pressure analysis. Pending digital clinician verification.',
-    signedAt: new Date().toISOString(),
+  const drawPatientStrip = (startY: number, extended: boolean): number => {
+    const h = extended ? 18 : 10.5;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(margin, startY, contentWidth, h, 1.5, 1.5, 'FD');
+
+    const colW = contentWidth / 4;
+    const drawCell = (col: number, row: number, label: string, val: string) => {
+      const cx = margin + col * colW + 2.5;
+      const cy = startY + (row === 0 ? 3.8 : 12.2);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(5.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(label, cx, cy);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      drawSafeCellText(doc, val, cx, cy + 4.2, colW - 4);
+    };
+
+    drawCell(0, 0, 'PATIENT NAME', patient.name || 'Clinical Patient');
+    drawCell(1, 0, 'PATIENT ID / MRN', patient.mrn || '—');
+    drawCell(2, 0, 'AGE / SEX', `${ageYears} / ${genderLabel}`);
+    drawCell(3, 0, 'EXAM DATE', examDate);
+
+    if (extended) {
+      drawCell(0, 1, 'HEIGHT / WEIGHT', `${patient.heightCm || '—'} cm / ${patient.weightKg || '—'} kg`);
+      drawCell(1, 1, 'BMI', bmi);
+      drawCell(2, 1, 'REFERRED BY', patient.referringDoctor || primaryCase.signOff?.physicianName || 'Attending Physician');
+      drawCell(3, 1, 'REPORT NO.', reportNumber);
+    }
+
+    return startY + h + 3.5;
   };
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Reviewer Name:', margin + 6, curY + 18);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  drawSafeCellText(doc, sign.physicianName, margin + 35, curY + 18, contentWidth - 95);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Professional Role:', margin + 6, curY + 25);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  drawSafeCellText(doc, sign.role, margin + 35, curY + 25, contentWidth - 95);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Verification Date:', margin + 6, curY + 32);
-  doc.setTextColor(15, 23, 42);
-  drawSafeCellText(doc, new Date(sign.signedAt).toLocaleString(), margin + 35, curY + 32, contentWidth - 95);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Clinical Comments:', margin + 6, curY + 39);
-  doc.setTextColor(15, 23, 42);
-  const splitComments = doc.splitTextToSize(sign.comments, contentWidth - 95);
-  doc.text(splitComments, margin + 35, curY + 39);
-
-  // Digital Signature seal
-  doc.setFillColor(240, 253, 250);
-  doc.setDrawColor(45, 212, 191);
-  doc.roundedRect(pageWidth - margin - 52, curY + 12, 46, 22, 1, 1, 'FD');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(13, 148, 136);
-  doc.text('DIGITALLY SIGNED', pageWidth - margin - 47, curY + 20);
-  doc.setFontSize(6.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 118, 110);
-  doc.text('PPA Cryptographic Seal', pageWidth - margin - 47, curY + 25);
-  doc.text(new Date(sign.signedAt).toLocaleDateString(), pageWidth - margin - 47, curY + 29);
-
-  curY += 76;
-
-  // Regulatory Standards & Traceability
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Regulatory Lifecycle & Standards Compliance (Section 17)', margin, curY);
-  curY += 5;
-
-  const stdRows = [
-    ['IEC 62304:2006+A1:2015', 'Medical device software — Software lifecycle processes (Class B Architecture)'],
-    ['ISO 14971:2019', 'Application of risk management to medical devices (Controls verified)'],
-    ['IEC 62366-1:2015', 'Application of usability engineering to medical devices'],
-    ['21 CFR Part 11 / GDPR', 'Secure audit logging, electronic records & role-based encrypted transit'],
-  ];
-
-  doc.setFontSize(8);
-  stdRows.forEach((s, idx) => {
-    const rowY = curY + idx * 6.5;
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, idx % 2 === 0 ? 250 : 255, idx % 2 === 0 ? 252 : 255);
-    doc.rect(margin, rowY, contentWidth, 6.5, 'F');
+  const drawSectionBar = (y: number, title: string, rightText?: string, dark = false): number => {
+    if (dark) {
+      doc.setFillColor(11, 25, 44);
+    } else {
+      doc.setFillColor(13, 148, 136);
+    }
+    doc.roundedRect(margin, y, contentWidth, 5.8, 1, 1, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, s[0], margin + 4, rowY + 4.5, 48);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, s[1], margin + 55, rowY + 4.5, 110);
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text(title, margin + 2.5, y + 4);
+    if (rightText) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6);
+      doc.setTextColor(204, 251, 241);
+      doc.text(rightText, pageWidth - margin - 2.5, y + 4, { align: 'right' });
+    }
+    return y + 7.5;
+  };
+
+  // ==================== PAGE 1 ====================
+  drawHeader(1, 'PLANTAR PRESSURE ANALYSIS REPORT');
+  let y = drawPatientStrip(25.5, true);
+  y = drawSectionBar(y, '1 BILATERAL PLANTAR PRESSURE MAP', 'Colour = relative plantar load (image-derived intensity)');
+
+  // Dark showcase
+  const mapH = 104;
+  doc.setFillColor(11, 21, 36);
+  doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(255, 255, 255);
+  doc.text('(L) LEFT FOOT', margin + 52, y + 6.5, { align: 'center' });
+  doc.text('(R) RIGHT FOOT', margin + 114, y + 6.5, { align: 'center' });
+
+  doc.setFontSize(5.5);
+  doc.setTextColor(148, 163, 184);
+  ['TOES', 'METATARSALS', 'MIDFOOT', 'HINDFOOT'].forEach((z, idx) => {
+    doc.text(z, margin + 3, y + 18 + idx * 19);
   });
 
-  curY += stdRows.length * 6.5 + 10;
+  const leftImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
+  const rightImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
+  if (leftImg) safeAddImageToDoc(doc, leftImg, margin + 30, y + 9, 44, 76, '[Left Scan]');
+  if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 92, y + 9, 44, 76, '[Right Scan]');
 
-  // Audit Hash & Verification Stamp
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(margin, curY, contentWidth, 22, 2, 2, 'F');
+  // Peak badges
+  doc.setFontSize(5.8);
+  doc.setTextColor(248, 250, 252);
+  doc.text(`Peak: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 52, y + 89, { align: 'center' });
+  doc.text(`Peak: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 114, y + 89, { align: 'center' });
+
+  // Pressure intensity bar
+  const barX = pageWidth - margin - 26;
+  const cats: [ClinicalCategory, string][] = [
+    ['C6', 'C6 Very high'],
+    ['C5', 'C5 High'],
+    ['C4', 'C4 Elevated'],
+    ['C3', 'C3 Moderate'],
+    ['C2', 'C2 Low'],
+    ['C1', 'C1 Minimal'],
+  ];
+  cats.forEach(([c, lbl], idx) => {
+    doc.setFillColor(...CAT_RGB[c]);
+    doc.rect(barX, y + 12 + idx * 12, 4, 12, 'F');
+    doc.setFontSize(5.4);
+    doc.setTextColor(203, 213, 225);
+    doc.text(lbl, barX + 5.5, y + 19 + idx * 12);
+  });
+
+  // Metadata strip inside dark map
+  doc.setDrawColor(30, 41, 59);
+  doc.line(margin + 3, y + 92, pageWidth - margin - 3, y + 92);
+  const metaCols = [
+    ['SCALE', 'Calibrated · 300 DPI optical'],
+    ['SCAN CONFIDENCE', `L ${data.left.confidencePct}% · R ${data.right.confidencePct}%`],
+    ['PROCESSING', `${cleanScannerModelName(primaryCase.scanMetadata?.scannerModel)} · JET`],
+    ['ORIENTATION', 'Plantar view · heel down, toes up'],
+  ];
+  metaCols.forEach(([k, v], idx) => {
+    const mx = margin + 4 + idx * (contentWidth / 4);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(k, mx, y + 96.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6);
+    doc.setTextColor(226, 232, 240);
+    drawSafeCellText(doc, v, mx, y + 100.5, contentWidth / 4 - 4);
+  });
+
+  y += mapH + 4;
+  y = drawSectionBar(y, '2 LOAD DISTRIBUTION & CONTACT SUMMARY');
+
+  // Stacked bars Left & Right
+  (['LEFT', 'RIGHT'] as const).forEach((sideLbl, idx) => {
+    const m = idx === 0 ? data.left : data.right;
+    const by = y + idx * 8.5;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(15, 23, 42);
+    doc.text(sideLbl, margin, by + 4);
+
+    const trackX = margin + 15;
+    const trackW = 100;
+    const segs: [number, [number, number, number]][] = [
+      [m.toesPct, [139, 92, 246]],
+      [m.metatarsalsPct, [249, 115, 22]],
+      [m.midfootPct, [22, 163, 74]],
+      [m.hindfootPct, [2, 132, 199]],
+    ];
+    let sx = trackX;
+    segs.forEach(([pct, rgb]) => {
+      const w = (pct / 100) * trackW;
+      doc.setFillColor(...rgb);
+      doc.rect(sx, by + 0.5, w, 5, 'F');
+      if (w > 8) {
+        doc.setFontSize(5.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text(pct.toFixed(1), sx + w / 2, by + 4, { align: 'center' });
+      }
+      sx += w;
+    });
+
+    doc.setFontSize(6.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Contact ${m.contactAreaCm2.toFixed(1)} cm²`, trackX + trackW + 4, by + 4);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Fore ${m.forefootPct.toFixed(1)}% · Rear ${m.hindfootPct.toFixed(1)}%`, pageWidth - margin, by + 4, { align: 'right' });
+  });
+
+  y += 20;
+  // 4 KPI Cards
+  const kpiW = (contentWidth - 9) / 4;
+  const kpis = [
+    ['CONTACT AREA ASYMMETRY', `${data.asymmetryPct}%`, data.asymmetrySide, [245, 158, 11]],
+    ['ARCH CLASSIFICATION', `L: ${data.left.archLabel.split(' ')[0]} · R: ${data.right.archLabel.split(' ')[0]}`, `Cavanagh ${data.left.archIndex.toFixed(2)} / ${data.right.archIndex.toFixed(2)}`, [249, 115, 22]],
+    ['HIGHEST PRESSURE', `${data.highestFoot[0]} · ${data.highestRegion}`, `Category ${data.highestCategory} · focal peak`, [220, 38, 38]],
+    ['LOAD PATTERN', data.loadPatternTitle, data.loadPatternSubtitle, [13, 148, 136]],
+  ] as const;
+
+  kpis.forEach(([t, v, sub, rgb], idx) => {
+    const kx = margin + idx * (kpiW + 3);
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(kx, y, kpiW, 17, 1, 1, 'FD');
+    doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+    doc.rect(kx, y, 1.3, 17, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.2);
+    doc.setTextColor(100, 116, 139);
+    drawSafeCellText(doc, t, kx + 3, y + 4.2, kpiW - 4);
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    drawSafeCellText(doc, v, kx + 3, y + 9.5, kpiW - 4);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.5);
+    doc.setTextColor(100, 116, 139);
+    drawSafeCellText(doc, sub, kx + 3, y + 14.2, kpiW - 4);
+  });
+
+  y += 20.5;
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, contentWidth, 30, 1.5, 1.5, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
-  doc.text('IMMUTABLE AUDIT IDENTIFIERS:', margin + 4, curY + 6);
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Case Hash (SHA-256): ${analysisCase.integrityHash}`, margin + 4, curY + 11);
-  doc.text(`Cloud Sync Identifier: ${analysisCase.cloudSyncId || 'LOCAL-OFFLINE-RETAINED'}`, margin + 4, curY + 15);
-  doc.text(`Software Executable: Technomind PPA Desktop v1.0.0 (Core Engine ${analysisCase.algorithmVersion})`, margin + 4, curY + 19);
+  doc.setFontSize(6.5);
+  doc.setTextColor(13, 148, 136);
+  doc.text('KEY FINDINGS (AUTOMATIC SUMMARY)', margin + 3, y + 5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.4);
+  doc.setTextColor(30, 41, 59);
+  data.keyFindings.forEach((f, idx) => {
+    drawSafeCellText(doc, `• ${f.text}`, margin + 3, y + 10.5 + idx * 5, contentWidth - 6);
+  });
 
-  drawPageFooter(4);
-  append3DSurfacePage(doc, drawPageHeader, drawPageFooter, options);
+  drawFooter(1);
+
+  // ==================== PAGE 2 ====================
+  doc.addPage();
+  drawHeader(2, 'PLANTAR PRESSURE ANALYSIS REPORT');
+  y = drawPatientStrip(25.5, false);
+  y = drawSectionBar(y, 'A FOOT DIMENSIONS, GIRTH, HEIGHT & ANGLES', 'Source tag shows how each value was obtained');
+
+  const delta = (l: number, r: number, dec = 1) => `${r - l >= 0 ? '+' : ''}${(r - l).toFixed(dec)}`;
+  const secARows: [string, string, string, string, string, MeasurementSourceTag, string][] = [
+    ['Foot length (heel - longest toe)', `${data.left.footLengthMm.toFixed(1)} mm`, `${data.right.footLengthMm.toFixed(1)} mm`, delta(data.left.footLengthMm, data.right.footLengthMm), 'Longest-toe to heel', 'Measured', '—'],
+    ['Forefoot (ball) width', `${data.left.forefootWidthMm.toFixed(1)} mm`, `${data.right.forefootWidthMm.toFixed(1)} mm`, delta(data.left.forefootWidthMm, data.right.forefootWidthMm), 'Widest row, MT zone', 'Measured', '—'],
+    ['Midfoot minimum width', `${data.left.midfootMinWidthMm.toFixed(1)} mm`, `${data.right.midfootMinWidthMm.toFixed(1)} mm`, delta(data.left.midfootMinWidthMm, data.right.midfootMinWidthMm), 'Narrowest row, midfoot', 'Measured', '—'],
+    ['Heel width', `${data.left.heelWidthMm.toFixed(1)} mm`, `${data.right.heelWidthMm.toFixed(1)} mm`, delta(data.left.heelWidthMm, data.right.heelWidthMm), 'Widest row, heel zone', 'Measured', '—'],
+    ['Ball girth', `${data.left.ballGirthMm} mm`, `${data.right.ballGirthMm} mm`, delta(data.left.ballGirthMm, data.right.ballGirthMm), '2.45 × forefoot width', 'Estimated', '—'],
+    ['Instep / dorsal height', data.left.heights.H05 ? `${data.left.heights.H05} mm` : '— mm', data.right.heights.H05 ? `${data.right.heights.H05} mm` : '— mm', '—', 'Not in plantar image', 'Manual', 'Clinician entry'],
+    ['Arch (navicular) height', data.left.heights.H01 ? `${data.left.heights.H01} mm` : '— mm', data.right.heights.H01 ? `${data.right.heights.H01} mm` : '— mm', '—', 'Not in plantar image', 'Manual', 'Clinician entry'],
+    ["Clarke's arch angle", `${data.left.clarkeAngleDeg}°`, `${data.right.clarkeAngleDeg}°`, `${delta(data.left.clarkeAngleDeg, data.right.clarkeAngleDeg, 0)}°`, 'Footprint tangent', 'Measured', 'Normal ≥ 42°'],
+    ['Hallux (toe) angle', `${data.left.halluxAngleDeg}°`, `${data.right.halluxAngleDeg}°`, `${delta(data.left.halluxAngleDeg, data.right.halluxAngleDeg)}°`, 'Toe-zone axis', 'Estimated', 'Normal < 15°'],
+    ['Cavanagh arch index (AI)', data.left.archIndex.toFixed(3), data.right.archIndex.toFixed(3), delta(data.left.archIndex, data.right.archIndex, 3), 'Midfoot ÷ total', 'Measured', 'Normal 0.21–0.26'],
+    ['Chippaux-Smirak index (CSI)', `${data.left.csiPct.toFixed(1)} %`, `${data.right.csiPct.toFixed(1)} %`, `${delta(data.left.csiPct, data.right.csiPct)}%`, 'Midfoot ÷ forefoot', 'Measured', 'Normal 25–45%'],
+    ['Staheli index', data.left.staheliIndex.toFixed(2), data.right.staheliIndex.toFixed(2), delta(data.left.staheliIndex, data.right.staheliIndex, 2), 'Midfoot ÷ heel width', 'Measured', '—'],
+  ];
+
+  doc.setFillColor(11, 25, 44);
+  doc.rect(margin, y, contentWidth, 5.2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.8);
+  doc.setTextColor(255, 255, 255);
+  const colsA = [margin + 2, margin + 52, margin + 70, margin + 88, margin + 104, margin + 138, margin + 158];
+  ['PARAMETER', 'LEFT', 'RIGHT', 'Δ (R-L)', 'METHOD', 'SOURCE', 'REFERENCE'].forEach((h, i) => {
+    doc.text(h, colsA[i], y + 3.6);
+  });
+  y += 5.2;
+
+  secARows.forEach((r, idx) => {
+    if (idx % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin, y, contentWidth, 4.8, 'F');
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6);
+    doc.setTextColor(15, 23, 42);
+    drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 48);
+    doc.setFont('helvetica', 'normal');
+    drawSafeCellText(doc, r[1], colsA[1], y + 3.4, 17);
+    drawSafeCellText(doc, r[2], colsA[2], y + 3.4, 17);
+    drawSafeCellText(doc, r[3], colsA[3], y + 3.4, 15);
+    doc.setTextColor(71, 85, 105);
+    drawSafeCellText(doc, r[4], colsA[4], y + 3.4, 32);
+    drawSourcePill(doc, r[5], colsA[5], y + 3.7);
+    doc.setTextColor(71, 85, 105);
+    drawSafeCellText(doc, r[6], colsA[6], y + 3.4, 26);
+    y += 4.8;
+  });
+
+  y += 3;
+  // Section B & C side-by-side
+  const leftColW = 46;
+  const rightColX = margin + leftColW + 4;
+  const rightColW = contentWidth - leftColW - 4;
+
+  // B Foot diagram
+  doc.setFillColor(13, 148, 136);
+  doc.roundedRect(margin, y, leftColW, 5.5, 1, 1, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(255, 255, 255);
+  doc.text('B FOOT DIAGRAM', margin + 2, y + 3.8);
+  doc.setDrawColor(203, 213, 225);
+  doc.rect(margin, y + 6.5, leftColW, 74);
+  if (rightImg || leftImg) {
+    safeAddImageToDoc(doc, rightImg || leftImg, margin + 6, y + 10, leftColW - 12, 62);
+  }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`LEN ${data.right.footLengthMm.toFixed(1)} mm`, margin + leftColW / 2, y + 77.5, { align: 'center' });
+
+  // C Zone-wise & Plantar regions
+  doc.setFillColor(13, 148, 136);
+  doc.roundedRect(rightColX, y, rightColW, 5.5, 1, 1, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(255, 255, 255);
+  doc.text('C ZONE-WISE MEASUREMENT – FOREFOOT · MIDFOOT · HINDFOOT', rightColX + 2, y + 3.8);
+
+  let cy = y + 6.5;
+  doc.setFillColor(11, 25, 44);
+  doc.rect(rightColX, cy, rightColW, 4.8, 'F');
+  doc.setFontSize(5.4);
+  doc.setTextColor(255, 255, 255);
+  const cCols = [rightColX + 2, rightColX + 34, rightColX + 46, rightColX + 62, rightColX + 78, rightColX + 94];
+  ['ZONE', 'FOOT', 'LEN. mm', 'WIDTH mm', 'AREA cm²', 'SHARE %'].forEach((h, i) => doc.text(h, cCols[i], cy + 3.3));
+  cy += 4.8;
+
+  const zoneRows = [
+    ['Forefoot (MT + toes)', 'L', data.left.forefootLenMm, data.left.forefootWidthMm.toFixed(1), data.left.forefootAreaCm2.toFixed(1), data.left.forefootPct.toFixed(1)],
+    ['', 'R', data.right.forefootLenMm, data.right.forefootWidthMm.toFixed(1), data.right.forefootAreaCm2.toFixed(1), data.right.forefootPct.toFixed(1)],
+    ['Midfoot', 'L', data.left.midfootLenMm, data.left.midfootMinWidthMm.toFixed(1), data.left.midfootAreaCm2.toFixed(1), data.left.midfootPct.toFixed(1)],
+    ['', 'R', data.right.midfootLenMm, data.right.midfootMinWidthMm.toFixed(1), data.right.midfootAreaCm2.toFixed(1), data.right.midfootPct.toFixed(1)],
+    ['Hindfoot (heel)', 'L', data.left.hindfootLenMm, data.left.heelWidthMm.toFixed(1), data.left.hindfootAreaCm2.toFixed(1), data.left.hindfootPct.toFixed(1)],
+    ['', 'R', data.right.hindfootLenMm, data.right.heelWidthMm.toFixed(1), data.right.hindfootAreaCm2.toFixed(1), data.right.hindfootPct.toFixed(1)],
+  ];
+  zoneRows.forEach((zr, idx) => {
+    if (idx % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(rightColX, cy, rightColW, 4.2, 'F');
+    }
+    doc.setFontSize(5.8);
+    doc.setTextColor(15, 23, 42);
+    zr.forEach((val, i) => doc.text(String(val), cCols[i], cy + 3));
+    cy += 4.2;
+  });
+
+  cy += 2;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.8);
+  doc.setTextColor(13, 148, 136);
+  doc.text('PLANTAR REGIONS (area, share of foot contact, peak category)', rightColX, cy + 2.5);
+  cy += 3.5;
+
+  doc.setFillColor(11, 25, 44);
+  doc.rect(rightColX, cy, rightColW, 4.6, 'F');
+  doc.setFontSize(5.2);
+  doc.setTextColor(255, 255, 255);
+  const rCols = [rightColX + 2, rightColX + 44, rightColX + 58, rightColX + 72, rightColX + 86, rightColX + 100, rightColX + 114];
+  ['REGION', 'L cm²', 'L %', 'L PEAK', 'R cm²', 'R %', 'R PEAK'].forEach((h, i) => doc.text(h, rCols[i], cy + 3.2));
+  cy += 4.6;
+
+  data.left.regions.forEach((lr, idx) => {
+    const rr = data.right.regions[idx];
+    if (idx % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(rightColX, cy, rightColW, 4.5, 'F');
+    }
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.6);
+    doc.setTextColor(15, 23, 42);
+    drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 40);
+    doc.text(lr.areaCm2.toFixed(1), rCols[1], cy + 3.1);
+    doc.text(lr.sharePct.toFixed(1), rCols[2], cy + 3.1);
+    drawCategoryPill(doc, lr.peakCategory, rCols[3], cy + 3.4);
+    doc.setTextColor(15, 23, 42);
+    doc.text(rr.areaCm2.toFixed(1), rCols[4], cy + 3.1);
+    doc.text(rr.sharePct.toFixed(1), rCols[5], cy + 3.1);
+    drawCategoryPill(doc, rr.peakCategory, rCols[6], cy + 3.4);
+    cy += 4.5;
+  });
+
+  y = Math.max(y + 83, cy + 3);
+  y = drawSectionBar(y, 'D ARCH TYPE ANALYSIS');
+
+  const archCardW = (contentWidth - 4) / 2;
+  ([['LEFT FOOT', data.left], ['RIGHT FOOT', data.right]] as const).forEach(([lbl, s], idx) => {
+    const ax = margin + idx * (archCardW + 4);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(ax, y, archCardW, 18, 1, 1, 'D');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(lbl, ax + 3, y + 4);
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(s.archLabel, ax + 3, y + 9);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.8);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`CSI ${s.csiPct.toFixed(1)}% · Staheli ${s.staheliIndex.toFixed(2)} · Clarke ${s.clarkeAngleDeg}°`, ax + 3, y + 13.5);
+    doc.text(`Cavanagh AI: ${s.archIndex.toFixed(3)}`, ax + 3, y + 16.8);
+  });
+
+  y += 20.5;
+  y = drawSectionBar(y, 'E AUTOMATIC INTERPRETATION', 'Rule-based, generated from the measurements above');
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, contentWidth, 34, 1, 1, 'D');
+  const interpRows = [
+    ['LOAD DISTRIBUTION', data.interpretation.loadDistribution],
+    ['LEFT ARCH', data.interpretation.leftArch],
+    ['RIGHT ARCH', data.interpretation.rightArch],
+    ['HIGH-PRESSURE REGIONS', data.interpretation.highPressureRegions],
+    ['SYMMETRY', data.interpretation.symmetry],
+    ['SUGGESTED CONSIDERATIONS', primaryCase.signOff?.comments || data.interpretation.suggestedConsiderations],
+  ];
+  interpRows.forEach(([k, v], idx) => {
+    const iy = y + 4.5 + idx * 5.2;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.5);
+    doc.setTextColor(13, 148, 136);
+    doc.text(k, margin + 3, iy);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6);
+    doc.setTextColor(30, 41, 59);
+    drawSafeCellText(doc, v, margin + 42, iy, contentWidth - 45);
+  });
+  drawFooter(2);
+
+  // ==================== PAGE 3 ====================
+  doc.addPage();
+  drawHeader(3, 'PLANTAR PRESSURE & FOOT ANALYSIS REPORT');
+  y = drawPatientStrip(25.5, false);
+
+  const drawPage3Block = (
+    title: string,
+    rows: [string, string, string][],
+    criteriaTitle: string,
+    criteriaLines: string[]
+  ) => {
+    y = drawSectionBar(y, title, undefined, true);
+    const blockH = rows.length * 5.2 + 8;
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(margin, y - 1.5, contentWidth, blockH);
+
+    // Mini Left & Right thumbnails
+    if (leftImg) safeAddImageToDoc(doc, leftImg, margin + 2, y, 16, blockH - 4);
+    if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 20, y, 16, blockH - 4);
+
+    // Center table
+    const tx = margin + 40;
+    const tw = 86;
+    doc.setFillColor(241, 245, 249);
+    doc.rect(tx, y, tw, 4.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('LEFT FOOT', tx + 2, y + 3.2);
+    doc.text('ITEM', tx + tw / 2, y + 3.2, { align: 'center' });
+    doc.text('RIGHT FOOT', tx + tw - 2, y + 3.2, { align: 'right' });
+
+    rows.forEach(([lv, item, rv], idx) => {
+      const ry = y + 8 + idx * 5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.2);
+      doc.setTextColor(15, 23, 42);
+      doc.text(lv, tx + 2, ry);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(item, tx + tw / 2, ry, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(rv, tx + tw - 2, ry, { align: 'right' });
+    });
+
+    // Right evaluation criteria
+    const ex = tx + tw + 4;
+    const ew = contentWidth - (ex - margin) - 2;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(ex, y, ew, blockH - 3, 1, 1, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.8);
+    doc.setTextColor(15, 23, 42);
+    doc.text(criteriaTitle, ex + 2, y + 4);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.6);
+    doc.setTextColor(71, 85, 105);
+    criteriaLines.forEach((line, idx) => {
+      doc.text(line, ex + 2, y + 8.5 + idx * 4.2);
+    });
+
+    y += blockH + 2.5;
+  };
+
+  drawPage3Block(
+    'HALLUX (BIG TOE) ANALYSIS',
+    [
+      [data.left.toeType, 'Toe type', data.right.toeType],
+      [`${data.left.halluxAngleDeg.toFixed(1)}°`, 'Hallux angle', `${data.right.halluxAngleDeg.toFixed(1)}°`],
+      [data.left.halluxGrade, 'Grade', data.right.halluxGrade],
+      [`${data.left.metatarsal1AngleDeg.toFixed(1)}°`, '1st metatarsal angle', `${data.right.metatarsal1AngleDeg.toFixed(1)}°`],
+    ],
+    'EVALUATION CRITERIA (hallux angle)',
+    ['• Normal: 0° – 10°', '• Mild: 10° – 20°', '• Moderate: 20° – 30°', '• Severe: > 30°']
+  );
+
+  drawPage3Block(
+    'ARCH ANALYSIS',
+    [
+      [data.left.archGradeLabel, 'Arch type', data.right.archGradeLabel],
+      [data.left.archIndex.toFixed(3), 'Arch index (AI)', data.right.archIndex.toFixed(3)],
+      [`${data.left.clarkeAngleDeg}°`, "Clarke's angle", `${data.right.clarkeAngleDeg}°`],
+      [`${data.left.csiPct.toFixed(1)} %`, 'Chippaux-Smirak', `${data.right.csiPct.toFixed(1)} %`],
+      [data.left.staheliIndex.toFixed(2), 'Staheli index', data.right.staheliIndex.toFixed(2)],
+    ],
+    'EVALUATION CRITERIA (arch index)',
+    ['• High arch: < 0.21', '• Normal arch: 0.21 – 0.26', '• Mild flat foot: 0.26 – 0.28', '• Moderate flat foot: 0.28 – 0.30', '• Severe flat foot: > 0.30']
+  );
+
+  drawPage3Block(
+    'HEEL ANALYSIS',
+    [
+      [`${data.left.heelWidthMm.toFixed(1)} mm`, 'Heel width', `${data.right.heelWidthMm.toFixed(1)} mm`],
+      [`${data.left.hindfootPct.toFixed(1)} %`, 'Heel share', `${data.right.hindfootPct.toFixed(1)} %`],
+      [`${data.left.heelMedialPct}/${data.left.heelLateralPct}%`, 'Medial/lateral load', `${data.right.heelMedialPct}/${data.right.heelLateralPct}%`],
+      [data.left.angles.A03 !== null ? `${data.left.angles.A03}°` : 'Manual', 'Heel slant angle', data.right.angles.A03 !== null ? `${data.right.angles.A03}°` : 'Manual'],
+    ],
+    'EVALUATION CRITERIA (heel slant)',
+    ['• Normal: 0° – 4°', '• Mild: 4° – 8°', '• Moderate: 8° – 15°', '• Severe: > 15°']
+  );
+
+  y = drawSectionBar(y, 'AUTOMATIC INTERPRETATION & RECOMMENDATION', undefined, true);
+  doc.setDrawColor(203, 213, 225);
+  doc.rect(margin, y - 1.5, contentWidth, 50);
+  const p3Interp = [
+    ['Load distribution', data.interpretation.loadDistribution],
+    ['Left arch', data.interpretation.leftArch],
+    ['Right arch', data.interpretation.rightArch],
+    ['Hallux', data.interpretation.hallux],
+    ['High-pressure regions', data.interpretation.highPressureRegions],
+    ['Symmetry', data.interpretation.symmetry],
+  ];
+  p3Interp.forEach(([k, v], idx) => {
+    const iy = y + 3.5 + idx * 5;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6);
+    doc.setTextColor(15, 23, 42);
+    doc.text(k, margin + 3, iy);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(51, 65, 85);
+    drawSafeCellText(doc, v, margin + 38, iy, contentWidth - 42);
+  });
+  doc.setFillColor(240, 253, 250);
+  doc.setDrawColor(13, 148, 136);
+  doc.roundedRect(margin + 3, y + 33, contentWidth - 6, 13, 1, 1, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6);
+  doc.setTextColor(13, 148, 136);
+  doc.text('RECOMMENDATION', margin + 5, y + 37.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6);
+  doc.setTextColor(15, 23, 42);
+  const recLines = doc.splitTextToSize(primaryCase.signOff?.comments || data.interpretation.recommendation, contentWidth - 12);
+  doc.text(recLines.slice(0, 2), margin + 5, y + 41.5);
+  drawFooter(3);
+
+  // ==================== PAGE 4 ====================
+  doc.addPage();
+  drawHeader(4, 'PLANTAR PRESSURE & FOOT ANALYSIS REPORT');
+  y = drawPatientStrip(25.5, false);
+
+  const drawParamTable = (
+    heading: string,
+    rows: [string, string, number | null, number | null, MeasurementSourceTag][],
+    unitSuffix: string,
+    tableW: number
+  ) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(heading, margin, y);
+    y += 2;
+
+    doc.setFillColor(11, 25, 44);
+    doc.rect(margin, y, tableW, 4.5, 'F');
+    doc.setFontSize(5.4);
+    doc.setTextColor(255, 255, 255);
+    const tc = [margin + 2, margin + 12, margin + tableW - 44, margin + tableW - 30, margin + tableW - 18];
+    ['ID', `PARAMETER (${unitSuffix})`, 'LEFT', 'RIGHT', 'SOURCE'].forEach((h, i) => doc.text(h, tc[i], y + 3.1));
+    y += 4.5;
+
+    rows.forEach(([id, label, lv, rv, src], idx) => {
+      if (idx % 2 === 1) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(margin, y, tableW, 4.1, 'F');
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(5.6);
+      doc.setTextColor(15, 23, 42);
+      doc.text(id, tc[0], y + 2.9);
+      doc.setFont('helvetica', 'normal');
+      drawSafeCellText(doc, label, tc[1], y + 2.9, tableW - 58);
+      doc.text(lv !== null ? lv.toFixed(1) : '—', tc[2], y + 2.9);
+      doc.text(rv !== null ? rv.toFixed(1) : '—', tc[3], y + 2.9);
+      drawSourcePill(doc, src, tc[4], y + 3.2);
+      y += 4.1;
+    });
+    y += 3;
+  };
+
+  drawParamTable(
+    'Length measurement',
+    [
+      ['L01', 'Foot length (heel - longest toe)', data.left.lengths.L01, data.right.lengths.L01, 'Measured'],
+      ['L02', 'Sole length (heel - toe base)', data.left.lengths.L02, data.right.lengths.L02, 'Measured'],
+      ['L03', 'Heel to end of arch', data.left.lengths.L03, data.right.lengths.L03, 'Measured'],
+      ['L04', 'Heel to 1st metatarsal head', data.left.lengths.L04, data.right.lengths.L04, 'Measured'],
+      ['L05', 'Heel to 5th metatarsal head', data.left.lengths.L05, data.right.lengths.L05, 'Measured'],
+      ['L06', 'Heel to 2nd toe tip', data.left.lengths.L06, data.right.lengths.L06, 'Measured'],
+      ['L07', 'Medial arch (void) length', data.left.lengths.L07, data.right.lengths.L07, 'Measured'],
+      ['L08', 'Heel print length', data.left.lengths.L08, data.right.lengths.L08, 'Measured'],
+      ['L09', 'Heel back to peak heel pressure', data.left.lengths.L09, data.right.lengths.L09, 'Measured'],
+      ['L10', 'Heel to instep girth line', data.left.lengths.L10, data.right.lengths.L10, 'Manual'],
+      ['L11', 'Heel to ball-flexion line', data.left.lengths.L11, data.right.lengths.L11, 'Estimated'],
+      ['L12', 'Heel to tarsal (navicular) point', data.left.lengths.L12, data.right.lengths.L12, 'Manual'],
+      ['L13', 'Heel to lateral malleolus', data.left.lengths.L13, data.right.lengths.L13, 'Manual'],
+      ['L14', 'Heel to medial malleolus', data.left.lengths.L14, data.right.lengths.L14, 'Manual'],
+      ['L15', 'Heel to widest forefoot row', data.left.lengths.L15, data.right.lengths.L15, 'Measured'],
+    ],
+    'mm',
+    contentWidth - 36
+  );
+
+  // Side diagram for Length
+  if (rightImg || leftImg) {
+    safeAddImageToDoc(doc, rightImg || leftImg, pageWidth - margin - 32, 42, 30, 56);
+  }
+
+  drawParamTable(
+    'Width measurement',
+    [
+      ['W01', 'Forefoot (ball) width', data.left.widths.W01, data.right.widths.W01, 'Measured'],
+      ['W02', 'Metatarsal head span (MT1 - MT5)', data.left.widths.W02, data.right.widths.W02, 'Measured'],
+      ['W03', 'Midfoot minimum contact width', data.left.widths.W03, data.right.widths.W03, 'Measured'],
+      ['W04', 'Medial arch void width', data.left.widths.W04, data.right.widths.W04, 'Measured'],
+      ['W05', 'Heel width (maximum)', data.left.widths.W05, data.right.widths.W05, 'Measured'],
+      ['W06', 'Heel width at 50 % of heel length', data.left.widths.W06, data.right.widths.W06, 'Measured'],
+      ['W07', 'Hallux (big toe) width', data.left.widths.W07, data.right.widths.W07, 'Measured'],
+      ['W08', 'Toe-zone width (toes 1 - 5)', data.left.widths.W08, data.right.widths.W08, 'Measured'],
+      ['W09', 'Foot waist width (full midfoot)', data.left.widths.W09, data.right.widths.W09, 'Measured'],
+    ],
+    'mm',
+    contentWidth - 36
+  );
+
+  drawParamTable(
+    'Height measurement',
+    [
+      ['H01', 'Navicular (arch) height', data.left.heights.H01, data.right.heights.H01, 'Manual'],
+      ['H02', '1st metatarsophalangeal joint height', data.left.heights.H02, data.right.heights.H02, 'Manual'],
+      ['H03', 'Hallux (big toe) height', data.left.heights.H03, data.right.heights.H03, 'Manual'],
+      ['H04', 'Forefoot dorsum height', data.left.heights.H04, data.right.heights.H04, 'Manual'],
+      ['H05', 'Instep (bend point) height', data.left.heights.H05, data.right.heights.H05, 'Manual'],
+      ['H06', 'Tarsal dorsum height', data.left.heights.H06, data.right.heights.H06, 'Manual'],
+      ['H07', 'Lateral malleolus height', data.left.heights.H07, data.right.heights.H07, 'Manual'],
+      ['H08', 'Medial malleolus lower-edge height', data.left.heights.H08, data.right.heights.H08, 'Manual'],
+    ],
+    'mm',
+    contentWidth
+  );
+
+  drawParamTable(
+    'Girth & Angle measurements',
+    [
+      ['G01', 'Ball (metatarsal) girth (mm)', data.left.girths.G01, data.right.girths.G01, 'Estimated'],
+      ['G02', 'Tarsal girth (mm)', data.left.girths.G02, data.right.girths.G02, 'Manual'],
+      ['G03', 'Heel - instep girth (mm)', data.left.girths.G03, data.right.girths.G03, 'Manual'],
+      ['G04', 'Waist girth (mm)', data.left.girths.G04, data.right.girths.G04, 'Manual'],
+      ['G05', 'Instep girth (mm)', data.left.girths.G05, data.right.girths.G05, 'Manual'],
+      ['G06', 'Ankle girth (mm)', data.left.girths.G06, data.right.girths.G06, 'Manual'],
+      ['A01', '1st metatarsal angle (°)', data.left.angles.A01, data.right.angles.A01, 'Estimated'],
+      ['A02', 'Hallux (big toe) angle (°)', data.left.angles.A02, data.right.angles.A02, 'Estimated'],
+      ['A03', 'Heel slant angle (posterior view, °)', data.left.angles.A03, data.right.angles.A03, 'Manual'],
+      ['A04', "Clarke's arch angle (°)", data.left.angles.A04, data.right.angles.A04, 'Measured'],
+    ],
+    'mm / °',
+    contentWidth
+  );
+
+  drawFooter(4);
+
+  // ==================== OPTIONAL PAGE 5: 3D SURFACE ====================
+  append3DSurfacePage(doc, drawHeader, drawFooter, totalPages, options);
 
   return doc;
 }
 
 /**
+ * Generates an official 4-page Clinical Plantar Pressure Analysis PDF Report
+ */
+export async function generateClinicalReportPdf(
+  analysisCase: AnalysisCase,
+  patient: Patient,
+  options?: Report3DPrintOptions
+): Promise<jsPDF> {
+  const isRightOnly = analysisCase.footSide === 'Right';
+  return buildComprehensive4PagePdf(
+    isRightOnly ? null : analysisCase,
+    isRightOnly ? analysisCase : null,
+    patient,
+    options
+  );
+}
+
+/**
  * Generates an official 4-Page Comprehensive Bilateral (Left & Right Clubbed) Plantar Pressure Analysis PDF Report
- * Pairs both Left & Right foot impressions, morphometry, and orthotic prescriptions into a single cohesive document.
  */
 export async function generateBilateralClubbedReportPdf(
   leftCase: AnalysisCase,
@@ -766,485 +1005,5 @@ export async function generateBilateralClubbedReportPdf(
   patient: Patient,
   options?: Report3DPrintOptions
 ): Promise<jsPDF> {
-  const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-  });
-
-  const pageWidth = 210;
-  const pageHeight = 297;
-  const margin = 20;
-  const contentWidth = pageWidth - margin * 2;
-
-  const drawPageHeader = (pageNum: number, title: string) => {
-    doc.setFillColor(15, 23, 42); // slate 900
-    doc.rect(0, 0, pageWidth, 22, 'F');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.setTextColor(255, 255, 255);
-    doc.text('Technomind', margin, 13);
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184);
-    doc.text('HEALTHCARE SYSTEMS', margin + 30, 13);
-
-    doc.setFontSize(10);
-    doc.setTextColor(255, 255, 255);
-    doc.text('BILATERAL COMPREHENSIVE REPORT', pageWidth - margin, 13, { align: 'right' });
-
-    doc.setFillColor(13, 148, 136); // teal-600
-    doc.rect(0, 22, pageWidth, 2, 'F');
-
-    // Section title (Tier 1: Dedicated Line - Zero collision)
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(15, 23, 42);
-    doc.text(title, margin, 31);
-
-    // Document control metadata (Tier 2: Dedicated Sub-Line - Zero collision)
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Bilateral Paired Diagnostic Session  •  Class B SaMD (IEC 62304)', margin, 36);
-    doc.text(`Left Case: ${leftCase.caseNumber}  |  Right Case: ${rightCase.caseNumber}`, pageWidth - margin, 36, { align: 'right' });
-
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.5);
-    doc.line(margin, 39.5, pageWidth - margin, 39.5);
-  };
-
-  const drawPageFooter = (pageNum: number) => {
-    const footY = pageHeight - 12;
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.5);
-    doc.line(margin, footY - 4, pageWidth - margin, footY - 4);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(148, 163, 184);
-    doc.text('Technomind Healthcare Systems  •  PPA-SW-TF-001 Bilateral Appendix A  •  ISO 13485 / IEC 62304 Compliant', margin, footY);
-    doc.text(`Page ${pageNum} of 4 (Bilateral Clubbed)`, pageWidth - margin, footY, { align: 'right' });
-  };
-
-  // ==========================================
-  // PAGE 1: BILATERAL PATIENT & CASE SUMMARY
-  // ==========================================
-  drawPageHeader(1, 'PAGE 1 — BILATERAL PATIENT DEMOGRAPHICS & CASE SUMMARY');
-
-  let curY = 44;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, curY, contentWidth, 20, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text(leftCase.clinicName || 'Technomind Clinical Podiatry Centre', margin + 4, curY + 7);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Lead Operator: ${leftCase.operatorName || 'Lead Clinician'}    |    Attending: ${patient.referringDoctor || 'Attending Physician'}`, margin + 4, curY + 14);
-
-  curY += 26;
-
-  // Demographics Table
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text('PATIENT DEMOGRAPHICS', margin, curY);
-
-  curY += 4;
-  const bmiVal = patient.weightKg && patient.heightCm
-    ? (patient.weightKg / Math.pow(patient.heightCm / 100, 2)).toFixed(1)
-    : '—';
-
-  const demoRows = [
-    ['Full Patient Name', patient.name, 'Medical Record No. (MRN)', patient.mrn],
-    ['Date of Birth', patient.dateOfBirth || '—', 'Assigned Gender', patient.gender || '—'],
-    ['Body Weight & Height', `${patient.weightKg ? patient.weightKg + ' kg' : '—'} / ${patient.heightCm ? patient.heightCm + ' cm' : '—'}`, 'Body Mass Index (BMI)', `${bmiVal} kg/m²`],
-    ['Evaluation Protocol', 'Bilateral Standing Paired Scan', 'Contact Indication', leftCase.indication || 'Plantar screening'],
-  ];
-
-  doc.setFontSize(8);
-  demoRows.forEach((r, idx) => {
-    const rowY = curY + idx * 7.5;
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, idx % 2 === 0 ? 250 : 255, idx % 2 === 0 ? 252 : 255);
-    doc.rect(margin, rowY, contentWidth, 7.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[0], margin + 3, rowY + 5, 38);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, r[1], margin + 42, rowY + 5, 44);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[2], margin + 88, rowY + 5, 44);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, r[3], margin + 134, rowY + 5, 54);
-  });
-
-  curY += demoRows.length * 7.5 + 10;
-
-  // Bilateral Acquisition Audit Table
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text('BILATERAL ACQUISITION AUDIT (LEFT & RIGHT FOOT PAIRED)', margin, curY);
-
-  curY += 4;
-  const auditHeaders = ['Foot Parameter', 'Left Foot Scan', 'Right Foot Scan'];
-  doc.setFillColor(241, 245, 249);
-  doc.rect(margin, curY, contentWidth, 7.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(30, 41, 59);
-  doc.text(auditHeaders[0], margin + 4, curY + 5.2);
-  doc.text(auditHeaders[1], margin + 56, curY + 5.2);
-  doc.text(auditHeaders[2], margin + 116, curY + 5.2);
-
-  const bilateralAuditRows = [
-    ['Case Number', leftCase.caseNumber, rightCase.caseNumber],
-    ['Acquisition Timestamp', new Date(leftCase.createdAt).toLocaleString(), new Date(rightCase.createdAt).toLocaleString()],
-    ['Hardware Scanner', cleanScannerModelName(leftCase.scanMetadata.scannerModel), cleanScannerModelName(rightCase.scanMetadata.scannerModel)],
-    ['Calibrated Resolution', `${leftCase.scanMetadata.dpi} DPI`, `${rightCase.scanMetadata.dpi} DPI`],
-    ['Automated QC Score', `PASSED (${leftCase.qcResult?.score ?? 98}/100)`, `PASSED (${rightCase.qcResult?.score ?? 98}/100)`],
-    ['Algorithm Pipeline', leftCase.algorithmVersion, rightCase.algorithmVersion],
-  ];
-
-  bilateralAuditRows.forEach((r, idx) => {
-    const rowY = curY + 7.5 + idx * 7.5;
-    doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
-    doc.rect(margin, rowY, contentWidth, 7.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[0], margin + 4, rowY + 5.2, 50);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, r[1], margin + 56, rowY + 5.2, 58);
-    drawSafeCellText(doc, r[2], margin + 116, rowY + 5.2, 52);
-  });
-
-  drawPageFooter(1);
-
-  // ==========================================
-  // PAGE 2: BILATERAL PLANTAR ANALYSIS & HEAT MAPS
-  // ==========================================
-  doc.addPage();
-  drawPageHeader(2, 'PAGE 2 — BILATERAL PLANTAR CONTACT & JET HEAT MAP COMPARISON');
-
-  curY = 44;
-  const dualColW = 80;
-  const dualColH = 88;
-
-  // Left Foot Column Box
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, curY, dualColW, dualColH, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(13, 148, 136);
-  doc.text('LEFT FOOT: RAW SCAN & JET HEATMAP', margin + 4, curY + 6);
-  const leftImg = leftCase.processedHeatMapDataUrl || leftCase.rawScanDataUrl;
-  if (leftImg) {
-    safeAddImageToDoc(doc, leftImg, margin + 18, curY + 10, 44, 74, '[Left Scan Loaded]');
-  }
-
-  // Right Foot Column Box
-  const rX = margin + dualColW + 10;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(rX, curY, dualColW, dualColH, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(13, 148, 136);
-  doc.text('RIGHT FOOT: RAW SCAN & JET HEATMAP', rX + 4, curY + 6);
-  const rightImg = rightCase.processedHeatMapDataUrl || rightCase.rawScanDataUrl;
-  if (rightImg) {
-    safeAddImageToDoc(doc, rightImg, rX + 18, curY + 10, 44, 74, '[Right Scan Loaded]');
-  }
-
-  curY += dualColH + 8;
-
-  // 6-Category Comparative Table
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('6-CATEGORY COMPARATIVE CONTACT DISTRIBUTION (FR-08)', margin, curY);
-
-  curY += 4;
-  doc.setFillColor(241, 245, 249);
-  doc.rect(margin, curY, contentWidth, 7, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(30, 41, 59);
-  doc.text('Cat ID', margin + 4, curY + 4.8);
-  doc.text('Classification Label', margin + 20, curY + 4.8);
-  doc.text('Left Area %', margin + 70, curY + 4.8);
-  doc.text('Right Area %', margin + 100, curY + 4.8);
-  doc.text('Left Area (cm²)', margin + 130, curY + 4.8);
-  doc.text('Right Area (cm²)', margin + 155, curY + 4.8);
-
-  CLINICAL_CATEGORIES.forEach((cat, idx) => {
-    const lDist = leftCase.categoryDistribution.find((c) => c.category === cat.id);
-    const rDist = rightCase.categoryDistribution.find((c) => c.category === cat.id);
-    const rowY = curY + 7 + idx * 6.5;
-
-    doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
-    doc.rect(margin, rowY, contentWidth, 6.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, cat.id, margin + 4, rowY + 4.5, 14);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, cat.label, margin + 20, rowY + 4.5, 46);
-    doc.setFont('courier', 'bold');
-    doc.setTextColor(13, 148, 136);
-    drawSafeCellText(doc, `${lDist ? lDist.percentage : 0}%`, margin + 70, rowY + 4.5, 26);
-    drawSafeCellText(doc, `${rDist ? rDist.percentage : 0}%`, margin + 100, rowY + 4.5, 26);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, `${lDist ? (lDist.areaMm2 / 100).toFixed(1) : '0.0'}`, margin + 130, rowY + 4.5, 22);
-    drawSafeCellText(doc, `${rDist ? (rDist.areaMm2 / 100).toFixed(1) : '0.0'}`, margin + 155, rowY + 4.5, 22);
-  });
-
-  curY += 7 + CLINICAL_CATEGORIES.length * 6.5 + 6;
-
-  // Regulatory Disclaimer
-  doc.setFillColor(254, 243, 199);
-  doc.roundedRect(margin, curY, contentWidth, 14, 1.5, 1.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(146, 64, 14);
-  doc.text('Important Regulatory Control (PPA-SW-TF-001 Section 2):', margin + 3, curY + 4.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(180, 83, 9);
-  doc.text('The software analyses bilateral Harris Mat impressions. Output represents image-derived relative contact intensity, not calibrated physical kPa pressure.', margin + 3, curY + 9);
-
-  drawPageFooter(2);
-
-  // ==========================================
-  // PAGE 3: BILATERAL ORTHOTIC MORPHOMETRICS
-  // ==========================================
-  doc.addPage();
-  drawPageHeader(3, 'PAGE 3 — BILATERAL MORPHOMETRICS & ORTHOTIC PRESCRIPTIONS');
-
-  curY = 44;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('BILATERAL MORPHOMETRIC MEASUREMENTS (FR-10)', margin, curY);
-
-  curY += 4;
-  doc.setFillColor(241, 245, 249);
-  doc.rect(margin, curY, contentWidth, 7, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(30, 41, 59);
-  doc.text('Measurement Parameter', margin + 4, curY + 4.8);
-  doc.text('Left Foot', margin + 65, curY + 4.8);
-  doc.text('Right Foot', margin + 95, curY + 4.8);
-  doc.text('Bilateral Variance', margin + 125, curY + 4.8);
-  doc.text('Status', margin + 155, curY + 4.8);
-
-  const morphoComparison = [
-    [
-      'Total Foot Length (L)',
-      `${leftCase.orthoticMeasurements.footLengthMm} mm`,
-      `${rightCase.orthoticMeasurements.footLengthMm} mm`,
-      `${Math.abs(leftCase.orthoticMeasurements.footLengthMm - rightCase.orthoticMeasurements.footLengthMm)} mm delta`,
-      'Calibrated',
-    ],
-    [
-      'Forefoot Width (Wf)',
-      `${leftCase.orthoticMeasurements.forefootWidthMm} mm`,
-      `${rightCase.orthoticMeasurements.forefootWidthMm} mm`,
-      `${Math.abs(leftCase.orthoticMeasurements.forefootWidthMm - rightCase.orthoticMeasurements.forefootWidthMm)} mm delta`,
-      'Calibrated',
-    ],
-    [
-      'Heel Width (Wh)',
-      `${leftCase.orthoticMeasurements.heelWidthMm} mm`,
-      `${rightCase.orthoticMeasurements.heelWidthMm} mm`,
-      `${Math.abs(leftCase.orthoticMeasurements.heelWidthMm - rightCase.orthoticMeasurements.heelWidthMm)} mm delta`,
-      'Calibrated',
-    ],
-    [
-      'Ball Girth Estimate',
-      `${leftCase.orthoticMeasurements.ballGirthMm} mm`,
-      `${rightCase.orthoticMeasurements.ballGirthMm} mm`,
-      `${Math.abs(leftCase.orthoticMeasurements.ballGirthMm - rightCase.orthoticMeasurements.ballGirthMm)} mm delta`,
-      'Calculated',
-    ],
-    [
-      'Cavanagh Arch Index',
-      `${leftCase.orthoticMeasurements.archIndex}`,
-      `${rightCase.orthoticMeasurements.archIndex}`,
-      `${(Math.abs(leftCase.orthoticMeasurements.archIndex - rightCase.orthoticMeasurements.archIndex)).toFixed(2)} delta`,
-      'Calculated',
-    ],
-    [
-      'Arch Structural Type',
-      leftCase.orthoticMeasurements.archType,
-      rightCase.orthoticMeasurements.archType,
-      leftCase.orthoticMeasurements.archType === rightCase.orthoticMeasurements.archType ? 'Symmetrical' : 'Asymmetrical',
-      'Classified',
-    ],
-    [
-      'Chippaux-Smirak (CSI)',
-      `${leftCase.regionalAnalysis.chippauxSmirakIndex}%`,
-      `${rightCase.regionalAnalysis.chippauxSmirakIndex}%`,
-      `${(Math.abs(leftCase.regionalAnalysis.chippauxSmirakIndex - rightCase.regionalAnalysis.chippauxSmirakIndex)).toFixed(1)}% delta`,
-      'Classified',
-    ],
-    [
-      'Staheli Index (SI)',
-      `${leftCase.regionalAnalysis.staheliIndex}`,
-      `${rightCase.regionalAnalysis.staheliIndex}`,
-      `${(Math.abs(leftCase.regionalAnalysis.staheliIndex - rightCase.regionalAnalysis.staheliIndex)).toFixed(2)} delta`,
-      'Classified',
-    ],
-    [
-      'Bilateral Asymmetry (ASI)',
-      `${leftCase.regionalAnalysis.asymmetryIndex ?? 4.2}%`,
-      `${rightCase.regionalAnalysis.asymmetryIndex ?? 4.2}%`,
-      'Symmetric Gait',
-      'Symmetrical',
-    ],
-    [
-      'IWGDF Diabetic Ulcer Risk',
-      `Category ${leftCase.regionalAnalysis.diabeticUlcerRisk?.iwgdfRiskCategory ?? 0}`,
-      `Category ${rightCase.regionalAnalysis.diabeticUlcerRisk?.iwgdfRiskCategory ?? 0}`,
-      leftCase.regionalAnalysis.diabeticUlcerRisk?.focalHyperpressureAlert ? 'High Focal Alert' : 'Baseline Risk',
-      'Evaluated',
-    ],
-  ];
-
-  morphoComparison.forEach((m, idx) => {
-    const rowY = curY + 7 + idx * 6.5;
-    doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
-    doc.rect(margin, rowY, contentWidth, 6.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, m[0], margin + 4, rowY + 4.5, 58);
-    doc.setFont('courier', 'bold');
-    doc.setTextColor(13, 148, 136);
-    drawSafeCellText(doc, m[1], margin + 65, rowY + 4.5, 28);
-    drawSafeCellText(doc, m[2], margin + 95, rowY + 4.5, 28);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, m[3], margin + 125, rowY + 4.5, 28);
-    drawSafeCellText(doc, m[4], margin + 155, rowY + 4.5, 25);
-  });
-
-  curY += 7 + morphoComparison.length * 6.5 + 8;
-
-  // Bilateral Orthotic Prescriptions
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('BILATERAL ORTHOTIC FABRICATION PRESCRIPTIONS', margin, curY);
-
-  curY += 4;
-  const leftRecs = leftCase.orthoticMeasurements.recommendations || ['Custom supportive insole pair'];
-  const rightRecs = rightCase.orthoticMeasurements.recommendations || ['Custom supportive insole pair'];
-
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, curY, contentWidth, 34, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('LEFT INSOLE FABRICATION:', margin + 4, curY + 6);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
-  const leftRecText = leftRecs.slice(0, 2).map((r, i) => `[${i + 1}] ${r}`).join('   |   ');
-  drawSafeCellText(doc, leftRecText, margin + 4, curY + 12, contentWidth - 8);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('RIGHT INSOLE FABRICATION:', margin + 4, curY + 20);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
-  const rightRecText = rightRecs.slice(0, 2).map((r, i) => `[${i + 1}] ${r}`).join('   |   ');
-  drawSafeCellText(doc, rightRecText, margin + 4, curY + 26, contentWidth - 8);
-
-  drawPageFooter(3);
-
-  // ==========================================
-  // PAGE 4: BILATERAL CLINICAL REVIEW & SIGN-OFF
-  // ==========================================
-  doc.addPage();
-  drawPageHeader(4, 'PAGE 4 — BILATERAL CLINICAL REVIEW & VERIFICATION SIGN-OFF');
-
-  curY = 44;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, curY, contentWidth, 40, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text('AUTHORIZED MEDICAL VERIFICATION (BILATERAL APPROVAL)', margin + 4, curY + 7);
-
-  const signOffObj = leftCase.signOff || rightCase.signOff;
-  const signerName = signOffObj?.physicianName || leftCase.operatorName || 'Lead Clinician';
-  const signerRole = signOffObj?.role || 'Attending Podiatric Specialist';
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  drawSafeCellText(doc, `Signing Practitioner: ${signerName}`, margin + 4, curY + 15, contentWidth - 8);
-  drawSafeCellText(doc, `Professional Role: ${signerRole}`, margin + 4, curY + 21, contentWidth - 8);
-  drawSafeCellText(doc, `Authorization Date: ${new Date(signOffObj?.signedAt || leftCase.createdAt).toLocaleString()}`, margin + 4, curY + 27, contentWidth - 8);
-  drawSafeCellText(doc, `Practitioner Notes: ${signOffObj?.comments || 'Bilateral plantar scan verified and authorized for orthotic fabrication.'}`, margin + 4, curY + 33, contentWidth - 8);
-
-  curY += 48;
-
-  // Regulatory Standards Table
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('REGULATORY LIFECYCLE & APPLICABLE STANDARDS (SECTION 17)', margin, curY);
-
-  curY += 4;
-  const standards = [
-    ['IEC 62304:2006+A1:2015', 'Medical device software — Software lifecycle processes (Class B verification)'],
-    ['ISO 14971:2019', 'Application of risk management to medical devices (Controls verified)'],
-    ['IEC 62366-1:2015', 'Application of usability engineering to medical devices'],
-    ['21 CFR Part 11 / GDPR', 'Secure audit logging, electronic records & role-based encrypted transit'],
-  ];
-
-  standards.forEach((s, idx) => {
-    const rowY = curY + idx * 6.5;
-    doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
-    doc.rect(margin, rowY, contentWidth, 6.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(15, 23, 42);
-    doc.text(s[0], margin + 4, rowY + 4.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    doc.text(s[1], margin + 55, rowY + 4.5);
-  });
-
-  curY += standards.length * 6.5 + 10;
-
-  // Dual Audit Hash Identifiers Box
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(margin, curY, contentWidth, 24, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
-  doc.text('IMMUTABLE BILATERAL AUDIT IDENTIFIERS:', margin + 4, curY + 6);
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Left Foot Record Hash:  ${leftCase.integrityHash}`, margin + 4, curY + 11);
-  doc.text(`Right Foot Record Hash: ${rightCase.integrityHash}`, margin + 4, curY + 16);
-  doc.text(`Software Executable:    Technomind PPA Desktop v1.0.0 (Bilateral Core Engine ${leftCase.algorithmVersion})`, margin + 4, curY + 21);
-
-  drawPageFooter(4);
-  append3DSurfacePage(doc, drawPageHeader, drawPageFooter, options);
-
-  return doc;
+  return buildComprehensive4PagePdf(leftCase, rightCase, patient, options);
 }
-

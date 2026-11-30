@@ -709,6 +709,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Replaced fixed `215px × 310px` bed dimensions with full-height proportional scaling (`height: 94%; width: auto;`) and inline `aspectRatio` driven by `customWidthMm` and `customHeightMm`.
 2. **Verification**: **136/136** unit tests and **15/15** clinical scenarios passed (`v1.0.89`).
 
+### 16.20 Comprehensive 4-Page Clinical Report Format (v1.0.90)
+1. **Unified Report Engine (`reportMetricsService.ts`, `PodoLoadReportPages.tsx`, `reportPdfService.ts`)**:
+   - Standardized screen preview, `window.print()`, and PDF exports onto a 4-page clinical report structure (Page 1: Bilateral Map & Load Summary; Page 2: Sections A–E; Page 3: Hallux/Arch/Heel & Recommendation; Page 4: `L01–L15`, `W01–W09`, `H01–H08`, `G01–G06`, `A01–A04` tables; plus optional Page 5 3D surface view).
+2. **Verification**: **137/137** unit tests and **15/15** clinical scenarios passed (`v1.0.90`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

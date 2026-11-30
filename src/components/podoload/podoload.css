@@ -2262,4 +2262,101 @@
   padding-top: 0.85rem;
 }
 
+/* ============================================================
+   4-PAGE CLINICAL REPORT SHEETS & PRINT LAYOUT
+   ============================================================ */
+.podoload-report-pages-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.podoload-report-page {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 0;
+  font-size: 0.72rem;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.podoload-report-page-body {
+  padding: 0.65rem 0.85rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.podoload-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.65rem;
+}
+
+.podoload-report-table th {
+  background-color: #0b192c;
+  color: #ffffff;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.58rem;
+  letter-spacing: 0.03em;
+  padding: 0.28rem 0.4rem;
+  text-align: left;
+  border-bottom: 1.5px solid #0d9488;
+}
+
+.podoload-report-table td {
+  padding: 0.24rem 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.podoload-report-table tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
+@media print {
+  .podoload-sidebar,
+  .podoload-header,
+  .podoload-footer,
+  .podoload-bottom-actions-bar,
+  .podoload-report-side-col,
+  .podoload-report-page-nav {
+    display: none !important;
+  }
+
+  .podoload-report-grid {
+    display: block !important;
+  }
+
+  .podoload-report-pages-stack {
+    gap: 0 !important;
+  }
+
+  .podoload-report-page {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    page-break-after: always;
+    break-after: page;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .podoload-report-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+
 
