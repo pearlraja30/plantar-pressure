@@ -745,7 +745,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             )
           }
         >
-          Next: view results
+          Next: 3D view
         </button>
       </div>
     </div>

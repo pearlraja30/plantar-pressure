@@ -29,7 +29,7 @@ import { Patient, AnalysisCase, TechnicianUser, AdminAccount, BoundDevice } from
 
 interface PodoLoadDatabaseViewerProps {
   onSelectPatient?: (patient: Patient) => void;
-  onSelectReport?: (caseId: string, step?: 4 | 5) => void;
+  onSelectReport?: (caseId: string, step?: 5 | 6) => void;
   onOpenSettings?: () => void;
   onOpenAdmin?: () => void;
 }
@@ -677,7 +677,7 @@ export const PodoLoadDatabaseViewer: React.FC<PodoLoadDatabaseViewerProps> = ({
                               type="button"
                               className="podoload-btn-primary podoload-btn-sm"
                               style={{ fontSize: '0.64rem', padding: '0.15rem 0.4rem' }}
-                              onClick={() => onSelectReport(c.id, 5)}
+                              onClick={() => onSelectReport(c.id, 6)}
                               title="Open report in Viewer"
                             >
                               Report

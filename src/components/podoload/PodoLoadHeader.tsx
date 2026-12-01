@@ -7,8 +7,8 @@ import { SystemUserSession, SYSTEM_ACCOUNTS, dbService } from '../../services/db
 
 interface PodoLoadHeaderProps {
   currentSection: PodoLoadNavSection;
-  currentStep: 1 | 2 | 3 | 4 | 5;
-  onStepChange: (step: 1 | 2 | 3 | 4 | 5) => void;
+  currentStep: 1 | 2 | 3 | 4 | 5 | 6;
+  onStepChange: (step: 1 | 2 | 3 | 4 | 5 | 6) => void;
   selectedPatient?: Patient;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -72,8 +72,10 @@ export const PodoLoadHeader: React.FC<PodoLoadHeaderProps> = ({
       case 3:
         return 'New exam · Process images';
       case 4:
-        return 'New exam · Processed results';
+        return 'New exam · 3D Surface View';
       case 5:
+        return 'New exam · Processed results';
+      case 6:
         return 'New exam · Report';
       default:
         return 'New exam';
@@ -84,6 +86,7 @@ export const PodoLoadHeader: React.FC<PodoLoadHeaderProps> = ({
     'registration',
     'capture',
     'process',
+    'view3d',
     'results',
     'report',
   ].includes(currentSection);
@@ -336,15 +339,23 @@ export const PodoLoadHeader: React.FC<PodoLoadHeaderProps> = ({
               className={`podoload-step-pill ${currentStep === 4 ? 'active' : currentStep > 4 ? 'completed' : ''}`}
               onClick={() => onStepChange(4)}
             >
-              4 Results
+              4 3D View
             </button>
 
             <button
               type="button"
-              className={`podoload-step-pill ${currentStep === 5 ? 'active' : ''}`}
+              className={`podoload-step-pill ${currentStep === 5 ? 'active' : currentStep > 5 ? 'completed' : ''}`}
               onClick={() => onStepChange(5)}
             >
-              5 Report
+              5 Results
+            </button>
+
+            <button
+              type="button"
+              className={`podoload-step-pill ${currentStep === 6 ? 'active' : ''}`}
+              onClick={() => onStepChange(6)}
+            >
+              6 Report
             </button>
           </nav>
 

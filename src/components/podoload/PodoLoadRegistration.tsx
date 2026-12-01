@@ -24,7 +24,7 @@ interface PodoLoadRegistrationProps {
   selectedPatient?: Patient;
   onSavePatient: (patient: Patient) => void;
   onSelectPatient: (patient: Patient | undefined) => void;
-  onSelectReport?: (caseId: string, viewStep?: 4 | 5) => void;
+  onSelectReport?: (caseId: string, viewStep?: 5 | 6) => void;
   onStartNewReportForPatient?: (patient: Patient) => void;
   onCancel: () => void;
 }
@@ -981,7 +981,7 @@ export const PodoLoadRegistration: React.FC<PodoLoadRegistrationProps> = ({
                         <button
                           type="button"
                           className="podoload-btn-primary podoload-btn-sm"
-                          onClick={() => onSelectReport?.(report.id, 5)}
+                          onClick={() => onSelectReport?.(report.id, 6)}
                           title="Open full report with scanned footprints, heatmaps, and doctor comments"
                         >
                           <FileText style={{ width: '12px', height: '12px' }} />
@@ -991,7 +991,7 @@ export const PodoLoadRegistration: React.FC<PodoLoadRegistrationProps> = ({
                         <button
                           type="button"
                           className="podoload-btn-secondary podoload-btn-sm"
-                          onClick={() => onSelectReport?.(report.id, 4)}
+                          onClick={() => onSelectReport?.(report.id, 5)}
                           title="View morphological measurements, contact areas, and pressure zones"
                         >
                           <Activity style={{ width: '12px', height: '12px' }} />

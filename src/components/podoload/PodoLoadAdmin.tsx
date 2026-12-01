@@ -56,7 +56,7 @@ interface PodoLoadAdminProps {
   onNavigateToReport?: () => void;
   onNavigateToRegistration?: () => void;
   onSelectPatient?: (patient: Patient) => void;
-  onSelectReport?: (caseId: string, viewStep?: 4 | 5) => void;
+  onSelectReport?: (caseId: string, viewStep?: 5 | 6) => void;
   onSwitchUser?: (
     role: 'admin' | 'technician',
     name?: string,
@@ -2551,7 +2551,7 @@ STEP 2: RETURNING STATION SESSIONS
                                   type="button"
                                   className="podoload-btn-secondary podoload-btn-sm"
                                   style={{ fontSize: '0.66rem', padding: '0.2rem 0.45rem' }}
-                                  onClick={() => onSelectReport(latestExam.id, 5)}
+                                  onClick={() => onSelectReport(latestExam.id, 6)}
                                   title="Open latest exam report"
                                 >
                                   View Report

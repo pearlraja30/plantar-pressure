@@ -66,7 +66,7 @@ export function PodoLoadApp() {
     } catch {}
     return 'registration';
   });
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [globalSearch, setGlobalSearch] = useState('');
   const [isScannerWizardOpen, setIsScannerWizardOpen] = useState(false);
   const [wizardFootSide, setWizardFootSide] = useState<'Left' | 'Right'>('Left');
@@ -625,8 +625,10 @@ export function PodoLoadApp() {
     setCurrentSection(section);
     if (section === 'registration') setCurrentStep(1);
     else if (section === 'capture') setCurrentStep(2);
-    else if (section === 'results') setCurrentStep(4);
-    else if (section === 'report') setCurrentStep(5);
+    else if (section === 'process') setCurrentStep(3);
+    else if (section === 'view3d') setCurrentStep(4);
+    else if (section === 'results') setCurrentStep(5);
+    else if (section === 'report') setCurrentStep(6);
   };
 
   // Commit draft patient & draft case to Inbuilt DB ONLY when entering Final Report generation
@@ -655,13 +657,14 @@ export function PodoLoadApp() {
     }
   };
 
-  const handleStepClick = (step: 1 | 2 | 3 | 4 | 5) => {
+  const handleStepClick = (step: 1 | 2 | 3 | 4 | 5 | 6) => {
     setCurrentStep(step);
     if (step === 1) setCurrentSection('registration');
     else if (step === 2) setCurrentSection('capture');
     else if (step === 3) setCurrentSection('process');
-    else if (step === 4) setCurrentSection('results');
-    else if (step === 5) {
+    else if (step === 4) setCurrentSection('view3d');
+    else if (step === 5) setCurrentSection('results');
+    else if (step === 6) {
       commitDraftExamToDatabase();
       setCurrentSection('report');
     }
@@ -728,7 +731,7 @@ export function PodoLoadApp() {
   };
 
   // Load full historical report and scans from Inbuilt Database (IndexedDB) into active session
-  const handleSelectReport = async (caseId: string, targetStep: 4 | 5 = 5) => {
+  const handleSelectReport = async (caseId: string, targetStep: 5 | 6 = 6) => {
     setSelectedCaseId(caseId);
 
     // Fetch full uncompressed case from IndexedDB
@@ -814,9 +817,9 @@ export function PodoLoadApp() {
       setRightAnalysis(rHeat || rRaw ? analysisData : null);
     }
 
-    // Navigate to target step (4 for Results, 5 for Report)
+    // Navigate to target step (5 for Results, 6 for Report)
     setCurrentStep(targetStep);
-    setCurrentSection(targetStep === 4 ? 'results' : 'report');
+    setCurrentSection(targetStep === 5 ? 'results' : 'report');
   };
 
   const handleStartNewReportForPatient = (patient: Patient) => {
@@ -1382,7 +1385,7 @@ export function PodoLoadApp() {
                 }
                 setSelectedPatientId(nextId);
               }}
-              onSelectReport={(cid, step = 5) => handleSelectReport(cid, step)}
+              onSelectReport={(cid, step = 6) => handleSelectReport(cid, step)}
               onStartNewReportForPatient={handleStartNewReportForPatient}
               onCancel={handleCancelExamToHome}
             />
@@ -1416,7 +1419,7 @@ export function PodoLoadApp() {
             />
           )}
 
-          {/* SCREEN 3B: 3D Surface View */}
+          {/* SCREEN 4: 3D Surface View */}
           {currentUser.role === 'technician' && currentSection === 'view3d' && (
             <PodoLoad3DView
               leftHeatmapUrl={leftHeatmapUrl}
@@ -1427,12 +1430,12 @@ export function PodoLoadApp() {
               onToggleInclude3dInPrint={setInclude3dInPrint}
               onBack={() => handleStepClick(3)}
               onCancelExam={() => setShowCancelExamModal(true)}
-              onContinueToResults={() => handleStepClick(4)}
-              onContinueToReport={() => handleStepClick(5)}
+              onContinueToResults={() => handleStepClick(5)}
+              onContinueToReport={() => handleStepClick(6)}
             />
           )}
 
-          {/* SCREEN 4: Results */}
+          {/* SCREEN 5: Results */}
           {currentUser.role === 'technician' && currentSection === 'results' && (
             <PodoLoadResults
               leftFoot={leftFoot}
@@ -1443,13 +1446,13 @@ export function PodoLoadApp() {
               rightAnalysis={rightAnalysis}
               currentCase={currentCase}
               onUpdateHeatmaps={handleUpdateHeatmaps}
-              onBack={() => handleStepClick(3)}
-              onContinue={() => handleStepClick(5)}
+              onBack={() => handleStepClick(4)}
+              onContinue={() => handleStepClick(6)}
               onCancelExam={() => setShowCancelExamModal(true)}
             />
           )}
 
-          {/* SCREEN 5: Report */}
+          {/* SCREEN 6: Report */}
           {currentSection === 'report' && (
             <PodoLoadReport
               selectedPatient={selectedPatient}
@@ -1462,7 +1465,7 @@ export function PodoLoadApp() {
               rightAnalysis={rightAnalysis}
               include3dInPrint={include3dInPrint}
               onToggleInclude3dInPrint={setInclude3dInPrint}
-              onBack={() => handleStepClick(4)}
+              onBack={() => handleStepClick(5)}
               onCancelExam={() => setShowCancelExamModal(true)}
               onFinishExam={() => {
                 handleStartNewExam();
@@ -1488,7 +1491,7 @@ export function PodoLoadApp() {
                 }
                 setSelectedPatientId(p.id);
               }}
-              onSelectCase={(cid, step = 5) => handleSelectReport(cid, step)}
+              onSelectCase={(cid, step = 6) => handleSelectReport(cid, step)}
               onStartNewExamForPatient={handleStartNewReportForPatient}
               onAddNewPatient={() => {
                 setDraftPatient(null);
@@ -1517,7 +1520,7 @@ export function PodoLoadApp() {
               onRefreshCloud={refreshCloudStatus}
               cases={cases}
               patients={patients}
-              onSelectCase={(cid) => handleSelectReport(cid, 5)}
+              onSelectCase={(cid) => handleSelectReport(cid, 6)}
               onReloadCases={async () => {
                 const refreshedCases = await dbService.getAllCases();
                 setCases(refreshedCases);
@@ -1540,7 +1543,7 @@ export function PodoLoadApp() {
                   setCurrentStep(1);
                   setCurrentSection('registration');
                 }}
-                onSelectReport={(cid, step = 5) => handleSelectReport(cid, step)}
+                onSelectReport={(cid, step = 6) => handleSelectReport(cid, step)}
                 onOpenSettings={() => setCurrentSection('settings')}
                 onOpenAdmin={handleOpenAdminSection}
               />
@@ -1583,7 +1586,7 @@ export function PodoLoadApp() {
                   setCurrentSection('registration');
                 }}
                 onSelectPatient={(p) => setSelectedPatientId(p.id)}
-                onSelectReport={(cid, step = 5) => handleSelectReport(cid, step)}
+                onSelectReport={(cid, step = 6) => handleSelectReport(cid, step)}
                 onSwitchUser={handleSelectRole}
                 onRefreshData={() => {
                   dbService.getAllPatients().then((pats) => {
@@ -1622,7 +1625,7 @@ export function PodoLoadApp() {
               <PodoLoadSuperAdmin
                 onLogout={handleLogout}
                 onSwitchRole={handleSelectRole}
-                onOpenCase={(caseOrId) => handleSelectReport(typeof caseOrId === 'string' ? caseOrId : caseOrId.id, 5)}
+                onOpenCase={(caseOrId) => handleSelectReport(typeof caseOrId === 'string' ? caseOrId : caseOrId.id, 6)}
               />
             ) : (
               <div className="podoload-card" style={{ padding: '3rem 1.5rem', textAlign: 'center', margin: '2rem auto', maxWidth: '520px' }}>

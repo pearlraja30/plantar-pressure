@@ -786,7 +786,7 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
       <div className="podoload-bottom-actions-bar">
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button type="button" className="podoload-btn-secondary" onClick={onBack}>
-            Back to process
+            Back to 3D view
           </button>
           {onCancelExam && (
             <button

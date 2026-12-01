@@ -366,6 +366,9 @@ The system includes an automated clinical verification battery covering all test
 * **Cancel Routing (`PodoLoadApp.tsx`)**: Canceling during an active examination clears all unsaved drafts/scans and navigates directly back to the `registration` menu.
 * **Consistent Terminology**: Standardized `Cancel Examination`, `Finish examination`, and `Start new examination` button labels across all exam and patient views.
 
+### 42. 6-Step Guided Examination Stepper With Step 4 3D View (v1.0.103)
+* **Top Stepper & Flow (`PodoLoadHeader.tsx`, `PodoLoadApp.tsx`)**: Integrated `4 3D View` directly after `3 Process` (`1 Registration` → `2 Capture` → `3 Process` → `4 3D View` → `5 Results` → `6 Report`), updating Process, 3D View, Results, Report, and historical `Open Report`/`View Results` navigation accordingly.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

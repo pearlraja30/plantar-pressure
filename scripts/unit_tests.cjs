@@ -6815,6 +6815,27 @@ it("Verifies PodoLoadApp clears all active capture, heatmap, and analysis state 
   expect(appSource.includes('if (pid === selectedPatientId || pid === draftPatient?.id)')).toBe(true);
 });
 
+console.log("\n--- SECTION 62: 6-Step Examination Stepper With Step 4 3D View ---");
+
+it("Verifies PodoLoadHeader and PodoLoadApp implement 6-step workflow (1 Registration -> 2 Capture -> 3 Process -> 4 3D View -> 5 Results -> 6 Report)", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const headerSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadHeader.tsx'), 'utf8');
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const processSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadProcess.tsx'), 'utf8');
+  const resultsSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadResults.tsx'), 'utf8');
+
+  expect(headerSource.includes('4 3D View')).toBe(true);
+  expect(headerSource.includes('5 Results')).toBe(true);
+  expect(headerSource.includes('6 Report')).toBe(true);
+  expect(headerSource.includes("'view3d'")).toBe(true);
+  expect(appSource.includes("else if (step === 4) setCurrentSection('view3d')")).toBe(true);
+  expect(appSource.includes("else if (step === 5) setCurrentSection('results')")).toBe(true);
+  expect(processSource.includes('Next: 3D view')).toBe(true);
+  expect(resultsSource.includes('Back to 3D view')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

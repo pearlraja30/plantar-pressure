@@ -24,6 +24,27 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.103] — 2026-12-01
+#### 6-Step Examination Workflow Stepper (`3 Process` → `4 3D View` → `5 Results` → `6 Report`)
+
+#### 1. Clinical & Operational Problem Statement
+- **3D View Placement in Stepper (`PodoLoadHeader.tsx`, `PodoLoadApp.tsx`)**: `3D Image View` was only accessible from the left sidebar (`view3d`) while the top progress stepper jumped straight from `3 Process` to `4 Results` and `5 Report`, omitting `3D View` from the guided step-by-step clinical examination flow.
+
+#### 2. End-to-End Architectural Solution
+1. **6-Step Top Stepper (`PodoLoadHeader.tsx`)**: Expanded `currentStep` and `onStepChange` to `1 | 2 | 3 | 4 | 5 | 6` (`1 Registration`, `2 Capture`, `3 Process`, `4 3D View`, `5 Results`, `6 Report`) and added `'view3d'` to `isExamFlow` so the stepper remains visible on Step 4.
+2. **Adjusted Screen Transitions (`PodoLoadApp.tsx`, `PodoLoadProcess.tsx`, `PodoLoadResults.tsx`, `PodoLoadRegistration.tsx`, `PodoLoadPatientSearch.tsx`, `PodoLoadAdmin.tsx`, `PodoLoadDatabaseViewer.tsx`)**:
+   - `3 Process` → `Next: 3D view` (`handleStepClick(4)`).
+   - `4 3D View` → `Back` (`3`), `Next: view results` (`5`), `Generate Report` (`6`).
+   - `5 Results` → `Back to 3D view` (`4`), `Next: generate report` (`6`).
+   - `6 Report` → `Back to results` (`5`), and `commitDraftExamToDatabase()` commits staged drafts at Step `6`.
+   - Updated all `Open Report` (`6`) and `View Results` (`5`) callbacks across Registration, Patient Search, Admin, and Database Viewer.
+
+#### 3. Verification & Test Battery
+- Added Section 62 in `scripts/unit_tests.cjs` verifying the 6-step workflow (`4 3D View`, `5 Results`, `6 Report`, `'view3d'`, `Next: 3D view`, `Back to 3D view`).
+- **143/143** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.102] — 2026-12-01
 #### Cancel Examination Routes to Registration Menu & Button Labels Standardized (`Exam` → `Examination`)
 

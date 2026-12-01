@@ -781,6 +781,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Updated `handleCancelExamToHome` to return technicians to `registration` after clearing unsaved state and standardized `Cancel Examination`, `Finish examination`, and `Start new examination` button labels.
 2. **Verification**: **142/142** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.102`).
 
+### 16.33 6-Step Examination Stepper With Step 4 `3D View` (v1.0.103)
+1. **Stepper & Navigation (`PodoLoadHeader.tsx`, `PodoLoadApp.tsx`, `PodoLoadProcess.tsx`, `PodoLoadResults.tsx`)**:
+   - Expanded workflow to 6 steps (`1 Registration` → `2 Capture` → `3 Process` → `4 3D View` → `5 Results` → `6 Report`), added `'view3d'` to `isExamFlow`, and updated `handleStepClick`, `handleNavClick`, `handleSelectReport`, and Back/Next buttons.
+2. **Verification**: **143/143** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.103`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

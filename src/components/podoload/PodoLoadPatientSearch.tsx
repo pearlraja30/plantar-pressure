@@ -9,7 +9,7 @@ interface PodoLoadPatientSearchProps {
   cases: AnalysisCase[];
   selectedPatientId?: string;
   onSelectPatient: (patient: Patient) => void;
-  onSelectCase?: (caseId: string, viewStep?: 4 | 5) => void;
+  onSelectCase?: (caseId: string, viewStep?: 5 | 6) => void;
   onStartNewExamForPatient: (patient: Patient) => void;
   onDeletePatient?: (id: string) => void;
   onAddNewPatient?: () => void;
@@ -484,7 +484,7 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
                           className="podo-link-btn"
                           onClick={() => {
                             if (onSelectCase) {
-                              onSelectCase(exam.id, 5);
+                              onSelectCase(exam.id, 6);
                             } else if (activePatient) {
                               onStartNewExamForPatient(activePatient);
                             }
