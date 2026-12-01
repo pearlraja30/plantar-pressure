@@ -801,6 +801,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added `savedComments`, `isCommentsDirty`, `handleSaveComments()`, and a dedicated `Save Comments` button; bound `PodoLoadReportPages`, `window.print()`, `handleDownloadPdf()`, and `handleShareReport()` strictly to `savedComments`.
 2. **Verification**: **144/144** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.106`).
 
+### 16.37 Independent Length/Width & High-Pressure Toggles Synced to Report (v1.0.107)
+1. **Overlay Variants & Report Selection (`imageProcessingService.ts`, `PodoLoadApp.tsx`, `PodoLoadProcess.tsx`, `PodoLoadReport.tsx`)**:
+   - Rendered `annotatedLinesOnlyDataUrl` and `annotatedPeakOnlyDataUrl` in `processHarrisMatScan`, added independent `Length & Width` and `High Pressure` toggles in Process and Report, and propagated selected overlays to Report preview, Print, and PDF.
+2. **Verification**: **144/144** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.107`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

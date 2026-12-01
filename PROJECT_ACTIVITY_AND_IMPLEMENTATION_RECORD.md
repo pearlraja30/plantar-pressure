@@ -2513,6 +2513,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.106`.
 
+---
+
+## 82. ACTIVITY: INDEPENDENT LENGTH/WIDTH & HIGH-PRESSURE TOGGLES SYNCED TO REPORT (v1.0.107)
+- **Date**: 2026-12-02
+- **Version**: `1.0.107`
+- **Scope**: Added `annotatedLinesOnlyDataUrl` and `annotatedPeakOnlyDataUrl` in `src/services/imageProcessingService.ts`, replaced the combined overlay toggle in `PodoLoadProcess.tsx` with independent `Length & Width` and `High Pressure` controls synced via `PodoLoadApp.tsx` to `PodoLoadReport.tsx` (UI preview, `window.print()`, and PDF export).
+
+### 82.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **144/144** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.107`.
+
 
 
 

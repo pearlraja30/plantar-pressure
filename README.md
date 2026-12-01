@@ -379,6 +379,9 @@ The system includes an automated clinical verification battery covering all test
 ### 45. Manual Doctor Comments, Save Comments & Saved-Only Print/PDF (v1.0.106)
 * **Comments Workflow (`PodoLoadReport.tsx`)**: Supports manual editing/correction of Doctor Comments with an explicit `Save Comments` button (`handleSaveComments`), status badges (`Auto-generated` / `Unsaved edit` / `Saved`), and strictly prints/exports `savedComments` in UI preview, `window.print()`, and PDF downloads.
 
+### 46. Independent Length/Width & High-Pressure Toggles Synced to Report (v1.0.107)
+* **Overlay Variants & Report Sync (`imageProcessingService.ts`, `PodoLoadProcess.tsx`, `PodoLoadReport.tsx`)**: Generates `annotatedLinesOnlyDataUrl` and `annotatedPeakOnlyDataUrl` alongside `annotatedDataUrl`, adds independent `Length & Width` and `High Pressure` toggles on Process and Report, and applies the selected overlays to Report preview, Print, and PDF exports.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

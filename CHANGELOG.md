@@ -24,6 +24,25 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.107] — 2026-12-02
+#### Independent `Length & Width` and `High Pressure` Overlay Toggles Synced Across Process & Report (UI, Print & PDF)
+
+#### 1. Clinical & Operational Problem Statement
+- **Coupled & Local-Only Overlay Toggle (`PodoLoadProcess.tsx`, `PodoLoadReport.tsx`)**: A single `Lines & Peak ON/OFF` button toggled both Length/Width lines and the `HIGH IMPRESSION` peak highlight together and only affected the Step 3 Process preview, without allowing independent selection or propagating those choices into the Report, Print, or PDF export.
+
+#### 2. End-to-End Architectural Solution
+1. **Pre-Rendered Overlay Variants (`imageProcessingService.ts`)**: Added `renderOverlayVariant(drawLines, drawPeak)` to generate `annotatedDataUrl` (both), `annotatedLinesOnlyDataUrl` (Length & Width only), and `annotatedPeakOnlyDataUrl` (High Pressure highlight only) alongside the clean `processedDataUrl`.
+2. **Independent Toggles Synced to Report/Print/PDF (`PodoLoadApp.tsx`, `PodoLoadProcess.tsx`, `PodoLoadReport.tsx`)**:
+   - Added `includeLengthWidthInReport` and `includePeakHighlightInReport` in `PodoLoadApp.tsx`.
+   - Replaced the single toggle on Step 3 (`PodoLoadProcess`) with independent `✓ Length & Width` and `✓ High Pressure` buttons.
+   - Added synced `Include Length & Width lines` and `Include High Pressure highlight` checkboxes in `PodoLoadReport` (`OUTPUT & ARCHIVE`) and resolved `leftHeatmap` / `rightHeatmap` via `resolveOverlayHeatmap(...)` for Report preview, `window.print()`, and PDF generation.
+
+#### 3. Verification & Test Battery
+- Updated Section 58 in `scripts/unit_tests.cjs` to verify `annotatedLinesOnlyDataUrl`, `annotatedPeakOnlyDataUrl`, `showLengthWidth`, `showPeakHighlight`, `Include Length & Width lines`, and `Include High Pressure highlight`.
+- **144/144** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.106] — 2026-12-02
 #### Manual Doctor Comments Editing, Explicit `Save Comments` Persistence & Saved-Only Report/PDF Printing
 

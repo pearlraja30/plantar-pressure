@@ -25,7 +25,7 @@ export const CURRENT_ALGORITHM_VERSION = 'v2.0.0-CLINICAL-TOE-PRESERVED';
  */
 export function getJetColor(value: number): [number, number, number] {
   const v = Math.min(1.0, Math.max(0.0, value));
-  
+
   // Standard JET piecewise linear approximation
   const r = Math.min(1.0, Math.max(0.0, 1.5 - Math.abs(4.0 * v - 3.0)));
   const g = Math.min(1.0, Math.max(0.0, 1.5 - Math.abs(4.0 * v - 2.0)));
@@ -848,6 +848,8 @@ export async function processHarrisMatScan(
 ): Promise<{
   processedDataUrl: string;
   annotatedDataUrl: string;
+  annotatedLinesOnlyDataUrl?: string;
+  annotatedPeakOnlyDataUrl?: string;
   peakPoint: { xPct: number; yPct: number; intensityPct: number; category: ClinicalCategory };
   qcResult: QualityControlResult;
   categoryDistribution: {
@@ -1528,6 +1530,8 @@ export async function processHarrisMatScan(
   // Step 11: Anatomical Foot Bounding Box Crop (Exact adherence to Python harris_jet_v1.py Step 11)
   let finalHeatmapDataUrl = outputCanvas.toDataURL('image/png');
   let annotatedDataUrl = finalHeatmapDataUrl;
+  let annotatedLinesOnlyDataUrl = finalHeatmapDataUrl;
+  let annotatedPeakOnlyDataUrl = finalHeatmapDataUrl;
 
   let cropX0 = 0;
   let cropY0 = 0;
@@ -1551,118 +1555,126 @@ export async function processHarrisMatScan(
       croppedCtx.drawImage(outputCanvas, cropX0, cropY0, cropW, cropH, 0, 0, cropW, cropH);
       finalHeatmapDataUrl = croppedCanvas.toDataURL('image/png');
 
-      // Render Podo I Mat Geometric Overlay + Max-Peak Line Drop on annotated canvas
-      const annCanvas = document.createElement('canvas');
-      annCanvas.width = cropW;
-      annCanvas.height = cropH;
-      const actx = annCanvas.getContext('2d');
-      if (actx) {
+      const renderOverlayVariant = (drawLines: boolean, drawPeak: boolean): string => {
+        const annCanvas = document.createElement('canvas');
+        annCanvas.width = cropW;
+        annCanvas.height = cropH;
+        const actx = annCanvas.getContext('2d');
+        if (!actx) return finalHeatmapDataUrl;
         actx.drawImage(croppedCanvas, 0, 0);
         const lw = Math.max(1.8, Math.min(cropW, cropH) * 0.006);
         const dotR = lw * 1.8;
 
-        // Draw ONLY the single Maximum Height (Length) line and single Maximum Width line with dark-mode contrast casing
-        const drawBlueSegment = (a: Point2D, b: Point2D) => {
-          const ax = a.x - cropX0, ay = a.y - cropY0;
-          const bx = b.x - cropX0, by = b.y - cropY0;
-          actx.beginPath();
-          actx.moveTo(ax, ay);
-          actx.lineTo(bx, by);
-          actx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
-          actx.lineWidth = lw * 2.2;
-          actx.stroke();
-          actx.strokeStyle = '#38bdf8';
-          actx.lineWidth = lw * 1.25;
-          actx.stroke();
-          [
-            [ax, ay],
-            [bx, by],
-          ].forEach(([px, py]) => {
+        if (drawLines) {
+          // Draw ONLY the single Maximum Height (Length) line and single Maximum Width line with dark-mode contrast casing
+          const drawBlueSegment = (a: Point2D, b: Point2D) => {
+            const ax = a.x - cropX0, ay = a.y - cropY0;
+            const bx = b.x - cropX0, by = b.y - cropY0;
             actx.beginPath();
-            actx.arc(px, py, dotR * 1.1, 0, Math.PI * 2);
-            actx.fillStyle = '#0f172a';
-            actx.fill();
-            actx.beginPath();
-            actx.arc(px, py, dotR * 0.85, 0, Math.PI * 2);
-            actx.fillStyle = '#38bdf8';
-            actx.fill();
-            actx.strokeStyle = '#ffffff';
-            actx.lineWidth = 1;
+            actx.moveTo(ax, ay);
+            actx.lineTo(bx, by);
+            actx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+            actx.lineWidth = lw * 2.2;
             actx.stroke();
-          });
-        };
-        drawBlueSegment(heelVertex, toeVertex);
-        drawBlueSegment(ballP1, ballP2);
+            actx.strokeStyle = '#38bdf8';
+            actx.lineWidth = lw * 1.25;
+            actx.stroke();
+            [
+              [ax, ay],
+              [bx, by],
+            ].forEach(([px, py]) => {
+              actx.beginPath();
+              actx.arc(px, py, dotR * 1.1, 0, Math.PI * 2);
+              actx.fillStyle = '#0f172a';
+              actx.fill();
+              actx.beginPath();
+              actx.arc(px, py, dotR * 0.85, 0, Math.PI * 2);
+              actx.fillStyle = '#38bdf8';
+              actx.fill();
+              actx.strokeStyle = '#ffffff';
+              actx.lineWidth = 1;
+              actx.stroke();
+            });
+          };
+          drawBlueSegment(heelVertex, toeVertex);
+          drawBlueSegment(ballP1, ballP2);
 
-        // Dimension labels for Length (highest toe to heel) and Ball Width (widest margins)
-        const dimFontSize = Math.max(9, Math.round(cropW * 0.036));
-        actx.font = `bold ${dimFontSize}px sans-serif`;
-        const drawDimTag = (text: string, tx: number, ty: number) => {
-          const wTag = actx.measureText(text).width + 8;
-          const hTag = dimFontSize + 6;
-          const clampedX = Math.max(2, Math.min(cropW - wTag - 2, tx - wTag / 2));
-          const clampedY = Math.max(2, Math.min(cropH - hTag - 2, ty - hTag / 2));
-          actx.fillStyle = 'rgba(30, 58, 138, 0.88)';
-          actx.fillRect(clampedX, clampedY, wTag, hTag);
-          actx.strokeStyle = '#93c5fd';
-          actx.lineWidth = 1;
-          actx.strokeRect(clampedX, clampedY, wTag, hTag);
-          actx.fillStyle = '#ffffff';
-          actx.fillText(text, clampedX + 4, clampedY + dimFontSize + 1);
-        };
-        drawDimTag(`L: ${footLengthMm} mm`, (heelVertex.x + toeVertex.x) / 2 - cropX0, (heelVertex.y + toeVertex.y) / 2 - cropY0 + 18);
-        drawDimTag(`W: ${forefootWidthMm} mm`, (ballP1.x + ballP2.x) / 2 - cropX0, (ballP1.y + ballP2.y) / 2 - cropY0 - 12);
-
-        // 4. Highest Impression Peak Target + Line Drop Callout
-        const pkX = maxPeakX - cropX0;
-        const pkY = maxPeakY - cropY0;
-        const ringR = Math.max(7, Math.min(cropW, cropH) * 0.034);
-        actx.beginPath();
-        actx.arc(pkX, pkY, ringR, 0, Math.PI * 2);
-        actx.strokeStyle = '#facc15';
-        actx.lineWidth = lw * 1.4;
-        actx.stroke();
-
-        actx.beginPath();
-        actx.arc(pkX, pkY, ringR * 0.35, 0, Math.PI * 2);
-        actx.fillStyle = '#ffffff';
-        actx.fill();
-
-        // Line drop from highest impression to callout badge (avoid overlapping W: width tag)
-        const wTagY = (ballP1.y + ballP2.y) / 2 - cropY0 - 12;
-        const dropToRight = pkX < cropW * 0.55;
-        const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.5) : Math.max(8, pkX - ringR * 2.5);
-        let elbowY = Math.max(18, pkY - ringR * 2.1);
-        if (Math.abs(elbowY - wTagY) < 22) {
-          elbowY = elbowY <= wTagY ? Math.max(16, wTagY - 24) : Math.min(cropH - 16, wTagY + 24);
+          // Dimension labels for Length (highest toe to heel) and Ball Width (widest margins)
+          const dimFontSize = Math.max(9, Math.round(cropW * 0.036));
+          actx.font = `bold ${dimFontSize}px sans-serif`;
+          const drawDimTag = (text: string, tx: number, ty: number) => {
+            const wTag = actx.measureText(text).width + 8;
+            const hTag = dimFontSize + 6;
+            const clampedX = Math.max(2, Math.min(cropW - wTag - 2, tx - wTag / 2));
+            const clampedY = Math.max(2, Math.min(cropH - hTag - 2, ty - hTag / 2));
+            actx.fillStyle = 'rgba(30, 58, 138, 0.88)';
+            actx.fillRect(clampedX, clampedY, wTag, hTag);
+            actx.strokeStyle = '#93c5fd';
+            actx.lineWidth = 1;
+            actx.strokeRect(clampedX, clampedY, wTag, hTag);
+            actx.fillStyle = '#ffffff';
+            actx.fillText(text, clampedX + 4, clampedY + dimFontSize + 1);
+          };
+          drawDimTag(`L: ${footLengthMm} mm`, (heelVertex.x + toeVertex.x) / 2 - cropX0, (heelVertex.y + toeVertex.y) / 2 - cropY0 + 18);
+          drawDimTag(`W: ${forefootWidthMm} mm`, (ballP1.x + ballP2.x) / 2 - cropX0, (ballP1.y + ballP2.y) / 2 - cropY0 - 12);
         }
-        actx.beginPath();
-        actx.moveTo(pkX, pkY);
-        actx.lineTo(elbowX, elbowY);
-        actx.lineTo(dropToRight ? Math.min(cropW - 4, elbowX + 16) : Math.max(4, elbowX - 16), elbowY);
-        actx.strokeStyle = '#facc15';
-        actx.lineWidth = lw * 1.15;
-        actx.stroke();
 
-        const label = `HIGH IMPRESSION (${peakCat} · ${Math.round(maxPeakVal * 100)}%)`;
-        const fontSize = Math.max(9, Math.round(cropW * 0.036));
-        actx.font = `bold ${fontSize}px sans-serif`;
-        const tw = actx.measureText(label).width;
-        const boxW = tw + 10;
-        const boxH = fontSize + 8;
-        const boxX = dropToRight ? Math.min(cropW - boxW - 2, elbowX + 16) : Math.max(2, elbowX - 16 - boxW);
-        const boxY = Math.max(2, elbowY - boxH / 2);
+        if (drawPeak) {
+          // 4. Highest Impression Peak Target + Line Drop Callout
+          const pkX = maxPeakX - cropX0;
+          const pkY = maxPeakY - cropY0;
+          const ringR = Math.max(7, Math.min(cropW, cropH) * 0.034);
+          actx.beginPath();
+          actx.arc(pkX, pkY, ringR, 0, Math.PI * 2);
+          actx.strokeStyle = '#facc15';
+          actx.lineWidth = lw * 1.4;
+          actx.stroke();
 
-        actx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        actx.fillRect(boxX, boxY, boxW, boxH);
-        actx.strokeStyle = '#facc15';
-        actx.lineWidth = 1.3;
-        actx.strokeRect(boxX, boxY, boxW, boxH);
-        actx.fillStyle = '#fef08a';
-        actx.fillText(label, boxX + 5, boxY + fontSize + 2);
+          actx.beginPath();
+          actx.arc(pkX, pkY, ringR * 0.35, 0, Math.PI * 2);
+          actx.fillStyle = '#ffffff';
+          actx.fill();
 
-        annotatedDataUrl = annCanvas.toDataURL('image/png');
-      }
+          // Line drop from highest impression to callout badge (avoid overlapping W: width tag)
+          const wTagY = (ballP1.y + ballP2.y) / 2 - cropY0 - 12;
+          const dropToRight = pkX < cropW * 0.55;
+          const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.5) : Math.max(8, pkX - ringR * 2.5);
+          let elbowY = Math.max(18, pkY - ringR * 2.1);
+          if (drawLines && Math.abs(elbowY - wTagY) < 22) {
+            elbowY = elbowY <= wTagY ? Math.max(16, wTagY - 24) : Math.min(cropH - 16, wTagY + 24);
+          }
+          actx.beginPath();
+          actx.moveTo(pkX, pkY);
+          actx.lineTo(elbowX, elbowY);
+          actx.lineTo(dropToRight ? Math.min(cropW - 4, elbowX + 16) : Math.max(4, elbowX - 16), elbowY);
+          actx.strokeStyle = '#facc15';
+          actx.lineWidth = lw * 1.15;
+          actx.stroke();
+
+          const label = `HIGH IMPRESSION (${peakCat} · ${Math.round(maxPeakVal * 100)}%)`;
+          const fontSize = Math.max(9, Math.round(cropW * 0.036));
+          actx.font = `bold ${fontSize}px sans-serif`;
+          const tw = actx.measureText(label).width;
+          const boxW = tw + 10;
+          const boxH = fontSize + 8;
+          const boxX = dropToRight ? Math.min(cropW - boxW - 2, elbowX + 16) : Math.max(2, elbowX - 16 - boxW);
+          const boxY = Math.max(2, elbowY - boxH / 2);
+
+          actx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          actx.fillRect(boxX, boxY, boxW, boxH);
+          actx.strokeStyle = '#facc15';
+          actx.lineWidth = 1.3;
+          actx.strokeRect(boxX, boxY, boxW, boxH);
+          actx.fillStyle = '#fef08a';
+          actx.fillText(label, boxX + 5, boxY + fontSize + 2);
+        }
+
+        return annCanvas.toDataURL('image/png');
+      };
+
+      annotatedDataUrl = renderOverlayVariant(true, true);
+      annotatedLinesOnlyDataUrl = renderOverlayVariant(true, false);
+      annotatedPeakOnlyDataUrl = renderOverlayVariant(false, true);
     }
   }
 
@@ -1676,6 +1688,8 @@ export async function processHarrisMatScan(
   return {
     processedDataUrl: finalHeatmapDataUrl,
     annotatedDataUrl,
+    annotatedLinesOnlyDataUrl,
+    annotatedPeakOnlyDataUrl,
     peakPoint,
     qcResult,
     categoryDistribution,

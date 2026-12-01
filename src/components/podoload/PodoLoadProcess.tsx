@@ -12,6 +12,12 @@ interface PodoLoadProcessProps {
   rightFoot: FootCaptureData | null;
   leftHeatmapUrl: string | null;
   rightHeatmapUrl: string | null;
+  leftAnalysis?: any;
+  rightAnalysis?: any;
+  showLengthWidth?: boolean;
+  onToggleLengthWidth?: (val: boolean) => void;
+  showPeakHighlight?: boolean;
+  onTogglePeakHighlight?: (val: boolean) => void;
   onUpdateHeatmaps: (leftUrl: string, rightUrl: string, leftProcessed: any, rightProcessed: any) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -23,6 +29,12 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
   rightFoot,
   leftHeatmapUrl,
   rightHeatmapUrl,
+  leftAnalysis,
+  rightAnalysis,
+  showLengthWidth: showLengthWidthProp,
+  onToggleLengthWidth,
+  showPeakHighlight: showPeakHighlightProp,
+  onTogglePeakHighlight,
   onUpdateHeatmaps,
   onBack,
   onContinue,
@@ -33,9 +45,20 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
   const [smoothingStrength, setSmoothingStrength] = useState<number>(savedParams.smoothingStrength);
   const [intensityLevels, setIntensityLevels] = useState<string>(savedParams.intensityLevels);
   const [colorMap, setColorMap] = useState<string>(savedParams.colorMap);
-  const [showGeometryOverlay, setShowGeometryOverlay] = useState<boolean>(true);
-  const [leftAnnotatedUrl, setLeftAnnotatedUrl] = useState<string | null>(null);
-  const [rightAnnotatedUrl, setRightAnnotatedUrl] = useState<string | null>(null);
+  const [localShowLines, setLocalShowLines] = useState<boolean>(true);
+  const [localShowPeak, setLocalShowPeak] = useState<boolean>(true);
+  const showLengthWidth = showLengthWidthProp !== undefined ? showLengthWidthProp : localShowLines;
+  const showPeakHighlight = showPeakHighlightProp !== undefined ? showPeakHighlightProp : localShowPeak;
+  const setShowLengthWidth = (val: boolean) => {
+    if (onToggleLengthWidth) onToggleLengthWidth(val);
+    else setLocalShowLines(val);
+  };
+  const setShowPeakHighlight = (val: boolean) => {
+    if (onTogglePeakHighlight) onTogglePeakHighlight(val);
+    else setLocalShowPeak(val);
+  };
+  const [leftVariants, setLeftVariants] = useState<{ both?: string; lines?: string; peak?: string }>({});
+  const [rightVariants, setRightVariants] = useState<{ both?: string; lines?: string; peak?: string }>({});
   const [backgroundThreshold, setBackgroundThreshold] = useState<number>(savedParams.backgroundThreshold);
   const [flattenLighting, setFlattenLighting] = useState<boolean>(savedParams.flattenLighting);
   const [removePaperNoise, setRemovePaperNoise] = useState<boolean>(savedParams.removePaperNoise);
@@ -155,7 +178,11 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             sensitivity: 1.0,
           });
           leftUrl = leftResult.processedDataUrl;
-          if (leftResult.annotatedDataUrl) setLeftAnnotatedUrl(leftResult.annotatedDataUrl);
+          setLeftVariants({
+            both: leftResult.annotatedDataUrl,
+            lines: leftResult.annotatedLinesOnlyDataUrl,
+            peak: leftResult.annotatedPeakOnlyDataUrl,
+          });
         } catch (err) {
           console.warn('[PodoLoadProcess] Left foot heatmap generation fallback:', err);
           leftUrl = leftFoot.rawDataUrl;
@@ -175,7 +202,11 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             sensitivity: 1.0,
           });
           rightUrl = rightResult.processedDataUrl;
-          if (rightResult.annotatedDataUrl) setRightAnnotatedUrl(rightResult.annotatedDataUrl);
+          setRightVariants({
+            both: rightResult.annotatedDataUrl,
+            lines: rightResult.annotatedLinesOnlyDataUrl,
+            peak: rightResult.annotatedPeakOnlyDataUrl,
+          });
         } catch (err) {
           console.warn('[PodoLoadProcess] Right foot heatmap generation fallback:', err);
           rightUrl = rightFoot.rawDataUrl;
@@ -333,7 +364,15 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             >
               {leftHeatmapUrl ? (
                 <img
-                  src={showGeometryOverlay && leftAnnotatedUrl ? leftAnnotatedUrl : leftHeatmapUrl}
+                  src={
+                    showLengthWidth && showPeakHighlight
+                      ? leftVariants.both || leftAnalysis?.annotatedDataUrl || leftHeatmapUrl
+                      : showLengthWidth
+                      ? leftVariants.lines || leftAnalysis?.annotatedLinesOnlyDataUrl || leftHeatmapUrl
+                      : showPeakHighlight
+                      ? leftVariants.peak || leftAnalysis?.annotatedPeakOnlyDataUrl || leftHeatmapUrl
+                      : leftHeatmapUrl
+                  }
                   alt="Left Plantar Heatmap"
                   style={{
                     maxWidth: '100%',
@@ -350,27 +389,46 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
                 <div style={{ color: '#0ea5e9', fontSize: '0.74rem', fontWeight: 600 }}>Processing Heatmap...</div>
               )}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.2rem', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.2rem', gap: '0.35rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.62rem', color: '#657e84', fontWeight: 600 }}>
                 Blue: Max Height & Width · Yellow: Max Peak Drop
               </span>
-              <button
-                type="button"
-                onClick={() => setShowGeometryOverlay((v) => !v)}
-                style={{
-                  padding: '1px 6px',
-                  fontSize: '0.6rem',
-                  fontWeight: 700,
-                  borderRadius: '4px',
-                  border: `1px solid ${showGeometryOverlay ? '#0d9488' : '#cbd5e1'}`,
-                  backgroundColor: showGeometryOverlay ? '#f0fdfa' : '#ffffff',
-                  color: showGeometryOverlay ? '#0f766e' : '#64748b',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {showGeometryOverlay ? '✓ Lines & Peak ON' : 'Lines & Peak OFF'}
-              </button>
+              <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowLengthWidth(!showLengthWidth)}
+                  style={{
+                    padding: '1px 6px',
+                    fontSize: '0.6rem',
+                    fontWeight: 700,
+                    borderRadius: '4px',
+                    border: `1px solid ${showLengthWidth ? '#0d9488' : '#cbd5e1'}`,
+                    backgroundColor: showLengthWidth ? '#f0fdfa' : '#ffffff',
+                    color: showLengthWidth ? '#0f766e' : '#64748b',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {showLengthWidth ? '✓ Length & Width' : 'Length & Width'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPeakHighlight(!showPeakHighlight)}
+                  style={{
+                    padding: '1px 6px',
+                    fontSize: '0.6rem',
+                    fontWeight: 700,
+                    borderRadius: '4px',
+                    border: `1px solid ${showPeakHighlight ? '#ca8a04' : '#cbd5e1'}`,
+                    backgroundColor: showPeakHighlight ? '#fefce8' : '#ffffff',
+                    color: showPeakHighlight ? '#854d0e' : '#64748b',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {showPeakHighlight ? '✓ High Pressure' : 'High Pressure'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -466,7 +524,15 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             >
               {rightHeatmapUrl ? (
                 <img
-                  src={showGeometryOverlay && rightAnnotatedUrl ? rightAnnotatedUrl : rightHeatmapUrl}
+                  src={
+                    showLengthWidth && showPeakHighlight
+                      ? rightVariants.both || rightAnalysis?.annotatedDataUrl || rightHeatmapUrl
+                      : showLengthWidth
+                      ? rightVariants.lines || rightAnalysis?.annotatedLinesOnlyDataUrl || rightHeatmapUrl
+                      : showPeakHighlight
+                      ? rightVariants.peak || rightAnalysis?.annotatedPeakOnlyDataUrl || rightHeatmapUrl
+                      : rightHeatmapUrl
+                  }
                   alt="Right Plantar Heatmap"
                   style={{
                     maxWidth: '100%',

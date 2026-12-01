@@ -6756,9 +6756,14 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('validValues.length * 0.94')).toBe(true);
   expect(imgProcSource.includes('maxToeProj')).toBe(true);
 
-  // 3. Process and Results display annotatedDataUrl with toggle
-  expect(processSource.includes('showGeometryOverlay')).toBe(true);
-  expect(processSource.includes('leftAnnotatedUrl')).toBe(true);
+  // 3. Process and Results/Report support independent Length & Width and High Pressure toggles
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  expect(imgProcSource.includes('annotatedLinesOnlyDataUrl')).toBe(true);
+  expect(imgProcSource.includes('annotatedPeakOnlyDataUrl')).toBe(true);
+  expect(processSource.includes('showLengthWidth')).toBe(true);
+  expect(processSource.includes('showPeakHighlight')).toBe(true);
+  expect(reportSource.includes('Include Length & Width lines')).toBe(true);
+  expect(reportSource.includes('Include High Pressure highlight')).toBe(true);
   expect(resultsSource.includes('showGeometryOverlay')).toBe(true);
   expect(resultsSource.includes('annotatedDataUrl')).toBe(true);
 });

@@ -20,6 +20,10 @@ interface PodoLoadReportProps {
   rightAnalysis?: any;
   include3dInPrint?: boolean;
   onToggleInclude3dInPrint?: (include: boolean) => void;
+  includeLengthWidthInReport?: boolean;
+  onToggleIncludeLengthWidthInReport?: (include: boolean) => void;
+  includePeakHighlightInReport?: boolean;
+  onToggleIncludePeakHighlightInReport?: (include: boolean) => void;
   onBack: () => void;
   onCancelExam?: () => void;
   onFinishExam: () => void;
@@ -144,6 +148,10 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   rightAnalysis,
   include3dInPrint: include3dProp,
   onToggleInclude3dInPrint,
+  includeLengthWidthInReport: includeLinesProp,
+  onToggleIncludeLengthWidthInReport,
+  includePeakHighlightInReport: includePeakProp,
+  onToggleIncludePeakHighlightInReport,
   onBack,
   onCancelExam,
   onFinishExam,
@@ -267,9 +275,37 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   // Resolve left and right images strictly from genuine captured/processed scans (zero synthetic fallbacks)
   const isScanValid = (url?: string | null) => Boolean(url && typeof url === 'string' && url.length > 200);
 
-  const leftHeatmap =
+  const [localIncludeLines, setLocalIncludeLines] = useState<boolean>(true);
+  const [localIncludePeak, setLocalIncludePeak] = useState<boolean>(true);
+  const includeLengthWidth = includeLinesProp !== undefined ? includeLinesProp : localIncludeLines;
+  const includePeakHighlight = includePeakProp !== undefined ? includePeakProp : localIncludePeak;
+  const setIncludeLengthWidth = (val: boolean) => {
+    if (onToggleIncludeLengthWidthInReport) onToggleIncludeLengthWidthInReport(val);
+    else setLocalIncludeLines(val);
+  };
+  const setIncludePeakHighlight = (val: boolean) => {
+    if (onToggleIncludePeakHighlightInReport) onToggleIncludePeakHighlightInReport(val);
+    else setLocalIncludePeak(val);
+  };
+
+  const resolveOverlayHeatmap = (baseUrl: string | null | undefined, analysis: any): string | null => {
+    if (!baseUrl) return null;
+    if (includeLengthWidth && includePeakHighlight && isScanValid(analysis?.annotatedDataUrl)) {
+      return analysis.annotatedDataUrl;
+    }
+    if (includeLengthWidth && !includePeakHighlight && isScanValid(analysis?.annotatedLinesOnlyDataUrl)) {
+      return analysis.annotatedLinesOnlyDataUrl;
+    }
+    if (!includeLengthWidth && includePeakHighlight && isScanValid(analysis?.annotatedPeakOnlyDataUrl)) {
+      return analysis.annotatedPeakOnlyDataUrl;
+    }
+    return baseUrl;
+  };
+
+  const baseLeftHeatmap =
     (isScanValid(leftHeatmapUrl) ? leftHeatmapUrl : null) ||
     (currentCase?.footSide !== 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase?.processedHeatMapDataUrl : null);
+  const leftHeatmap = resolveOverlayHeatmap(baseLeftHeatmap, leftAnalysis);
 
   const leftRawScan =
     (isScanValid(leftFoot?.rawDataUrl) ? leftFoot?.rawDataUrl : null) ||
@@ -279,10 +315,11 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     ? (leftRawScan || leftHeatmap)
     : (leftHeatmap || leftRawScan);
 
-  const rightHeatmap =
+  const baseRightHeatmap =
     (isScanValid(rightHeatmapUrl) ? rightHeatmapUrl : null) ||
     (isScanValid(currentCase?.rightProcessedHeatMapDataUrl) ? currentCase?.rightProcessedHeatMapDataUrl : null) ||
     (currentCase?.footSide === 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase.processedHeatMapDataUrl : null);
+  const rightHeatmap = resolveOverlayHeatmap(baseRightHeatmap, rightAnalysis);
 
   const rightRawScan =
     (isScanValid(rightFoot?.rawDataUrl) ? rightFoot?.rawDataUrl : null) ||
@@ -1016,6 +1053,48 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
                 style={{ accentColor: 'var(--podo-primary)', width: '14px', height: '14px' }}
               />
               Include 3D image in Print / PDF
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.7rem',
+                color: '#0f766e',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+              title="Toggle whether Length & Width lines are included in Report preview, Print & PDF"
+            >
+              <input
+                type="checkbox"
+                checked={includeLengthWidth}
+                onChange={(e) => setIncludeLengthWidth(e.target.checked)}
+                style={{ accentColor: 'var(--podo-primary)', width: '14px', height: '14px' }}
+              />
+              Include Length & Width lines
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.7rem',
+                color: '#0f766e',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+              title="Toggle whether High Pressure peak highlight is included in Report preview, Print & PDF"
+            >
+              <input
+                type="checkbox"
+                checked={includePeakHighlight}
+                onChange={(e) => setIncludePeakHighlight(e.target.checked)}
+                style={{ accentColor: 'var(--podo-primary)', width: '14px', height: '14px' }}
+              />
+              Include High Pressure highlight
             </label>
 
             <label

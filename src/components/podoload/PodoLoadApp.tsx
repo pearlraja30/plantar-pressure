@@ -110,6 +110,8 @@ export function PodoLoadApp() {
   // Real hardware scanner state & live synchronized System Settings
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
   const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(false);
+  const [includeLengthWidthInReport, setIncludeLengthWidthInReport] = useState<boolean>(true);
+  const [includePeakHighlightInReport, setIncludePeakHighlightInReport] = useState<boolean>(true);
   const [showCancelExamModal, setShowCancelExamModal] = useState<boolean>(false);
   const [draftPatient, setDraftPatient] = useState<Patient | null>(null);
   const [draftCase, setDraftCase] = useState<AnalysisCase | null>(null);
@@ -1412,6 +1414,12 @@ export function PodoLoadApp() {
               rightFoot={rightFoot}
               leftHeatmapUrl={leftHeatmapUrl}
               rightHeatmapUrl={rightHeatmapUrl}
+              leftAnalysis={leftAnalysis}
+              rightAnalysis={rightAnalysis}
+              showLengthWidth={includeLengthWidthInReport}
+              onToggleLengthWidth={setIncludeLengthWidthInReport}
+              showPeakHighlight={includePeakHighlightInReport}
+              onTogglePeakHighlight={setIncludePeakHighlightInReport}
               onUpdateHeatmaps={handleUpdateHeatmaps}
               onBack={() => handleStepClick(2)}
               onContinue={() => handleStepClick(4)}
@@ -1465,6 +1473,10 @@ export function PodoLoadApp() {
               rightAnalysis={rightAnalysis}
               include3dInPrint={include3dInPrint}
               onToggleInclude3dInPrint={setInclude3dInPrint}
+              includeLengthWidthInReport={includeLengthWidthInReport}
+              onToggleIncludeLengthWidthInReport={setIncludeLengthWidthInReport}
+              includePeakHighlightInReport={includePeakHighlightInReport}
+              onToggleIncludePeakHighlightInReport={setIncludePeakHighlightInReport}
               onBack={() => handleStepClick(5)}
               onCancelExam={() => setShowCancelExamModal(true)}
               onFinishExam={() => {
