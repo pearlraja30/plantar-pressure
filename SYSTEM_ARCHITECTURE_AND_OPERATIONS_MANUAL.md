@@ -806,6 +806,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Rendered `annotatedLinesOnlyDataUrl` and `annotatedPeakOnlyDataUrl` in `processHarrisMatScan`, added independent `Length & Width` and `High Pressure` toggles in Process and Report, and propagated selected overlays to Report preview, Print, and PDF.
 2. **Verification**: **144/144** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.107`).
 
+### 16.38 Real-Time Physical Printer/Scanner Connectivity (v1.0.108)
+1. **Live Hardware Verification (`electron/main.cjs`, `hardwareScannerService.ts`, `PodoLoadApp.tsx`, `PodoLoadCapture.tsx`)**:
+   - Checked `WorkOffline`, `PrinterStatus`, `PnPEntity.Present`, and macOS printer status; flagged saved-only presets as `isPhysicalOnline: false` (`Offline`); added 5s polling + `focus`/`devicechange` listeners; and bound footer/capture status strictly to `isPhysicalOnline === true`.
+2. **Verification**: **145/145** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.108`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

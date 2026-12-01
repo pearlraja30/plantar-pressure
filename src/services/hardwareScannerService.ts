@@ -11,6 +11,7 @@ export interface ScanAcquisitionResult {
 
 export interface DiscoveredScanner extends ScannerDevice {
   isDirectCaptureSupported: boolean;
+  isPhysicalOnline?: boolean;
   manufacturer?: string;
   hardwareId?: string;
   isDefault?: boolean;
@@ -52,12 +53,14 @@ class HardwareScannerService {
           for (const s of electronScanners) {
             if (s && s.id && !seenIds.has(s.id)) {
               seenIds.add(s.id);
+              const isOnline = s.connected !== false && s.status !== 'Offline';
               discovered.push({
                 id: s.id,
                 name: s.name || 'Flatbed Scanner',
                 manufacturer: s.manufacturer || 'System Hardware',
                 interface: (s.interface as any) || 'WIA',
-                status: s.status === 'Ready' ? 'Ready' : 'Connected',
+                status: isOnline ? (s.status === 'Ready' ? 'Ready' : 'Connected') : 'Offline',
+                isPhysicalOnline: isOnline,
                 maxDpi: s.maxDpi || 4800,
                 supportsColor: true,
                 supportsDuplex: false,
@@ -73,12 +76,14 @@ class HardwareScannerService {
       }
     }
 
-    // 2. Saved / Configured Workstation Default Printer cum Scanner (for web browser or offline station)
+    // 2. Saved / Configured Workstation Default Printer cum Scanner (offline unless confirmed live above)
     const configuredDefault = this.getDefaultPrinterScanner();
     if (configuredDefault && !seenIds.has(configuredDefault.id)) {
       seenIds.add(configuredDefault.id);
       discovered.push({
         ...configuredDefault,
+        status: 'Offline',
+        isPhysicalOnline: false,
         isDefault: discovered.length === 0 || configuredDefault.isDefault,
       });
     }
@@ -102,6 +107,7 @@ class HardwareScannerService {
                 manufacturer: u.manufacturerName || 'USB Peripheral',
                 interface: 'WebUSB',
                 status: 'Connected',
+                isPhysicalOnline: true,
                 maxDpi: 2400,
                 supportsColor: true,
                 supportsDuplex: false,
@@ -139,6 +145,7 @@ class HardwareScannerService {
                 manufacturer: 'Medical Imaging Hardware',
                 interface: 'Direct Optical / UVC',
                 status: 'Ready',
+                isPhysicalOnline: true,
                 maxDpi: 1200,
                 supportsColor: true,
                 supportsDuplex: false,
@@ -153,8 +160,12 @@ class HardwareScannerService {
       }
     }
 
-    // Sort: Default printer-cum-scanner first
-    discovered.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+    // Sort: Physically online devices first, then default printer-cum-scanner
+    discovered.sort((a, b) => {
+      const onlineDiff = (b.isPhysicalOnline ? 1 : 0) - (a.isPhysicalOnline ? 1 : 0);
+      if (onlineDiff !== 0) return onlineDiff;
+      return (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0);
+    });
 
     this.cachedScanners = discovered;
     this.lastEnumeratedAt = now;

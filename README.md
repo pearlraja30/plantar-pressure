@@ -382,6 +382,9 @@ The system includes an automated clinical verification battery covering all test
 ### 46. Independent Length/Width & High-Pressure Toggles Synced to Report (v1.0.107)
 * **Overlay Variants & Report Sync (`imageProcessingService.ts`, `PodoLoadProcess.tsx`, `PodoLoadReport.tsx`)**: Generates `annotatedLinesOnlyDataUrl` and `annotatedPeakOnlyDataUrl` alongside `annotatedDataUrl`, adds independent `Length & Width` and `High Pressure` toggles on Process and Report, and applies the selected overlays to Report preview, Print, and PDF exports.
 
+### 47. Real-Time Physical Printer/Scanner Connectivity Status (v1.0.108)
+* **Live Hardware Polling & Truthful Status (`electron/main.cjs`, `hardwareScannerService.ts`, `PodoLoadApp.tsx`, `PodoLoadCapture.tsx`)**: Distinguishes installed/saved drivers (`isPhysicalOnline: false`, `Offline`) from genuinely online hardware (`WorkOffline` / `PnPEntity.Present` / macOS status checks) and polls every 5s + on `focus`/`devicechange` so `Connected` only appears when hardware is physically online.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

@@ -221,22 +221,27 @@ try {
 try {
   $printers = Get-CimInstance Win32_Printer -ErrorAction SilentlyContinue
   foreach ($p in $printers) {
+    $pname = [string]$p.Name
+    if ($pname -match 'Microsoft Print to PDF|Microsoft XPS Document Writer|OneNote|Fax') { continue }
     $isDef = [bool]$p.Default
+    $isOffline = [bool]$p.WorkOffline -or ($p.PrinterStatus -eq 7) -or ($p.ExtendedPrinterStatus -eq 7)
+    $isConnected = (-not $isOffline)
     $output.printers += @{
-      name = [string]$p.Name
+      name = $pname
       driverName = [string]$p.DriverName
       portName = [string]$p.PortName
       isDefault = $isDef
-      status = if ($p.PrinterStatus -eq 3) { "Ready" } else { "Connected" }
+      connected = $isConnected
+      status = if ($isOffline) { "Offline" } elseif ($p.PrinterStatus -eq 3 -or $p.PrinterStatus -eq 4) { "Ready" } else { "Connected" }
     }
     if ($isDef) {
-      $output.defaultPrinter = [string]$p.Name
+      $output.defaultPrinter = $pname
     }
   }
 } catch {}
 
 try {
-  $pnp = Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPClass -eq 'Image' -or $_.Service -like '*scan*' } -ErrorAction SilentlyContinue
+  $pnp = Get-CimInstance Win32_PnPEntity | Where-Object { ($_.PNPClass -eq 'Image' -or $_.Service -like '*scan*') -and $_.Present -eq $true -and $_.Status -eq 'OK' } -ErrorAction SilentlyContinue
   foreach ($item in $pnp) {
     $exists = $output.scanners | Where-Object { $_.id -eq $item.DeviceID }
     if (-not $exists) {
@@ -245,7 +250,8 @@ try {
         name = [string]$item.Name
         manufacturer = [string]$item.Manufacturer
         interface = "WIA"
-        status = if ($item.Status -eq 'OK') { "Ready" } else { "Connected" }
+        connected = $true
+        status = "Ready"
         maxDpi = 4800
         isScanner = $true
       }
@@ -319,7 +325,8 @@ $output | ConvertTo-Json -Compress -Depth 4
                 name: p.isDefault ? `${p.name} (Default Printer cum Scanner)` : `${p.name} (Printer cum Scanner)`,
                 manufacturer: p.driverName || 'System Printer',
                 interface: 'WIA / Print Scan',
-                status: p.status || 'Ready',
+                connected: Boolean(p.connected),
+                status: p.status || 'Offline',
                 maxDpi: 1200,
                 isDefault: Boolean(p.isDefault),
                 isPrinterScanner: true,
@@ -340,6 +347,7 @@ $output | ConvertTo-Json -Compress -Depth 4
         if (Array.isArray(data.SPPrintersDataType)) {
           for (const item of data.SPPrintersDataType) {
             if (item._name && item.status !== 'no_info_found') {
+              const isOffline = !item.status || item.status === 'offline' || item.status === 'stopped';
               const id = 'mac-print-' + item._name.toLowerCase().replace(/[^a-z0-9]/g, '-');
               if (!seenIds.has(id)) {
                 seenIds.add(id);
@@ -348,7 +356,8 @@ $output | ConvertTo-Json -Compress -Depth 4
                   name: `${item._name} (Printer cum Scanner)`,
                   manufacturer: item.cupsversion || 'macOS ImageCapture / AirScan',
                   interface: 'AirScan/eSCL',
-                  status: 'Ready',
+                  connected: !isOffline,
+                  status: isOffline ? 'Offline' : 'Ready',
                   maxDpi: 2400,
                   isPrinterScanner: true,
                   isDefault: devices.length === 0,

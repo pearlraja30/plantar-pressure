@@ -24,6 +24,26 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.108] — 2026-12-02
+#### Real-Time Physical Printer/Scanner Connectivity Detection (Eliminating False "Connected" Status from Installed Drivers)
+
+#### 1. Clinical & Operational Problem Statement
+- **False "Connected" Status (`electron/main.cjs`, `hardwareScannerService.ts`, `PodoLoadApp.tsx`, `PodoLoadCapture.tsx`)**: The status bar and capture screen showed a green `Connected` badge whenever a printer driver or saved workstation preset existed, even when the physical printer/scanner was unplugged, powered off, or offline (`WorkOffline = true` / `PrinterStatus = 7`). Enumeration also ran only once on mount without real-time polling.
+
+#### 2. End-to-End Architectural Solution
+1. **OS-Level Physical Presence Verification (`electron/main.cjs`)**:
+   - Windows `Win32_Printer`: Filters out virtual printers (`Microsoft Print to PDF`, `XPS`, `OneNote`, `Fax`) and sets `connected = false, status = "Offline"` whenever `WorkOffline` is true or `PrinterStatus === 7`.
+   - Windows `Win32_PnPEntity`: Requires `Present -eq $true -and Status -eq 'OK'`.
+   - macOS `SPPrintersDataType`: Marks `offline`/`stopped` printers as `connected: false, status: 'Offline'`.
+2. **Saved Presets Marked Offline Until Live-Confirmed (`hardwareScannerService.ts`)**: Added `isPhysicalOnline?: boolean` to `DiscoveredScanner`; saved/configured presets (`getDefaultPrinterScanner()`) always report `status: 'Offline', isPhysicalOnline: false` unless confirmed online by Electron WIA/CUPS, WebUSB, or dedicated UVC hardware.
+3. **Real-Time 5s Polling & Truthful Badges (`PodoLoadApp.tsx`, `PodoLoadCapture.tsx`)**: Added 5-second `scannerPollTimer` + `focus` and `devicechange` listeners, and switched footer `scannerConnected` and capture `isScannerAttached` to `some((s) => s.isPhysicalOnline === true)`.
+
+#### 3. Verification & Test Battery
+- Added Section 64 in `scripts/unit_tests.cjs` verifying `WorkOffline`, `isPhysicalOnline`, `scannerPollTimer`, and `some((s) => s.isPhysicalOnline === true)`.
+- **145/145** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.107] — 2026-12-02
 #### Independent `Length & Width` and `High Pressure` Overlay Toggles Synced Across Process & Report (UI, Print & PDF)
 

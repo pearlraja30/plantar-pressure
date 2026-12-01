@@ -450,7 +450,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
   };
 
   const bothFeetReady = !!leftFoot && !!rightFoot;
-  const isScannerAttached = availableScanners.length > 0;
+  const isScannerAttached = availableScanners.some((s) => s.isPhysicalOnline === true);
   const activeDevice = availableScanners.find((s) => s.id === selectedScannerId);
 
   return (

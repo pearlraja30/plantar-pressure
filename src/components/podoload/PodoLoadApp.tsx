@@ -138,9 +138,17 @@ export function PodoLoadApp() {
       cloudSyncService.pullAllEntitiesFromCloud().catch(() => {});
     }
 
-    hardwareScannerService.enumerateAttachedScanners().then((list) => {
-      setActiveScanners(list);
-    });
+    const refreshScanners = () => {
+      hardwareScannerService.enumerateAttachedScanners(true).then((list) => {
+        setActiveScanners(list);
+      });
+    };
+    refreshScanners();
+    const scannerPollTimer = setInterval(refreshScanners, 5000);
+    window.addEventListener('focus', refreshScanners);
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', refreshScanners);
+    }
 
     dbService.getAllPatients().then((dbPatients) => {
       if (dbPatients && dbPatients.length > 0) {
@@ -152,6 +160,14 @@ export function PodoLoadApp() {
         setCases(dbCases);
       }
     });
+
+    return () => {
+      clearInterval(scannerPollTimer);
+      window.removeEventListener('focus', refreshScanners);
+      if (typeof navigator !== 'undefined' && navigator.mediaDevices?.removeEventListener) {
+        navigator.mediaDevices.removeEventListener('devicechange', refreshScanners);
+      }
+    };
   }, []);
 
   // Save to local storage safely (protecting 5MB quota)
@@ -1676,7 +1692,7 @@ export function PodoLoadApp() {
         {/* Persistent Bottom Status Bar */}
         <PodoLoadFooter
           scannerModel={activeScanners.length > 0 ? activeScanners[0].name : undefined}
-          scannerConnected={activeScanners.length > 0}
+          scannerConnected={activeScanners.some((s) => s.isPhysicalOnline === true)}
           resolutionDpi={systemSettings.scanner?.resolutionDpi || 300}
           sheetDimensions={
             systemSettings.region?.unit === 'cm'

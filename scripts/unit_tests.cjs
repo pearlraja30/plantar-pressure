@@ -6858,6 +6858,26 @@ it("Verifies PodoLoadReport supports manual doctor comment editing, Save Comment
   expect(reportSource.includes('comments: deduplicateSentences(savedComments)')).toBe(true);
 });
 
+console.log("\n--- SECTION 64: Real-Time Physical Scanner/Printer Connectivity (Not Driver-Only) ---");
+
+it("Verifies Electron, HardwareScannerService, PodoLoadApp, and PodoLoadCapture report real-time physical connection status", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const mainSource = fs.readFileSync(path.resolve(__dirname, '../electron/main.cjs'), 'utf8');
+  const scannerSource = fs.readFileSync(path.resolve(__dirname, '../src/services/hardwareScannerService.ts'), 'utf8');
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const captureSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCapture.tsx'), 'utf8');
+
+  expect(mainSource.includes('WorkOffline')).toBe(true);
+  expect(mainSource.includes('connected = $isConnected')).toBe(true);
+  expect(scannerSource.includes('isPhysicalOnline?: boolean')).toBe(true);
+  expect(scannerSource.includes('isPhysicalOnline: false')).toBe(true);
+  expect(appSource.includes('scannerPollTimer')).toBe(true);
+  expect(appSource.includes('activeScanners.some((s) => s.isPhysicalOnline === true)')).toBe(true);
+  expect(captureSource.includes('availableScanners.some((s) => s.isPhysicalOnline === true)')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

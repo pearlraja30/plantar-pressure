@@ -2528,6 +2528,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.107`.
 
+---
+
+## 83. ACTIVITY: REAL-TIME PHYSICAL PRINTER/SCANNER CONNECTIVITY (v1.0.108)
+- **Date**: 2026-12-02
+- **Version**: `1.0.108`
+- **Scope**: Updated `electron/main.cjs` (`WorkOffline`, `PnPEntity.Present`, macOS printer status), `src/services/hardwareScannerService.ts` (`isPhysicalOnline`), `src/components/podoload/PodoLoadApp.tsx` (5s `scannerPollTimer` + `focus`/`devicechange` + `isPhysicalOnline === true` footer check), and `src/components/podoload/PodoLoadCapture.tsx` (`isScannerAttached` online check).
+
+### 83.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **145/145** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.108`.
+
 
 
 
