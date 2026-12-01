@@ -6838,6 +6838,21 @@ it("Verifies PodoLoadHeader and PodoLoadApp implement 6-step workflow (1 Registr
   expect(resultsSource.includes('Back to 3D view')).toBe(true);
 });
 
+console.log("\n--- SECTION 63: Manual Doctor Comments Editing, Persistence & Saved-Only Print/PDF ---");
+
+it("Verifies PodoLoadReport supports manual doctor comment editing, Save Comments persistence, and prints/exports savedComments only", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+
+  expect(reportSource.includes('const [savedComments, setSavedComments]')).toBe(true);
+  expect(reportSource.includes('const handleSaveComments = ()')).toBe(true);
+  expect(reportSource.includes('Save Comments')).toBe(true);
+  expect(reportSource.includes('comments={deduplicateSentences(savedComments)}')).toBe(true);
+  expect(reportSource.includes('comments: deduplicateSentences(savedComments)')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

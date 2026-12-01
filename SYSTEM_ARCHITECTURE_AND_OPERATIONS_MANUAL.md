@@ -796,6 +796,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Computed `heelVertex`, `toeVertex`, and `ballP1`–`ballP2` (`52%–72%`) directly on active `rawMaskBin` pixels (`flushPts`), removed extra outline/axis/heel lines, and rendered only the single Max Height, single Max Width, and `HIGH IMPRESSION` peak drop.
 2. **Verification**: **143/143** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.105`).
 
+### 16.36 Manual Doctor Comments & Saved-Only Print/PDF (v1.0.106)
+1. **Doctor Comments Lifecycle (`PodoLoadReport.tsx`)**:
+   - Added `savedComments`, `isCommentsDirty`, `handleSaveComments()`, and a dedicated `Save Comments` button; bound `PodoLoadReportPages`, `window.print()`, `handleDownloadPdf()`, and `handleShareReport()` strictly to `savedComments`.
+2. **Verification**: **144/144** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.106`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

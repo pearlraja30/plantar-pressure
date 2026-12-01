@@ -24,6 +24,22 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.106] — 2026-12-02
+#### Manual Doctor Comments Editing, Explicit `Save Comments` Persistence & Saved-Only Report/PDF Printing
+
+#### 1. Clinical & Operational Problem Statement
+- **Unsaved/Unpropagated Doctor Comments (`PodoLoadReport.tsx`)**: Manual edits in the `DOCTOR COMMENTS` textarea lacked an explicit `Save Comments` action, `useEffect` could overwrite edits when `initialAutoComments` re-evaluated, `handleDownloadPdf()` omitted edited `signOff.comments`, and report preview/print rendered live unsaved draft text instead of strictly saved comments.
+
+#### 2. End-to-End Architectural Solution
+1. **Explicit `Save Comments` Workflow (`PodoLoadReport.tsx`)**: Added `savedComments`, `isManualCommentMode`, `isCommentsDirty`, and `handleSaveComments()` with a dedicated `Save Comments` button and status badge (`Auto-generated` / `Unsaved edit` / `Saved`).
+2. **Print & Export Saved Data Only (`PodoLoadReport.tsx`)**: Bound `<PodoLoadReportPages comments={deduplicateSentences(savedComments)} />`, `handleDownloadPdf()` (`savedSignOff.comments`), and `handleShareReport()` strictly to `savedComments`, with a subtle reminder when unsaved edits exist.
+
+#### 3. Verification & Test Battery
+- Added Section 63 in `scripts/unit_tests.cjs` verifying `savedComments`, `handleSaveComments`, `Save Comments`, and saved-only report/PDF propagation.
+- **144/144** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.105] — 2026-12-01
 #### Clean Minimal Overlay (Only Max Height, Max Width & Peak Drop) with Flush Active-Pixel Endpoints
 

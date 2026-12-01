@@ -7,7 +7,7 @@ import { computeSha256 } from '../../services/storageUtils';
 import { FootCaptureData } from './PodoLoadCapture';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { render3DSnapshotDataUrl } from '../../services/heatmap3DService';
-import { Download, Printer, Share2, FolderArchive, Sliders, Building2 } from 'lucide-react';
+import { Download, Printer, Share2, FolderArchive, Sliders, Building2, Save } from 'lucide-react';
 
 interface PodoLoadReportProps {
   selectedPatient?: Patient;
@@ -205,25 +205,37 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   }, [leftAnalysis, rightAnalysis, leftFoot, rightFoot, currentCase]);
 
   const [comments, setComments] = useState<string>(initialAutoComments);
+  const [savedComments, setSavedComments] = useState<string>(initialAutoComments);
+  const [isManualCommentMode, setIsManualCommentMode] = useState<boolean>(Boolean(currentCase?.signOff?.comments));
+  const [commentsSavedToast, setCommentsSavedToast] = useState<boolean>(false);
   const [uploadToCloud, setUploadToCloud] = useState<boolean>(true);
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [shareSuccess, setShareSuccess] = useState<string | null>(null);
 
-  // Synchronize auto-generated comments and signatories if currentCase updates
+  const isCommentsDirty = deduplicateSentences(comments) !== deduplicateSentences(savedComments);
+
+  // Synchronize comments and signatories when loading a different case
   useEffect(() => {
     if (currentCase) {
       if (currentCase.clinicName) setClinicName(currentCase.clinicName);
       if (currentCase.operatorName) setTechnicianName(currentCase.operatorName);
       if (currentCase.signOff?.physicianName) setDoctorName(currentCase.signOff.physicianName);
       if (currentCase.signOff?.comments) {
-        setComments(deduplicateSentences(currentCase.signOff.comments));
+        const clean = deduplicateSentences(currentCase.signOff.comments);
+        setComments(clean);
+        setSavedComments(clean);
+        setIsManualCommentMode(true);
       } else {
-        setComments(generateAutoDoctorComments(leftAnalysis, rightAnalysis, leftFoot, rightFoot, currentCase));
+        setComments(initialAutoComments);
+        setSavedComments(initialAutoComments);
+        setIsManualCommentMode(false);
       }
     } else {
       setComments(initialAutoComments);
+      setSavedComments(initialAutoComments);
+      setIsManualCommentMode(false);
     }
-  }, [currentCase?.id, initialAutoComments]);
+  }, [currentCase?.id]);
 
   // Imaging View Mode: Heatmap | Scanned Imprint | Dual
   const [reportViewMode, setReportViewMode] = useState<'heatmap' | 'raw' | 'dual'>('heatmap');
@@ -411,24 +423,38 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
       const hasRightData = Boolean(rightRawScan || activeCase.rightRawScanDataUrl);
       const hasLeftData = Boolean(leftRawScan || activeCase.rawScanDataUrl);
 
+      const savedSignOff = {
+        ...(activeCase.signOff || {}),
+        physicianName: doctorName,
+        role: activeCase.signOff?.role || 'Attending Podiatrist',
+        comments: deduplicateSentences(savedComments),
+        signedAt: activeCase.signOff?.signedAt || new Date().toISOString(),
+      };
+
       const leftCaseForPdf: AnalysisCase = {
         ...activeCase,
+        clinicName,
+        operatorName: technicianName,
         footSide: 'Left',
         rawScanDataUrl: leftRawScan || activeCase.rawScanDataUrl,
         processedHeatMapDataUrl: leftHeatmap || activeCase.processedHeatMapDataUrl,
         regionalAnalysis: leftAnalysis?.regionalAnalysis || activeCase.regionalAnalysis,
         orthoticMeasurements: leftAnalysis?.orthoticMeasurements || activeCase.orthoticMeasurements,
         manualMeasurements,
+        signOff: savedSignOff,
       };
 
       const rightCaseForPdf: AnalysisCase = {
         ...activeCase,
+        clinicName,
+        operatorName: technicianName,
         footSide: 'Right',
         rawScanDataUrl: rightRawScan || activeCase.rightRawScanDataUrl || '',
         processedHeatMapDataUrl: rightHeatmap || activeCase.rightProcessedHeatMapDataUrl || '',
         regionalAnalysis: rightAnalysis?.regionalAnalysis || (hasRightData ? activeCase.regionalAnalysis : undefined),
         orthoticMeasurements: rightAnalysis?.orthoticMeasurements || (hasRightData ? activeCase.orthoticMeasurements : undefined),
         manualMeasurements,
+        signOff: savedSignOff,
       };
 
       let lSnap = left3DSnapshot;
@@ -472,7 +498,7 @@ Age/Gender: ${patientAge} / ${patientGender}
 Date: ${examDate}
 Clinic: ${clinicName}
 Doctor: ${doctorName}
-${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
+${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` : ''}`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
@@ -501,8 +527,31 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
     }
   };
 
+  const handleSaveComments = () => {
+    const cleanComments = deduplicateSentences(comments);
+    setComments(cleanComments);
+    setSavedComments(cleanComments);
+    setIsManualCommentMode(true);
+    onSaveToArchive({
+      clinicName,
+      operatorName: technicianName,
+      manualMeasurements,
+      signOff: {
+        physicianName: doctorName,
+        role: 'Attending Podiatrist',
+        comments: cleanComments,
+        signedAt: new Date().toISOString(),
+      },
+    });
+    setCommentsSavedToast(true);
+    setTimeout(() => setCommentsSavedToast(false), 3000);
+  };
+
   const handleSaveArchive = () => {
     const cleanComments = deduplicateSentences(comments);
+    setComments(cleanComments);
+    setSavedComments(cleanComments);
+    setIsManualCommentMode(true);
     onSaveToArchive({
       clinicName,
       operatorName: technicianName,
@@ -742,7 +791,7 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
             referredBy={selectedPatient?.referringDoctor || doctorName || 'Attending Physician'}
             operatorName={technicianName}
             doctorName={doctorName}
-            comments={deduplicateSentences(comments)}
+            comments={deduplicateSentences(savedComments)}
             leftHeatmapUrl={leftImg ?? null}
             rightHeatmapUrl={rightImg ?? null}
             leftConfidence={leftAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
@@ -762,8 +811,16 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
               <h4 className="podoload-card-title" style={{ margin: 0, fontSize: '0.74rem' }}>
                 DOCTOR COMMENTS
               </h4>
-              <span className="podo-badge" style={{ backgroundColor: '#e2ecee', color: '#334e54', fontSize: '0.62rem', padding: '0.15rem 0.35rem' }}>
-                Auto-generated
+              <span
+                className="podo-badge"
+                style={{
+                  backgroundColor: isCommentsDirty ? '#fef3c7' : isManualCommentMode ? '#dcfce7' : '#e2ecee',
+                  color: isCommentsDirty ? '#92400e' : isManualCommentMode ? '#166534' : '#334e54',
+                  fontSize: '0.62rem',
+                  padding: '0.15rem 0.35rem',
+                }}
+              >
+                {isCommentsDirty ? 'Unsaved edit' : isManualCommentMode ? 'Saved' : 'Auto-generated'}
               </span>
             </div>
 
@@ -823,6 +880,21 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
                 Refer
               </button>
             </div>
+
+            <button
+              type="button"
+              className={isCommentsDirty ? 'podoload-btn-primary podoload-btn-sm' : 'podoload-btn-secondary podoload-btn-sm'}
+              style={{ width: '100%', padding: '0.32rem 0.5rem', fontSize: '0.72rem', justifyContent: 'center' }}
+              onClick={handleSaveComments}
+            >
+              <Save style={{ width: '13px', height: '13px' }} />
+              <span>{commentsSavedToast ? '✓ Comments Saved' : 'Save Comments'}</span>
+            </button>
+            {isCommentsDirty && (
+              <div style={{ fontSize: '0.62rem', color: '#b45309', lineHeight: 1.3 }}>
+                Unsaved edits — click Save Comments to include in Print / PDF.
+              </div>
+            )}
           </div>
 
           {/* Card 2: Output & Database Archive Options */}

@@ -376,6 +376,9 @@ The system includes an automated clinical verification battery covering all test
 ### 44. Minimal Flush Max-Height & Max-Width Overlay (v1.0.105)
 * **Clutter-Free Overlay (`imageProcessingService.ts`, `PodoLoadProcess.tsx`)**: Removed the red outline, green axis, and heel-width segment so only the single Maximum Height (`L:`), single Maximum Width (`W:`), and `HIGH IMPRESSION` peak drop render, with endpoints anchored flush on active `rawMaskBin` pixels (`flushPts`).
 
+### 45. Manual Doctor Comments, Save Comments & Saved-Only Print/PDF (v1.0.106)
+* **Comments Workflow (`PodoLoadReport.tsx`)**: Supports manual editing/correction of Doctor Comments with an explicit `Save Comments` button (`handleSaveComments`), status badges (`Auto-generated` / `Unsaved edit` / `Saved`), and strictly prints/exports `savedComments` in UI preview, `window.print()`, and PDF downloads.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
