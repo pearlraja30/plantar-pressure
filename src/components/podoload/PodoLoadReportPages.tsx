@@ -700,9 +700,9 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   <div style={{ fontSize: '0.54rem', color: '#475569', alignSelf: 'flex-start' }}>
                     <strong>MEASUREMENT DIAGRAM</strong><br />Dimensions in mm
                   </div>
-                  <div style={{ position: 'relative', width: '100%', height: '215px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.25rem 0' }}>
                     {(rightHeatmapUrl || leftHeatmapUrl) && (
-                      <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Foot Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
+                      <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Foot Diagram" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                     )}
                     <div style={{ position: 'absolute', left: '4px', top: '45%', fontSize: '0.54rem', fontWeight: 800, color: '#0f172a', background: 'rgba(255,255,255,0.85)', padding: '1px 3px', borderRadius: '2px' }}>
                       LEN {data.right.footLengthMm.toFixed(1)}
@@ -1044,7 +1044,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Length Measurement */}
             <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 165px', gap: '0.5rem', alignItems: 'center' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 165px', gap: '0.5rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1062,9 +1062,11 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 </tbody>
               </table>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.45rem', height: '100%', boxSizing: 'border-box' }}>
-                {(rightHeatmapUrl || leftHeatmapUrl) && (
-                  <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '285px', objectFit: 'contain' }} />
-                )}
+                <div style={{ width: '100%', height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
+                  {(rightHeatmapUrl || leftHeatmapUrl) && (
+                    <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
+                  )}
+                </div>
                 <div style={{ fontSize: '0.5rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>L01–L15 referenced to heel baseline</div>
               </div>
             </div>
@@ -1089,9 +1091,11 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 </tbody>
               </table>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.45rem', height: '100%', boxSizing: 'border-box' }}>
-                {(leftHeatmapUrl || rightHeatmapUrl) && (
-                  <img src={leftHeatmapUrl || rightHeatmapUrl || ''} alt="Width Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '190px', objectFit: 'contain' }} />
-                )}
+                <div style={{ width: '100%', height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
+                  {(leftHeatmapUrl || rightHeatmapUrl) && (
+                    <img src={leftHeatmapUrl || rightHeatmapUrl || ''} alt="Width Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
+                  )}
+                </div>
                 <div style={{ fontSize: '0.5rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>W01–W09 transverse axis span</div>
               </div>
             </div>

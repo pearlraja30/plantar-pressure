@@ -760,6 +760,12 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Applied `morphologicalClose` on active plantar pixels (`mask[i] > 0.5 && smoothed[i] >= 0.05`) before `traceAllOutlines`, aggregated `silhouettePts`, and scanned transverse slices perpendicular to `footAxisDir` across `50%–82%` of foot length from `heelVertex` for `ballP1`–`ballP2`.
 2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.98`).
 
+### 16.29 Full-Box Report Diagrams, Uniform Sizing & Smooth 3D Surface Framing (v1.0.99)
+1. **Report Layout & 3D Rendering (`PodoLoadReportPages.tsx`, `heatmap3DService.ts`, `PodoLoad3DView.tsx`)**:
+   - Expanded Page 2 `B FOOT DIAGRAM` (`flex: 1; minHeight: 260px`) and standardized Page 4 `Length`/`Width` diagram frames (`210px`).
+   - Added 2-pass 3×3 grid smoothing + 2-ring boundary bevel taper, 3-point studio lighting, and bounding-sphere FOV camera framing in `render3DSnapshotDataUrl`.
+2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.99`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

@@ -290,6 +290,55 @@ export function buildThreeJSFootGeometry(
   baseHeight = 6
 ): THREE.BufferGeometry {
   const { width: W, height: H, values, mask } = grid;
+
+  // Smooth interior pressure transitions (2-pass 3x3 weighted filter) and taper outer boundary rings
+  // so the 3D surface slopes cleanly into the plinth without jagged pixel-cliff walls.
+  let smoothVals = new Float32Array(values);
+  for (let pass = 0; pass < 2; pass++) {
+    const next = new Float32Array(smoothVals);
+    for (let j = 1; j < H - 1; j++) {
+      for (let i = 1; i < W - 1; i++) {
+        const cIdx = j * W + i;
+        if (mask[cIdx] === 0) continue;
+        let sum = smoothVals[cIdx] * 4;
+        let wSum = 4;
+        const neighbors = [cIdx - 1, cIdx + 1, cIdx - W, cIdx + W];
+        for (const nb of neighbors) {
+          if (mask[nb] === 1) {
+            sum += smoothVals[nb];
+            wSum += 1;
+          }
+        }
+        next[cIdx] = sum / wSum;
+      }
+    }
+    smoothVals = next;
+  }
+
+  const ring1 = new Uint8Array(W * H);
+  const ring2 = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const cIdx = j * W + i;
+      if (mask[cIdx] === 0) continue;
+      if (
+        i === 0 || i === W - 1 || j === 0 || j === H - 1 ||
+        mask[cIdx - 1] === 0 || mask[cIdx + 1] === 0 || mask[cIdx - W] === 0 || mask[cIdx + W] === 0
+      ) {
+        ring1[cIdx] = 1;
+      }
+    }
+  }
+  for (let j = 1; j < H - 1; j++) {
+    for (let i = 1; i < W - 1; i++) {
+      const cIdx = j * W + i;
+      if (mask[cIdx] === 0 || ring1[cIdx] === 1) continue;
+      if (ring1[cIdx - 1] === 1 || ring1[cIdx + 1] === 1 || ring1[cIdx - W] === 1 || ring1[cIdx + W] === 1) {
+        ring2[cIdx] = 1;
+      }
+    }
+  }
+
   const T = new Int32Array(W * H).fill(-1);
   let n = 0;
   const pos: number[] = [];
@@ -299,10 +348,12 @@ export function buildThreeJSFootGeometry(
     for (let i = 0; i < W; i++) {
       const idx = j * W + i;
       if (mask[idx] === 0) continue;
-      const v = values[idx];
+      const vRaw = smoothVals[idx];
+      const taper = ring1[idx] ? 0.22 : ring2[idx] ? 0.62 : 1.0;
+      const v = vRaw * taper;
       T[idx] = n++;
       pos.push(i - W / 2, baseHeight + heightScale * v, j - H / 2);
-      const [r, g, b] = jetRgbFloat(v);
+      const [r, g, b] = jetRgbFloat(vRaw);
       col.push(r, g, b);
     }
   }
@@ -367,10 +418,10 @@ export function buildThreeJSFootGeometry(
       pos[3 * w], 0, pos[3 * w + 2]
     );
     C.push(
-      col[3 * u], col[3 * u + 1], col[3 * u + 2],
-      col[3 * w], col[3 * w + 1], col[3 * w + 2],
-      0.3, 0.34, 0.42,
-      0.3, 0.34, 0.42
+      col[3 * u] * 0.45 + 0.16, col[3 * u + 1] * 0.45 + 0.20, col[3 * u + 2] * 0.45 + 0.26,
+      col[3 * w] * 0.45 + 0.16, col[3 * w + 1] * 0.45 + 0.20, col[3 * w + 2] * 0.45 + 0.26,
+      0.16, 0.20, 0.28,
+      0.16, 0.20, 0.28
     );
     I.push(m, m + 1, m + 2, m + 1, m + 3, m + 2);
     m += 4;
@@ -406,9 +457,9 @@ export async function render3DSnapshotDataUrl(
     background?: string;
   } = {}
 ): Promise<string> {
-  const grid = await extract3DIntensityGrid(heatmapDataUrl, { targetMaxGrid: 180 });
-  const heightScale = options.heightScale ?? 46;
-  const baseHeight = 2;
+  const grid = await extract3DIntensityGrid(heatmapDataUrl, { targetMaxGrid: 220 });
+  const heightScale = options.heightScale ?? 42;
+  const baseHeight = 3;
   const renderW = options.width ?? 520;
   const renderH = options.height ?? 640;
 
@@ -429,30 +480,39 @@ export async function render3DSnapshotDataUrl(
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, renderW / renderH, 1, 5000);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 0.95));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.55);
-  sun.position.set(-200, 400, 300);
+  scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.65);
+  sun.position.set(-220, 420, 280);
   scene.add(sun);
+  const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.35);
+  fillLight.position.set(240, 260, -200);
+  scene.add(fillLight);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.25);
+  rimLight.position.set(0, 180, -340);
+  scene.add(rimLight);
 
   const geometry = buildThreeJSFootGeometry(grid, heightScale, baseHeight);
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.6,
-    metalness: 0,
+    roughness: 0.45,
+    metalness: 0.05,
     side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
 
-  const yaw = options.yaw ?? -0.55;
-  const pitch = options.pitch ?? 0.78;
+  const yaw = options.yaw ?? -0.52;
+  const pitch = options.pitch ?? 0.72;
   const size = new THREE.Vector3(grid.width, baseHeight + heightScale, grid.height);
   if (geometry.boundingBox) {
     geometry.boundingBox.getSize(size);
   }
-  const maxDim = Math.max(size.x, size.y * 1.4, size.z, 120);
-  const dist = options.dist ?? maxDim * 1.55;
-  const targetY = size.y * 0.35;
+  const radius = Math.max(size.length() * 0.5, 60);
+  const fovRad = THREE.MathUtils.degToRad(camera.fov);
+  const fovH = 2 * Math.atan(Math.tan(fovRad / 2) * (renderW / renderH));
+  const minFov = Math.min(fovRad, fovH);
+  const dist = options.dist ?? (radius / Math.sin(minFov / 2)) * 1.14;
+  const targetY = size.y * 0.36;
 
   camera.position.set(
     dist * Math.cos(pitch) * Math.sin(yaw),

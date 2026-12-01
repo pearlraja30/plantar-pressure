@@ -24,6 +24,24 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.99] — 2026-12-01
+#### Full-Box Report Diagram Fit, Uniform Page 4 Diagram Sizing & Smooth Plinth-Beveled 3D Surface Framing
+
+#### 1. Clinical & Operational Problem Statement
+- **Page 2 `B FOOT DIAGRAM` Gap (`PodoLoadReportPages.tsx`)**: The inner diagram container was pinned to `height: 215px` / `maxHeight: 210px` inside a full-height stretched card, leaving large empty whitespace above and below the foot diagram.
+- **Page 4 `Length` vs `Width` Diagram Size Mismatch (`PodoLoadReportPages.tsx`)**: `Length` used `alignItems: 'center'` + `maxHeight: '285px'` while `Width` used `alignItems: 'stretch'` + `maxHeight: '190px'`, causing the two reference diagrams to render at noticeably different sizes.
+- **Page 5 & Interactive 3D Surface Clipping & Jagged Edges (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**: Sharp mask-boundary height jumps created stair-stepped vertical stripes on side walls, single-directional lighting flattened contrast at side angles, and `dist = maxDim * 1.55` clipped the right foot at the right edge of the 3D snapshot card.
+
+#### 2. End-to-End Architectural Solution
+1. **Report Diagram Box Fit & Uniformity (`PodoLoadReportPages.tsx`)**: Converted Page 2 `B FOOT DIAGRAM` inner image wrapper to `flex: 1; minHeight: 260px` (`width: 100%; height: 100%; objectFit: contain`) so it fills the stretched card, and standardized both Page 4 `Length` and `Width` reference containers to identical `alignItems: 'stretch'` + `210px` height frames.
+2. **Smooth 3D Surface & Bounding-Sphere Framing (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**: Added 2-pass 3×3 weighted interior smoothing + 2-ring boundary bevel taper (`ring1: 0.22`, `ring2: 0.62`), blended neutral-slate plinth side walls, added 3-point studio lighting (`HemisphereLight` + key/fill/rim `DirectionalLight`) with `roughness: 0.45, metalness: 0.05`, and computed snapshot camera distance from the 3D bounding-sphere radius against `min(fovY, fovX)` (`(radius / Math.sin(minFov / 2)) * 1.14`) so no angle clips.
+
+#### 3. Verification & Test Battery
+- Updated Section 60 in `scripts/unit_tests.cjs` to assert boundary bevel taper (`ring1`/`ring2`) and bounding-sphere camera fit (`radius / Math.sin(minFov / 2)`).
+- **141/141** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean Vite build, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.98] — 2026-12-01
 #### Unified Plantar Silhouette Outline (`morphologicalClose`) & True Transverse Forefoot/Ball Width Slicing
 

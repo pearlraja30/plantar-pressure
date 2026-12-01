@@ -2393,6 +2393,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.98`.
 
+---
+
+## 74. ACTIVITY: FULL-BOX REPORT DIAGRAMS, UNIFORM SIZING & SMOOTH 3D SURFACE FRAMING (v1.0.99)
+- **Date**: 2026-12-01
+- **Version**: `1.0.99`
+- **Scope**: Expanded Page 2 `B FOOT DIAGRAM` and unified Page 4 `Length`/`Width` diagram frame heights (`210px`) in `PodoLoadReportPages.tsx`; added 2-pass interior smoothing, 2-ring boundary bevel tapering, 3-point studio lighting, and bounding-sphere FOV camera fitting in `heatmap3DService.ts` and `PodoLoad3DView.tsx`.
+
+### 74.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **141/141** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.99`.
+
 
 
 

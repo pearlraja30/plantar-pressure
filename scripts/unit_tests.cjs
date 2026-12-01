@@ -6792,9 +6792,11 @@ it("Verifies PodoLoadReport and PodoLoadApp eliminate synthetic image fallbacks 
   expect(appSource.includes('generateSyntheticFootprintHeatmap')).toBe(false);
   expect(appSource.includes('generateSyntheticHarrisMatScan')).toBe(false);
 
-  // 2. 3D geometry centers on actual bounding box and uses upright isometric camera
+  // 2. 3D geometry centers on actual bounding box and uses upright isometric camera with bounding-sphere fit & smooth taper
   expect(h3dSource.includes('geometry.translate(-center.x, 0, -center.z)')).toBe(true);
-  expect(h3dSource.includes('const yaw = options.yaw ?? -0.55')).toBe(true);
+  expect(h3dSource.includes('const yaw = options.yaw ?? -0.52')).toBe(true);
+  expect(h3dSource.includes('ring1[idx] ? 0.22 : ring2[idx] ? 0.62 : 1.0')).toBe(true);
+  expect(h3dSource.includes('radius / Math.sin(minFov / 2)')).toBe(true);
   expect(view3dSource.includes('const HOME_CAM = { yaw: -0.55, pitch: 0.78, dist: 380 }')).toBe(true);
 });
 

@@ -167,10 +167,16 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
     cameraRef.current = camera;
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 0.95));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.55);
-    sun.position.set(-200, 400, 300);
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.85));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.65);
+    sun.position.set(-220, 420, 280);
     scene.add(sun);
+    const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.35);
+    fillLight.position.set(240, 260, -200);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.25);
+    rimLight.position.set(0, 180, -340);
+    scene.add(rimLight);
 
     const group = new THREE.Group();
     scene.add(group);
@@ -283,8 +289,8 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
 
     const material = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.6,
-      metalness: 0,
+      roughness: 0.45,
+      metalness: 0.05,
       side: THREE.DoubleSide,
       wireframe,
     });
