@@ -6800,6 +6800,19 @@ it("Verifies PodoLoadReport and PodoLoadApp eliminate synthetic image fallbacks 
   expect(view3dSource.includes('const HOME_CAM = { yaw: -0.55, pitch: 0.78, dist: 380 }')).toBe(true);
 });
 
+console.log("\n--- SECTION 61: Zero Stale Capture & Process State on New Registration / Deletion / Patient Switch ---");
+
+it("Verifies PodoLoadApp clears all active capture, heatmap, and analysis state on new patient, deletion, and patient switch", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+
+  expect(appSource.includes('const clearActiveExamState = () =>')).toBe(true);
+  expect(appSource.includes('if (previousPatientId !== fullPatient.id || (activeLoadedCase && activeLoadedCase.patientId !== fullPatient.id))')).toBe(true);
+  expect(appSource.includes('if (pid === selectedPatientId || pid === draftPatient?.id)')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

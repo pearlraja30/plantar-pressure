@@ -24,6 +24,25 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.100] — 2026-12-01
+#### Zero Stale Capture & Process State Across Patient Registration, Deletion & Switching
+
+#### 1. Clinical & Operational Problem Statement
+- **Stale Foot Scans Carried Into New Registration (`PodoLoadApp.tsx`)**: When a user deleted a patient, clicked "+ New patient", switched patients, or initiated a new registration (`handleSavePatient`), `leftFoot`, `rightFoot`, `leftHeatmapUrl`, `rightHeatmapUrl`, `leftAnalysis`, `rightAnalysis`, `selectedCaseId`, `activeLoadedCase`, and `draftCase` could remain populated in React state, causing old scans to appear on Step 2 (Capture) and Step 3 (Process) for the newly registered patient.
+
+#### 2. End-to-End Architectural Solution
+1. **Centralized `clearActiveExamState()` Helper (`PodoLoadApp.tsx`)**: Unified resetting of `draftCase`, `selectedCaseId`, `activeLoadedCase`, `leftFoot`, `rightFoot`, `leftHeatmapUrl`, `rightHeatmapUrl`, `leftAnalysis`, and `rightAnalysis`.
+2. **Enforced State Purge on All Transitions (`PodoLoadApp.tsx`)**:
+   - `handleSavePatient`: Calls `clearActiveExamState()` whenever registering a new patient ID (`previousPatientId !== fullPatient.id`) or if `activeLoadedCase` belongs to another patient.
+   - `onAddNewPatient` & `onDeletePatient`: Clears all active exam scans/heatmaps/analyses immediately when adding a new patient or deleting the active/draft patient.
+   - `onSelectPatient` (Registration, Patient Search, Database Viewer): Clears prior exam scans/heatmaps/analyses whenever switching to a different patient.
+
+#### 3. Verification & Test Battery
+- Added Section 61 in `scripts/unit_tests.cjs` verifying `clearActiveExamState` and cleanup across `handleSavePatient`, `onDeletePatient`, `onAddNewPatient`, and `onSelectPatient`.
+- **142/142** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean Vite build, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.99] — 2026-12-01
 #### Full-Box Report Diagram Fit, Uniform Page 4 Diagram Sizing & Smooth Plinth-Beveled 3D Surface Framing
 

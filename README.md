@@ -355,6 +355,9 @@ The system includes an automated clinical verification battery covering all test
 * **Page 2 & Page 4 Diagram Fit (`PodoLoadReportPages.tsx`)**: Expands Page 2 `B FOOT DIAGRAM` with `flex: 1` to fill its full card height and unifies Page 4 `Length` & `Width` diagram frames to identical `210px` `object-fit: contain` sizing.
 * **Smooth 3D Surface & Unclipped Framing (`heatmap3DService.ts`, `PodoLoad3DView.tsx`)**: Adds 2-pass interior smoothing, 2-ring boundary bevel tapering, neutral-slate plinth side walls, 3-point studio lighting, and bounding-sphere camera fitting (`min(fovY, fovX)`) so 3D views render cleanly from every angle.
 
+### 39. Zero Stale Capture & Process State on New Registration / Deletion (v1.0.100)
+* **Guaranteed Clean Exam State (`PodoLoadApp.tsx`)**: Centralizes `clearActiveExamState()` and clears all `leftFoot`/`rightFoot`, `leftHeatmapUrl`/`rightHeatmapUrl`, `leftAnalysis`/`rightAnalysis`, `selectedCaseId`, `activeLoadedCase`, and `draftCase` state on "+ New patient", active patient deletion, patient switching, and new patient registration.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

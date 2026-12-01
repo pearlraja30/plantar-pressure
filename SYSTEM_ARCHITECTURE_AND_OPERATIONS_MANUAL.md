@@ -766,6 +766,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added 2-pass 3×3 grid smoothing + 2-ring boundary bevel taper, 3-point studio lighting, and bounding-sphere FOV camera framing in `render3DSnapshotDataUrl`.
 2. **Verification**: **141/141** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.99`).
 
+### 16.30 Zero Stale Capture & Process State Across Exam Transitions (v1.0.100)
+1. **State Hygiene (`PodoLoadApp.tsx`)**:
+   - Added `clearActiveExamState()` and invoked it on `handleSavePatient` (new patient ID or mismatched loaded case), `onAddNewPatient`, `onDeletePatient` (when active/draft patient is deleted), and `onSelectPatient` (when switching patients).
+2. **Verification**: **142/142** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.100`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

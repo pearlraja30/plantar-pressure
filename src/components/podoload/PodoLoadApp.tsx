@@ -247,10 +247,8 @@ export function PodoLoadApp() {
   const [isSessionLocked, setIsSessionLocked] = useState<boolean>(() => !dbService.hasActiveSession());
   const [isStandbyModalOpen, setIsStandbyModalOpen] = useState<boolean>(true);
 
-  const handlePurgeSessionData = () => {
-    // Zero Stale Data Guarantee:
-    // Reset all in-memory clinical examination, scan, heatmap, and patient states
-    setSelectedPatientId('');
+  const clearActiveExamState = () => {
+    setDraftCase(null);
     setSelectedCaseId('');
     setActiveLoadedCase(null);
     setLeftFoot(null);
@@ -259,6 +257,14 @@ export function PodoLoadApp() {
     setRightHeatmapUrl(null);
     setLeftAnalysis(null);
     setRightAnalysis(null);
+  };
+
+  const handlePurgeSessionData = () => {
+    // Zero Stale Data Guarantee:
+    // Reset all in-memory clinical examination, scan, heatmap, and patient states
+    setDraftPatient(null);
+    setSelectedPatientId('');
+    clearActiveExamState();
     setGlobalSearch('');
     setCurrentStep(1);
     setCurrentSection('registration');
@@ -709,6 +715,10 @@ export function PodoLoadApp() {
       hospitalId: patientRecord.hospitalId || activeHosp.id,
       hospitalName: patientRecord.hospitalName || activeHosp.name,
     };
+    const previousPatientId = draftPatient?.id || selectedPatientId;
+    if (previousPatientId !== fullPatient.id || (activeLoadedCase && activeLoadedCase.patientId !== fullPatient.id)) {
+      clearActiveExamState();
+    }
     setDraftPatient(fullPatient);
     setSelectedPatientId(fullPatient.id);
 
@@ -1364,7 +1374,14 @@ export function PodoLoadApp() {
               cases={cases}
               selectedPatient={selectedPatient}
               onSavePatient={handleSavePatient}
-              onSelectPatient={(p) => setSelectedPatientId(p ? p.id : '')}
+              onSelectPatient={(p) => {
+                const nextId = p ? p.id : '';
+                if (nextId !== selectedPatientId) {
+                  setDraftPatient(null);
+                  clearActiveExamState();
+                }
+                setSelectedPatientId(nextId);
+              }}
               onSelectReport={(cid, step = 5) => handleSelectReport(cid, step)}
               onStartNewReportForPatient={handleStartNewReportForPatient}
               onCancel={handleCancelExamToHome}
@@ -1464,14 +1481,19 @@ export function PodoLoadApp() {
               patients={patients}
               cases={cases}
               selectedPatientId={selectedPatientId}
-              onSelectPatient={(p) => setSelectedPatientId(p.id)}
+              onSelectPatient={(p) => {
+                if (p.id !== selectedPatientId) {
+                  setDraftPatient(null);
+                  clearActiveExamState();
+                }
+                setSelectedPatientId(p.id);
+              }}
               onSelectCase={(cid, step = 5) => handleSelectReport(cid, step)}
               onStartNewExamForPatient={handleStartNewReportForPatient}
               onAddNewPatient={() => {
                 setDraftPatient(null);
-                setDraftCase(null);
                 setSelectedPatientId('');
-                setSelectedCaseId('');
+                clearActiveExamState();
                 setCurrentStep(1);
                 setCurrentSection('registration');
               }}
@@ -1479,6 +1501,11 @@ export function PodoLoadApp() {
                 setPatients((prev) => prev.filter((p) => p.id !== pid));
                 setCases((prev) => prev.filter((c) => c.patientId !== pid));
                 dbService.deletePatient(pid);
+                if (pid === selectedPatientId || pid === draftPatient?.id) {
+                  setDraftPatient(null);
+                  setSelectedPatientId('');
+                  clearActiveExamState();
+                }
               }}
             />
           )}
@@ -1505,6 +1532,10 @@ export function PodoLoadApp() {
             currentUser.role === 'admin' ? (
               <PodoLoadDatabaseViewer
                 onSelectPatient={(p) => {
+                  if (p.id !== selectedPatientId) {
+                    setDraftPatient(null);
+                    clearActiveExamState();
+                  }
                   setSelectedPatientId(p.id);
                   setCurrentStep(1);
                   setCurrentSection('registration');
