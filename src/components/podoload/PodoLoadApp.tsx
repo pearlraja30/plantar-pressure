@@ -703,7 +703,7 @@ export function PodoLoadApp() {
     } else if (currentUser.role === 'superadmin') {
       setCurrentSection('superadmin');
     } else {
-      setCurrentSection('patient_search');
+      setCurrentSection('registration');
     }
   };
 
@@ -1677,13 +1677,13 @@ export function PodoLoadApp() {
       <ConfirmDiscardModal
         isOpen={showCancelExamModal}
         title="Cancel Current Examination?"
-        message="Do you want to confirm this cancel? All unsaved scans, heatmaps, and exam measurements will be cleared and you will return to the Home page."
+        message="Do you want to confirm this cancel? All unsaved scans, heatmaps, and examination measurements will be cleared and you will return to the Registration menu."
         detailText={
           selectedPatient?.name
             ? `Active Patient: ${selectedPatient.name} (${selectedPatient.mrn})`
             : undefined
         }
-        confirmLabel="Yes, Cancel & Go Home"
+        confirmLabel="Yes, Cancel & Go to Registration"
         cancelLabel="Keep Working"
         onConfirm={handleCancelExamToHome}
         onCancel={() => setShowCancelExamModal(false)}

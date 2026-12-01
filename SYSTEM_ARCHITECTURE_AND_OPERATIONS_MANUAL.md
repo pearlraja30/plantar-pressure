@@ -776,6 +776,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Increased `morphologicalClose` radius to `Math.max(10, Math.round(Math.min(width, height) * 0.085))`, stroked the unified `mainOutline`, constrained ball-width transverse slicing to `52%–72%` of foot length, and prevented `HIGH IMPRESSION` / `W:` tag overlap.
 2. **Verification**: **142/142** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.101`).
 
+### 16.32 Cancel Routing to Registration & `Examination` Terminology (v1.0.102)
+1. **Workflow Routing & Labels (`PodoLoadApp.tsx`, `PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`, `PodoLoadResults.tsx`, `PodoLoadReport.tsx`, `PodoLoad3DView.tsx`, `PodoLoadPatientSearch.tsx`)**:
+   - Updated `handleCancelExamToHome` to return technicians to `registration` after clearing unsaved state and standardized `Cancel Examination`, `Finish examination`, and `Start new examination` button labels.
+2. **Verification**: **142/142** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.102`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

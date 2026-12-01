@@ -6605,11 +6605,13 @@ it("Verifies ConfirmDiscardModal, Registration Cancel reset & Home routing, and 
   const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
   const adminSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadAdmin.tsx'), 'utf8');
 
-  expect(captureSource.includes('Cancel Exam')).toBe(true);
-  expect(processSource.includes('Cancel Exam')).toBe(true);
-  expect(view3dSource.includes('Cancel Exam')).toBe(true);
-  expect(resultsSource.includes('Cancel Exam')).toBe(true);
-  expect(reportSource.includes('Cancel Exam')).toBe(true);
+  expect(captureSource.includes('Cancel Examination')).toBe(true);
+  expect(processSource.includes('Cancel Examination')).toBe(true);
+  expect(view3dSource.includes('Cancel Examination')).toBe(true);
+  expect(resultsSource.includes('Cancel Examination')).toBe(true);
+  expect(reportSource.includes('Cancel Examination')).toBe(true);
+  expect(reportSource.includes('Finish examination')).toBe(true);
+  expect(appSource.includes("setCurrentSection('registration');")).toBe(true);
 
   // Admin sub-menu Cancel buttons clear entered fields
   expect(adminSource.includes("setShowAddTech(false);\n                          setNewTechName('')")).toBe(true);

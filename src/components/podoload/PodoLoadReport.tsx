@@ -1001,7 +1001,7 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
               style={{ color: '#dc2626', borderColor: '#fca5a5' }}
               onClick={onCancelExam}
             >
-              Cancel Exam
+              Cancel Examination
             </button>
           )}
         </div>
@@ -1011,7 +1011,7 @@ ${comments ? `\nDoctor Comments:\n${deduplicateSentences(comments)}` : ''}`;
           className="podoload-btn-primary"
           onClick={onFinishExam}
         >
-          Finish exam
+          Finish examination
         </button>
       </div>
     </div>

@@ -363,7 +363,7 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
                   }
                 }}
               >
-                Start new exam
+                Start new examination
               </button>
             </div>
           </div>
@@ -511,7 +511,7 @@ export const PodoLoadPatientSearch: React.FC<PodoLoadPatientSearchProps> = ({
                   <tr>
                     <td colSpan={6} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#657e84', fontSize: '0.78rem' }}>
                       {allPatientExams.length === 0
-                        ? 'No examination history recorded yet for this patient. Click "Start new exam" above to begin.'
+                        ? 'No examination history recorded yet for this patient. Click "Start new examination" above to begin.'
                         : 'No examinations match the selected time filter.'}
                     </td>
                   </tr>

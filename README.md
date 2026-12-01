@@ -362,6 +362,10 @@ The system includes an automated clinical verification battery covering all test
 * **Unified Whole-Foot Red Outline (`imageProcessingService.ts`)**: Increases `morphologicalClose` radius (`0.085 * min(w, h)`) to bridge toe-sulcus gaps into one smooth `mainOutline` outer envelope wrapping all 5 toes, ball, and heel.
 * **Anatomical Ball Width & Clear Callouts (`imageProcessingService.ts`)**: Constrains transverse ball-width slicing to `52%–72%` from `heelVertex` (never entering the toe web space) and shifts `HIGH IMPRESSION` callouts away from `W:` tags.
 
+### 41. Cancel Routes to Registration & Examination Button Terminology (v1.0.102)
+* **Cancel Routing (`PodoLoadApp.tsx`)**: Canceling during an active examination clears all unsaved drafts/scans and navigates directly back to the `registration` menu.
+* **Consistent Terminology**: Standardized `Cancel Examination`, `Finish examination`, and `Start new examination` button labels across all exam and patient views.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

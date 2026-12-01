@@ -24,6 +24,23 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.102] — 2026-12-01
+#### Cancel Examination Routes to Registration Menu & Button Labels Standardized (`Exam` → `Examination`)
+
+#### 1. Clinical & Operational Problem Statement
+- **Cancel Navigation (`PodoLoadApp.tsx`)**: Canceling an active examination routed technicians to `patient_search` instead of returning directly to the `registration` menu.
+- **Button Terminology (`PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`, `PodoLoadResults.tsx`, `PodoLoadReport.tsx`, `PodoLoad3DView.tsx`, `PodoLoadPatientSearch.tsx`)**: Action buttons used abbreviated `Exam` wording (`Cancel Exam`, `Finish exam`, `Start new exam`) instead of `Examination`.
+
+#### 2. End-to-End Architectural Solution
+1. **Registration Redirect on Cancel (`PodoLoadApp.tsx`)**: Updated `handleCancelExamToHome` so technicians return directly to `setCurrentSection('registration')`, and updated `ConfirmDiscardModal` copy to reflect returning to the Registration menu.
+2. **Standardized `Examination` Labels**: Renamed `Cancel Exam` → `Cancel Examination` across Capture, Process, 3D View, Results, and Report; renamed `Finish exam` → `Finish examination` on Report; renamed `Start new exam` → `Start new examination` in Patient Search.
+
+#### 3. Verification & Test Battery
+- Updated Section 54 in `scripts/unit_tests.cjs` to assert `Cancel Examination`, `Finish examination`, and `setCurrentSection('registration')`.
+- **142/142** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean Vite build, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.101] — 2026-12-01
 #### Toe-Sulcus Unified Foot Envelope, Anatomical 52%–72% Ball Width Slice & Non-Overlapping Peak Callout
 

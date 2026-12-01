@@ -752,7 +752,7 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
               style={{ color: '#dc2626', borderColor: '#fca5a5' }}
               onClick={onCancelExam}
             >
-              Cancel Exam
+              Cancel Examination
             </button>
           )}
         </div>

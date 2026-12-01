@@ -728,7 +728,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
               style={{ color: '#dc2626', borderColor: '#fca5a5' }}
               onClick={onCancelExam}
             >
-              Cancel Exam
+              Cancel Examination
             </button>
           )}
         </div>
