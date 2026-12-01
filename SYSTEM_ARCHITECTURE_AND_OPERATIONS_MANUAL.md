@@ -771,6 +771,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added `clearActiveExamState()` and invoked it on `handleSavePatient` (new patient ID or mismatched loaded case), `onAddNewPatient`, `onDeletePatient` (when active/draft patient is deleted), and `onSelectPatient` (when switching patients).
 2. **Verification**: **142/142** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.100`).
 
+### 16.31 Toe-Sulcus Unified Envelope & 52%–72% Anatomical Ball Slice (v1.0.101)
+1. **Whole-Foot Envelope & Ball Width (`imageProcessingService.ts`)**:
+   - Increased `morphologicalClose` radius to `Math.max(10, Math.round(Math.min(width, height) * 0.085))`, stroked the unified `mainOutline`, constrained ball-width transverse slicing to `52%–72%` of foot length, and prevented `HIGH IMPRESSION` / `W:` tag overlap.
+2. **Verification**: **142/142** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.101`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

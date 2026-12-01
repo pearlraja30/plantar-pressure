@@ -1366,10 +1366,10 @@ export async function processHarrisMatScan(
   // Build Podo I Mat Geometric Outline, Heel PCA Axis, Length/Breadth Segments & Max-Peak Line Drop in crop coordinates
   const rawMaskBin = new Uint8Array(width * height);
   for (let i = 0; i < width * height; i++) {
-    rawMaskBin[i] = mask[i] > 0.5 && smoothed[i] >= 0.05 ? 1 : 0;
+    rawMaskBin[i] = mask[i] > 0.5 && smoothed[i] >= 0.04 ? 1 : 0;
   }
-  // Morphologically close small gaps between toes, forefoot, and arch so the whole foot forms one unified silhouette
-  const closeRadius = Math.max(6, Math.round(Math.min(width, height) * 0.045));
+  // Morphologically close toe-sulcus gaps and inter-toe spacing so all 5 toes + ball + heel form one unified silhouette
+  const closeRadius = Math.max(10, Math.round(Math.min(width, height) * 0.085));
   const maskBin = morphologicalClose(rawMaskBin, width, height, closeRadius);
   const tracedOutlines = traceAllOutlines(maskBin, width, height);
   let mainOutline: Point2D[] = [];
@@ -1428,7 +1428,7 @@ export async function processHarrisMatScan(
     heelP2 = heelWidthHits[heelWidthHits.length - 1];
   }
 
-  // Ball breadth segment: scan transverse slices perpendicular to the foot principal axis across the forefoot/ball zone (50%-82% from heel)
+  // Ball breadth segment: scan transverse slices perpendicular to the foot principal axis across the anatomical metatarsal/ball zone (52%-72% from heel)
   const footLenPxGeo = Math.max(1, Math.hypot(toeVertex.x - heelVertex.x, toeVertex.y - heelVertex.y));
   const footAxisPca = silhouettePts.length >= 5 ? computePCA(silhouettePts) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
   const axisMean = footAxisPca.mean;
@@ -1440,7 +1440,7 @@ export async function processHarrisMatScan(
   let bestBallSpan = 0;
 
   if (mainOutline.length >= 3) {
-    for (let t = 0.50; t <= 0.82; t += 0.015) {
+    for (let t = 0.52; t <= 0.72; t += 0.015) {
       const sliceOrigin: Point2D = {
         x: heelVertex.x + t * (toeVertex.x - heelVertex.x),
         y: heelVertex.y + t * (toeVertex.y - heelVertex.y),
@@ -1534,18 +1534,16 @@ export async function processHarrisMatScan(
         const dotR = lw * 1.8;
 
         // 1. Red foot outline
-        for (const poly of tracedOutlines) {
-          if (poly.length >= 15) {
-            actx.beginPath();
-            actx.moveTo(poly[0].x - cropX0, poly[0].y - cropY0);
-            for (let i = 1; i < poly.length; i++) {
-              actx.lineTo(poly[i].x - cropX0, poly[i].y - cropY0);
-            }
-            actx.closePath();
-            actx.strokeStyle = '#ef4444';
-            actx.lineWidth = lw;
-            actx.stroke();
+        if (mainOutline.length >= 15) {
+          actx.beginPath();
+          actx.moveTo(mainOutline[0].x - cropX0, mainOutline[0].y - cropY0);
+          for (let i = 1; i < mainOutline.length; i++) {
+            actx.lineTo(mainOutline[i].x - cropX0, mainOutline[i].y - cropY0);
           }
+          actx.closePath();
+          actx.strokeStyle = '#ef4444';
+          actx.lineWidth = lw;
+          actx.stroke();
         }
 
         // 2. Green heel longitudinal axis
@@ -1618,10 +1616,14 @@ export async function processHarrisMatScan(
         actx.fillStyle = '#ffffff';
         actx.fill();
 
-        // Line drop from highest impression to callout badge
+        // Line drop from highest impression to callout badge (avoid overlapping W: width tag)
+        const wTagY = (ballP1.y + ballP2.y) / 2 - cropY0 - 12;
         const dropToRight = pkX < cropW * 0.55;
         const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.5) : Math.max(8, pkX - ringR * 2.5);
-        const elbowY = Math.max(18, pkY - ringR * 2.1);
+        let elbowY = Math.max(18, pkY - ringR * 2.1);
+        if (Math.abs(elbowY - wTagY) < 22) {
+          elbowY = elbowY <= wTagY ? Math.max(16, wTagY - 24) : Math.min(cropH - 16, wTagY + 24);
+        }
         actx.beginPath();
         actx.moveTo(pkX, pkY);
         actx.lineTo(elbowX, elbowY);

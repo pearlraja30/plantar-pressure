@@ -24,6 +24,24 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.101] — 2026-12-01
+#### Toe-Sulcus Unified Foot Envelope, Anatomical 52%–72% Ball Width Slice & Non-Overlapping Peak Callout
+
+#### 1. Clinical & Operational Problem Statement
+- **Separated Toe Sulcus & Upper-Toe Width Placement (`imageProcessingService.ts`)**: When the metatarsal-to-toe sulcus exceeded `0.045 * min(w, h)` pixels, toes remained partially disconnected from the main contour and the transverse width slice (`50%–82%`) could land in the toe web space (`>73%`) instead of across the widest metatarsal/ball zone.
+- **Label Overlap (`imageProcessingService.ts`)**: On left feet with a forefoot peak, the yellow `HIGH IMPRESSION` callout badge could overlap the blue `W:` width badge.
+
+#### 2. End-to-End Architectural Solution
+1. **Unified Outer Envelope (`imageProcessingService.ts`)**: Increased `morphologicalClose` radius to `Math.max(10, Math.round(Math.min(width, height) * 0.085))` on `smoothed[i] >= 0.04` active pixels and rendered the single unified `mainOutline` outer boundary (no fragmented interior toe loops).
+2. **Anatomical Ball Width Zone (`imageProcessingService.ts`)**: Restricted transverse ball-width slicing (`footPerpDir`) strictly to `t = 0.52 .. 0.72` of foot length from `heelVertex` so the blue width segment always crosses the widest metatarsal ball.
+3. **Non-Overlapping Peak Badge (`imageProcessingService.ts`)**: Automatically offsets `elbowY` away from `wTagY` when `Math.abs(elbowY - wTagY) < 22` so `HIGH IMPRESSION` and `W:` tags never collide.
+
+#### 3. Verification & Test Battery
+- Updated Section 58 in `scripts/unit_tests.cjs` to assert `for (let t = 0.52; t <= 0.72; t += 0.015)`.
+- **142/142** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean Vite build, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.100] — 2026-12-01
 #### Zero Stale Capture & Process State Across Patient Registration, Deletion & Switching
 

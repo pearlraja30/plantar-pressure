@@ -358,6 +358,10 @@ The system includes an automated clinical verification battery covering all test
 ### 39. Zero Stale Capture & Process State on New Registration / Deletion (v1.0.100)
 * **Guaranteed Clean Exam State (`PodoLoadApp.tsx`)**: Centralizes `clearActiveExamState()` and clears all `leftFoot`/`rightFoot`, `leftHeatmapUrl`/`rightHeatmapUrl`, `leftAnalysis`/`rightAnalysis`, `selectedCaseId`, `activeLoadedCase`, and `draftCase` state on "+ New patient", active patient deletion, patient switching, and new patient registration.
 
+### 40. Toe-Sulcus Unified Foot Envelope & Anatomical 52%–72% Ball Width (v1.0.101)
+* **Unified Whole-Foot Red Outline (`imageProcessingService.ts`)**: Increases `morphologicalClose` radius (`0.085 * min(w, h)`) to bridge toe-sulcus gaps into one smooth `mainOutline` outer envelope wrapping all 5 toes, ball, and heel.
+* **Anatomical Ball Width & Clear Callouts (`imageProcessingService.ts`)**: Constrains transverse ball-width slicing to `52%–72%` from `heelVertex` (never entering the toe web space) and shifts `HIGH IMPRESSION` callouts away from `W:` tags.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
