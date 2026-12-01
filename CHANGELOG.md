@@ -24,6 +24,26 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.104] — 2026-12-01
+#### 3D Report Option Disabled by Default, Duplicate Sidebar Removed, High-Density Peak Boost & Dark-Mode Cased Lines
+
+#### 1. Clinical & Operational Problem Statement
+- **3D Report Default & Duplicate Sidebar Menu (`PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `PodoLoadSidebar.tsx`)**: `Include 3D image in Print / PDF` defaulted to `true`, and `3D Image View` remained duplicated in the left sidebar even after moving it into Step 4 of the top stepper.
+- **High-Density Visibility & Line Contrast (`imageProcessingService.ts`)**: Outlier dark ink pixels at the 98th percentile compressed `C5`/`C6` red peak regions, and uncased thin lines lacked contrast across mixed light/dark heatmap backgrounds.
+
+#### 2. End-to-End Architectural Solution
+1. **3D Report Default Off & Sidebar Cleanup (`PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `PodoLoadSidebar.tsx`)**: Set `include3dInPrint` / `localInclude3d` default to `false` and removed the duplicate `3D Image View` item from `PodoLoadSidebar`.
+2. **High-Density Peak Calibration & Dark-Mode Cased Geometry Lines (`imageProcessingService.ts`)**:
+   - Adjusted normalization upper bound to the 94th percentile (`validValues.length * 0.94`) with `Math.pow(scaled, 0.72) * sensitivity` so high-density plantar pressure zones display clearly.
+   - Validated `toeVertex` via maximum upward projection (`maxToeProj`) along `-heelAxisDir` from `heelVertex` and `ballP1`–`ballP2` across `52%–72%` transverse slices.
+   - Rendered all measurement lines (red outline, green axis, cyan-blue `#38bdf8` length/width lines, and endpoint dots) with a dark-mode contrast casing (`rgba(2, 6, 23, 0.92)`).
+
+#### 3. Verification & Test Battery
+- Updated Sections 53 and 58 in `scripts/unit_tests.cjs`.
+- **143/143** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.103] — 2026-12-01
 #### 6-Step Examination Workflow Stepper (`3 Process` → `4 3D View` → `5 Results` → `6 Report`)
 

@@ -109,7 +109,7 @@ export function PodoLoadApp() {
 
   // Real hardware scanner state & live synchronized System Settings
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
-  const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(true);
+  const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(false);
   const [showCancelExamModal, setShowCancelExamModal] = useState<boolean>(false);
   const [draftPatient, setDraftPatient] = useState<Patient | null>(null);
   const [draftCase, setDraftCase] = useState<AnalysisCase | null>(null);

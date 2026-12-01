@@ -281,7 +281,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     ? (rightRawScan || rightHeatmap)
     : (rightHeatmap || rightRawScan);
 
-  const [localInclude3d, setLocalInclude3d] = useState<boolean>(true);
+  const [localInclude3d, setLocalInclude3d] = useState<boolean>(false);
   const include3dInPrint = include3dProp !== undefined ? include3dProp : localInclude3d;
   const setInclude3dInPrint = (val: boolean) => {
     if (onToggleInclude3dInPrint) onToggleInclude3dInPrint(val);

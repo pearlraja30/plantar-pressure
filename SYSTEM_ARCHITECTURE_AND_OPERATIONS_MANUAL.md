@@ -786,6 +786,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Expanded workflow to 6 steps (`1 Registration` → `2 Capture` → `3 Process` → `4 3D View` → `5 Results` → `6 Report`), added `'view3d'` to `isExamFlow`, and updated `handleStepClick`, `handleNavClick`, `handleSelectReport`, and Back/Next buttons.
 2. **Verification**: **143/143** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.103`).
 
+### 16.34 3D Report Default Off, Sidebar Cleanup & High-Density Dark-Mode Lines (v1.0.104)
+1. **Defaults, Sidebar & Processing (`PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `PodoLoadSidebar.tsx`, `imageProcessingService.ts`)**:
+   - Defaulted `include3dInPrint` to `false`, removed duplicate `3D Image View` from `PodoLoadSidebar`, calibrated 94th-percentile peak normalization (`0.72` gamma), validated `maxToeProj` upward toe tip, and added dark-mode casing under all geometric lines.
+2. **Verification**: **143/143** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.104`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

@@ -12,7 +12,6 @@ import {
   X,
   ShieldCheck,
   Database,
-  Box,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { SystemUserSession, SYSTEM_ACCOUNTS, APP_CURRENT_VERSION } from '../../services/dbService';
@@ -265,16 +264,6 @@ export const PodoLoadSidebar: React.FC<PodoLoadSidebarProps> = ({
                     <Scan className="podoload-nav-item-icon" />
                   )}
                   <span>{isMobileDevice ? 'Capture and process' : 'Scan and process'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'view3d' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('view3d')}
-                  title="Interactive 3D Plantar Load Surface View"
-                >
-                  <Box className="podoload-nav-item-icon" />
-                  <span>3D Image View</span>
                 </button>
 
                 <button

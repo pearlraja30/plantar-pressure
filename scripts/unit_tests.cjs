@@ -6558,11 +6558,10 @@ it("Verifies heatmap3DService, PodoLoad3DView UI, Sidebar menu, and Report/PDF 3
   expect(view3dSource.includes('Print 3D View')).toBe(true);
   expect(view3dSource.includes('Include 3D Image in Report Print')).toBe(true);
 
-  // 3. Sidebar & App include 'view3d' ('3D Image View') menu
-  expect(sidebarSource.includes("'view3d'")).toBe(true);
-  expect(sidebarSource.includes('3D Image View')).toBe(true);
+  // 3. Sidebar removes duplicate 3D Image View; App includes 'view3d' & defaults include3dInPrint to false
+  expect(sidebarSource.includes('3D Image View')).toBe(false);
   expect(appSource.includes("currentSection === 'view3d'")).toBe(true);
-  expect(appSource.includes('include3dInPrint')).toBe(true);
+  expect(appSource.includes('const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(false)')).toBe(true);
 
   // 4. Report & PDF support toggling 3D image inclusion during printing/PDF export
   const reportPagesSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReportPages.tsx'), 'utf8');
@@ -6753,6 +6752,8 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('morphologicalClose(rawMaskBin')).toBe(true);
   expect(imgProcSource.includes('silhouettePts')).toBe(true);
   expect(imgProcSource.includes('for (let t = 0.52; t <= 0.72; t += 0.015)')).toBe(true);
+  expect(imgProcSource.includes('validValues.length * 0.94')).toBe(true);
+  expect(imgProcSource.includes('maxToeProj')).toBe(true);
 
   // 3. Process and Results display annotatedDataUrl with toggle
   expect(processSource.includes('showGeometryOverlay')).toBe(true);

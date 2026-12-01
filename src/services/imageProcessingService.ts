@@ -974,7 +974,7 @@ export async function processHarrisMatScan(
   const interpSigma = Math.max(2, Math.round(smoothRadius * 1.5));
   const interp = normalizedConvolution(darkNorm, mask, width, height, interpSigma);
 
-  // 4. Dynamic Range Normalization (Calibrated 2nd - 98th percentile stretch with gamma curve)
+  // 4. Dynamic Range Normalization (Calibrated 2nd - 94th percentile stretch with peak-preserving gamma curve)
   const validValues: number[] = [];
   for (let i = 0; i < width * height; i++) {
     if (mask[i] > 0.5) validValues.push(interp[i]);
@@ -985,7 +985,7 @@ export async function processHarrisMatScan(
   if (validValues.length > 50) {
     validValues.sort((a, b) => a - b);
     pLow = validValues[Math.floor(validValues.length * 0.02)];
-    pHigh = validValues[Math.floor(validValues.length * 0.98)];
+    pHigh = validValues[Math.floor(validValues.length * 0.94)];
   }
   const normRange = Math.max(1e-5, pHigh - pLow);
 
@@ -993,7 +993,7 @@ export async function processHarrisMatScan(
   for (let i = 0; i < width * height; i++) {
     if (mask[i] > 0.01) {
       let scaled = Math.min(1.0, Math.max(0.0, (interp[i] - pLow) / normRange));
-      scaled = Math.pow(scaled, 0.85) * sensitivity; // Gamma boost for anatomical peaks
+      scaled = Math.pow(scaled, 0.72) * sensitivity; // Boost high-density plantar peaks cleanly
       smoothed[i] = Math.min(1.0, Math.max(0.0, scaled));
     }
   }
@@ -1400,11 +1400,12 @@ export async function processHarrisMatScan(
     heelVertex = heelIntersections[0];
   }
   let toeVertex: Point2D = { x: heelPca.mean.x, y: outlineMinY };
-  let maxToeDist = 0;
+  let maxToeProj = -Infinity;
   for (const pt of silhouettePts) {
-    const d = Math.hypot(pt.x - heelVertex.x, pt.y - heelVertex.y);
-    if (d > maxToeDist) {
-      maxToeDist = d;
+    // Validate maximum height along upward longitudinal axis (-heelAxisDir) from heelVertex
+    const projUp = (pt.x - heelVertex.x) * -heelAxisDir.x + (pt.y - heelVertex.y) * -heelAxisDir.y;
+    if (projUp > maxToeProj) {
+      maxToeProj = projUp;
       toeVertex = pt;
     }
   }
@@ -1534,6 +1535,7 @@ export async function processHarrisMatScan(
         const dotR = lw * 1.8;
 
         // 1. Red foot outline
+        // 1. Red unified foot outline with dark-mode contrast casing
         if (mainOutline.length >= 15) {
           actx.beginPath();
           actx.moveTo(mainOutline[0].x - cropX0, mainOutline[0].y - cropY0);
@@ -1541,37 +1543,50 @@ export async function processHarrisMatScan(
             actx.lineTo(mainOutline[i].x - cropX0, mainOutline[i].y - cropY0);
           }
           actx.closePath();
+          actx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+          actx.lineWidth = lw * 2.0;
+          actx.stroke();
           actx.strokeStyle = '#ef4444';
           actx.lineWidth = lw;
           actx.stroke();
         }
 
-        // 2. Green heel longitudinal axis
+        // 2. Green heel longitudinal axis with dark-mode contrast casing
         const axExtend = Math.max(cropW, cropH);
         actx.beginPath();
         actx.moveTo(heelPca.mean.x - cropX0 - heelAxisDir.x * axExtend, heelPca.mean.y - cropY0 - heelAxisDir.y * axExtend);
         actx.lineTo(heelPca.mean.x - cropX0 + heelAxisDir.x * axExtend, heelPca.mean.y - cropY0 + heelAxisDir.y * axExtend);
+        actx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+        actx.lineWidth = lw * 1.75;
+        actx.stroke();
         actx.strokeStyle = '#22c55e';
-        actx.lineWidth = lw * 0.9;
+        actx.lineWidth = lw * 0.95;
         actx.stroke();
 
-        // 3. Blue Length, Ball Breadth & Heel Breadth segments with endpoint dots
+        // 3. High-contrast Dark-Mode Cased Length, Max Ball Width & Heel Width segments with endpoint dots
         const drawBlueSegment = (a: Point2D, b: Point2D) => {
           const ax = a.x - cropX0, ay = a.y - cropY0;
           const bx = b.x - cropX0, by = b.y - cropY0;
           actx.beginPath();
           actx.moveTo(ax, ay);
           actx.lineTo(bx, by);
-          actx.strokeStyle = '#3b82f6';
-          actx.lineWidth = lw * 1.15;
+          actx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+          actx.lineWidth = lw * 2.2;
+          actx.stroke();
+          actx.strokeStyle = '#38bdf8';
+          actx.lineWidth = lw * 1.25;
           actx.stroke();
           [
             [ax, ay],
             [bx, by],
           ].forEach(([px, py]) => {
             actx.beginPath();
-            actx.arc(px, py, dotR, 0, Math.PI * 2);
-            actx.fillStyle = '#2563eb';
+            actx.arc(px, py, dotR * 1.1, 0, Math.PI * 2);
+            actx.fillStyle = '#0f172a';
+            actx.fill();
+            actx.beginPath();
+            actx.arc(px, py, dotR * 0.85, 0, Math.PI * 2);
+            actx.fillStyle = '#38bdf8';
             actx.fill();
             actx.strokeStyle = '#ffffff';
             actx.lineWidth = 1;

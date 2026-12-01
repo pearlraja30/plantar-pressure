@@ -2468,6 +2468,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.103`.
 
+---
+
+## 79. ACTIVITY: 3D REPORT DEFAULT OFF, SIDEBAR CLEANUP & HIGH-DENSITY DARK-MODE LINES (v1.0.104)
+- **Date**: 2026-12-01
+- **Version**: `1.0.104`
+- **Scope**: Defaulted `include3dInPrint` to `false` in `PodoLoadApp.tsx` & `PodoLoadReport.tsx`, removed duplicate `3D Image View` from `PodoLoadSidebar.tsx`, calibrated 94th-percentile peak boost (`0.72` gamma) and `maxToeProj` height validation in `imageProcessingService.ts`, and added dark-mode contrast casing (`rgba(2, 6, 23, 0.92)`) under all measurement lines.
+
+### 79.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **143/143** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.104`.
+
 
 
 

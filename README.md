@@ -369,6 +369,10 @@ The system includes an automated clinical verification battery covering all test
 ### 42. 6-Step Guided Examination Stepper With Step 4 3D View (v1.0.103)
 * **Top Stepper & Flow (`PodoLoadHeader.tsx`, `PodoLoadApp.tsx`)**: Integrated `4 3D View` directly after `3 Process` (`1 Registration` → `2 Capture` → `3 Process` → `4 3D View` → `5 Results` → `6 Report`), updating Process, 3D View, Results, Report, and historical `Open Report`/`View Results` navigation accordingly.
 
+### 43. 3D Report Default Off, Sidebar Cleanup, High-Density Boost & Dark-Mode Lines (v1.0.104)
+* **UI & Defaults (`PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `PodoLoadSidebar.tsx`)**: Disabled `include3dInPrint` by default (`false`) and removed the duplicate `3D Image View` item from the left sidebar.
+* **High-Density & Dark-Mode Lines (`imageProcessingService.ts`)**: Calibrated 94th-percentile peak normalization (`gamma = 0.72`), validated upward `maxToeProj` height and `52%–72%` max width, and added dark-mode contrast casing (`rgba(2, 6, 23, 0.92)`) under all measurement lines.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
