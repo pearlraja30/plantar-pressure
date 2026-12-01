@@ -373,6 +373,9 @@ The system includes an automated clinical verification battery covering all test
 * **UI & Defaults (`PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `PodoLoadSidebar.tsx`)**: Disabled `include3dInPrint` by default (`false`) and removed the duplicate `3D Image View` item from the left sidebar.
 * **High-Density & Dark-Mode Lines (`imageProcessingService.ts`)**: Calibrated 94th-percentile peak normalization (`gamma = 0.72`), validated upward `maxToeProj` height and `52%–72%` max width, and added dark-mode contrast casing (`rgba(2, 6, 23, 0.92)`) under all measurement lines.
 
+### 44. Minimal Flush Max-Height & Max-Width Overlay (v1.0.105)
+* **Clutter-Free Overlay (`imageProcessingService.ts`, `PodoLoadProcess.tsx`)**: Removed the red outline, green axis, and heel-width segment so only the single Maximum Height (`L:`), single Maximum Width (`W:`), and `HIGH IMPRESSION` peak drop render, with endpoints anchored flush on active `rawMaskBin` pixels (`flushPts`).
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

@@ -24,6 +24,22 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.105] — 2026-12-01
+#### Clean Minimal Overlay (Only Max Height, Max Width & Peak Drop) with Flush Active-Pixel Endpoints
+
+#### 1. Clinical & Operational Problem Statement
+- **Visual Clutter & Dilated Endpoint Overhang (`imageProcessingService.ts`, `PodoLoadProcess.tsx`)**: Drawing the morphologically closed red outline, full-length green axis, and heel-width segment cluttered the processed heatmap, and intersecting `ballP1`–`ballP2` against the dilated `maskBin` outline caused the width line to extend past the actual colored foot pixels into white background space.
+
+#### 2. End-to-End Architectural Solution
+1. **Flush Active-Pixel Endpoints (`imageProcessingService.ts`)**: Collected `flushPts` directly from `rawMaskBin` (actual colored plantar pixels without dilation padding) to anchor `heelVertex`, `toeVertex`, and `ballP1`–`ballP2` (`52%–72%` transverse slices) flush against the true foot boundaries.
+2. **Minimal Clean Overlay (`imageProcessingService.ts`, `PodoLoadProcess.tsx`)**: Removed the boxy red outline, green axis line, and extra heel-width segment from `annCanvas`, rendering only the single Maximum Height (`L:`) line, single Maximum Width (`W:`) line, and `HIGH IMPRESSION` peak drop callout, and updated the legend text to `Blue: Max Height & Width · Yellow: Max Peak Drop`.
+
+#### 3. Verification & Test Battery
+- Updated Section 58 in `scripts/unit_tests.cjs` to verify `flushPts` and removal of `drawBlueSegment(heelP1, heelP2)`.
+- **143/143** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.104] — 2026-12-01
 #### 3D Report Option Disabled by Default, Duplicate Sidebar Removed, High-Density Peak Boost & Dark-Mode Cased Lines
 

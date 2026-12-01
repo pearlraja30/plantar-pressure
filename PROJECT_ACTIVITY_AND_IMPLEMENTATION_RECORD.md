@@ -2483,6 +2483,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.104`.
 
+---
+
+## 80. ACTIVITY: MINIMAL FLUSH MAX-HEIGHT & MAX-WIDTH OVERLAY (v1.0.105)
+- **Date**: 2026-12-01
+- **Version**: `1.0.105`
+- **Scope**: Anchored `heelVertex`, `toeVertex`, and `ballP1`–`ballP2` (`52%–72%`) directly on active `rawMaskBin` pixels (`flushPts`), removed the extra red outline, green axis, and heel-width segment from `annCanvas` in `src/services/imageProcessingService.ts`, and updated the legend text in `src/components/podoload/PodoLoadProcess.tsx`.
+
+### 80.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **143/143** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.105`.
+
 
 
 

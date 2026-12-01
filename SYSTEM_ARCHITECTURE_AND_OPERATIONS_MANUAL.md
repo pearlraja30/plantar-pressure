@@ -791,6 +791,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Defaulted `include3dInPrint` to `false`, removed duplicate `3D Image View` from `PodoLoadSidebar`, calibrated 94th-percentile peak normalization (`0.72` gamma), validated `maxToeProj` upward toe tip, and added dark-mode casing under all geometric lines.
 2. **Verification**: **143/143** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.104`).
 
+### 16.35 Minimal Flush Max-Height & Max-Width Overlay (v1.0.105)
+1. **Flush Geometry & Clean Overlay (`imageProcessingService.ts`, `PodoLoadProcess.tsx`)**:
+   - Computed `heelVertex`, `toeVertex`, and `ballP1`–`ballP2` (`52%–72%`) directly on active `rawMaskBin` pixels (`flushPts`), removed extra outline/axis/heel lines, and rendered only the single Max Height, single Max Width, and `HIGH IMPRESSION` peak drop.
+2. **Verification**: **143/143** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.105`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

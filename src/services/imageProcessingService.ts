@@ -1392,22 +1392,49 @@ export async function processHarrisMatScan(
   const heelPca = computePCA(heelPts.length >= 5 ? heelPts : silhouettePts);
   const heelAxisDir = heelPca.direction.y < 0 ? { x: -heelPca.direction.x, y: -heelPca.direction.y } : heelPca.direction;
 
-  // Foot length segment: heel vertex (bottom intersection with heel axis) -> farthest/highest toe vertex (Steps 26-29)
-  const heelIntersections = mainOutline.length >= 3 ? findPolygonIntersections(mainOutline, heelPca.mean, heelAxisDir) : [];
-  let heelVertex: Point2D = { x: heelPca.mean.x, y: outlineMaxY };
-  if (heelIntersections.length > 0) {
-    heelIntersections.sort((a, b) => b.y - a.y);
-    heelVertex = heelIntersections[0];
+  // Collect actual active plantar pixels (without morphological dilation padding) for flush height & width endpoints
+  const rawPts: Point2D[] = [];
+  for (let py = 0; py < height; py++) {
+    const rowOff = py * width;
+    for (let px = 0; px < width; px++) {
+      if (rawMaskBin[rowOff + px] === 1) {
+        rawPts.push({ x: px, y: py });
+      }
+    }
   }
+  const flushPts = rawPts.length >= 20 ? rawPts : silhouettePts;
+
+  // Foot length segment: lowest heel pixel -> highest toe tip pixel along longitudinal axis
+  let heelVertex: Point2D = { x: heelPca.mean.x, y: outlineMaxY };
+  let maxHeelProj = -Infinity;
   let toeVertex: Point2D = { x: heelPca.mean.x, y: outlineMinY };
   let maxToeProj = -Infinity;
-  for (const pt of silhouettePts) {
-    // Validate maximum height along upward longitudinal axis (-heelAxisDir) from heelVertex
-    const projUp = (pt.x - heelVertex.x) * -heelAxisDir.x + (pt.y - heelVertex.y) * -heelAxisDir.y;
+  for (const pt of flushPts) {
+    const projDown = (pt.x - heelPca.mean.x) * heelAxisDir.x + (pt.y - heelPca.mean.y) * heelAxisDir.y;
+    if (projDown > maxHeelProj) {
+      maxHeelProj = projDown;
+      heelVertex = pt;
+    }
+    const projUp = -projDown;
     if (projUp > maxToeProj) {
       maxToeProj = projUp;
       toeVertex = pt;
     }
+  }
+  // Anchor heelVertex X near heel centreline at bottom-most heel band (within 4px of maxHeelProj)
+  let heelBandSumX = 0;
+  let heelBandSumY = 0;
+  let heelBandCount = 0;
+  for (const pt of flushPts) {
+    const projDown = (pt.x - heelPca.mean.x) * heelAxisDir.x + (pt.y - heelPca.mean.y) * heelAxisDir.y;
+    if (maxHeelProj - projDown <= 3) {
+      heelBandSumX += pt.x;
+      heelBandSumY += pt.y;
+      heelBandCount++;
+    }
+  }
+  if (heelBandCount > 0) {
+    heelVertex = { x: heelBandSumX / heelBandCount, y: heelBandSumY / heelBandCount };
   }
 
   // Heel breadth segment: perpendicular to heel axis at heel centre (Steps 30-33)
@@ -1429,38 +1456,38 @@ export async function processHarrisMatScan(
     heelP2 = heelWidthHits[heelWidthHits.length - 1];
   }
 
-  // Ball breadth segment: scan transverse slices perpendicular to the foot principal axis across the anatomical metatarsal/ball zone (52%-72% from heel)
+  // Ball breadth segment: scan transverse slices of actual active foot pixels across 52%-72% from heel
   const footLenPxGeo = Math.max(1, Math.hypot(toeVertex.x - heelVertex.x, toeVertex.y - heelVertex.y));
-  const footAxisPca = silhouettePts.length >= 5 ? computePCA(silhouettePts) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
+  const footAxisPca = flushPts.length >= 5 ? computePCA(flushPts) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
   const axisMean = footAxisPca.mean;
   const footAxisDir = footAxisPca.direction.y < 0 ? { x: -footAxisPca.direction.x, y: -footAxisPca.direction.y } : footAxisPca.direction;
   const footPerpDir = { x: -footAxisDir.y, y: footAxisDir.x };
-  const ballSearch = silhouettePts.length >= 2 ? silhouettePts : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
+  const upDir = { x: (toeVertex.x - heelVertex.x) / footLenPxGeo, y: (toeVertex.y - heelVertex.y) / footLenPxGeo };
+  const ballSearch = flushPts.length >= 2 ? flushPts : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
   let ballP1: Point2D = ballSearch[0];
   let ballP2: Point2D = ballSearch[0];
   let bestBallSpan = 0;
 
-  if (mainOutline.length >= 3) {
-    for (let t = 0.52; t <= 0.72; t += 0.015) {
-      const sliceOrigin: Point2D = {
-        x: heelVertex.x + t * (toeVertex.x - heelVertex.x),
-        y: heelVertex.y + t * (toeVertex.y - heelVertex.y),
-      };
-      const hits = findPolygonIntersections(mainOutline, sliceOrigin, footPerpDir);
-      if (hits.length >= 2) {
-        hits.sort(
-          (a, b) =>
-            (a.x - sliceOrigin.x) * footPerpDir.x + (a.y - sliceOrigin.y) * footPerpDir.y -
-            ((b.x - sliceOrigin.x) * footPerpDir.x + (b.y - sliceOrigin.y) * footPerpDir.y)
-        );
-        const pFirst = hits[0];
-        const pLast = hits[hits.length - 1];
-        const span = Math.hypot(pLast.x - pFirst.x, pLast.y - pFirst.y);
-        if (span > bestBallSpan) {
-          bestBallSpan = span;
-          ballP1 = pFirst;
-          ballP2 = pLast;
-        }
+  for (let t = 0.52; t <= 0.72; t += 0.015) {
+    const targetDist = t * footLenPxGeo;
+    let minPerp = Infinity;
+    let maxPerp = -Infinity;
+    let pMin: Point2D | null = null;
+    let pMax: Point2D | null = null;
+    for (const pt of flushPts) {
+      const along = (pt.x - heelVertex.x) * upDir.x + (pt.y - heelVertex.y) * upDir.y;
+      if (Math.abs(along - targetDist) <= 3.0) {
+        const perp = (pt.x - heelVertex.x) * footPerpDir.x + (pt.y - heelVertex.y) * footPerpDir.y;
+        if (perp < minPerp) { minPerp = perp; pMin = pt; }
+        if (perp > maxPerp) { maxPerp = perp; pMax = pt; }
+      }
+    }
+    if (pMin && pMax) {
+      const span = Math.hypot(pMax.x - pMin.x, pMax.y - pMin.y);
+      if (span > bestBallSpan) {
+        bestBallSpan = span;
+        ballP1 = pMin;
+        ballP2 = pMax;
       }
     }
   }
@@ -1534,36 +1561,7 @@ export async function processHarrisMatScan(
         const lw = Math.max(1.8, Math.min(cropW, cropH) * 0.006);
         const dotR = lw * 1.8;
 
-        // 1. Red foot outline
-        // 1. Red unified foot outline with dark-mode contrast casing
-        if (mainOutline.length >= 15) {
-          actx.beginPath();
-          actx.moveTo(mainOutline[0].x - cropX0, mainOutline[0].y - cropY0);
-          for (let i = 1; i < mainOutline.length; i++) {
-            actx.lineTo(mainOutline[i].x - cropX0, mainOutline[i].y - cropY0);
-          }
-          actx.closePath();
-          actx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-          actx.lineWidth = lw * 2.0;
-          actx.stroke();
-          actx.strokeStyle = '#ef4444';
-          actx.lineWidth = lw;
-          actx.stroke();
-        }
-
-        // 2. Green heel longitudinal axis with dark-mode contrast casing
-        const axExtend = Math.max(cropW, cropH);
-        actx.beginPath();
-        actx.moveTo(heelPca.mean.x - cropX0 - heelAxisDir.x * axExtend, heelPca.mean.y - cropY0 - heelAxisDir.y * axExtend);
-        actx.lineTo(heelPca.mean.x - cropX0 + heelAxisDir.x * axExtend, heelPca.mean.y - cropY0 + heelAxisDir.y * axExtend);
-        actx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-        actx.lineWidth = lw * 1.75;
-        actx.stroke();
-        actx.strokeStyle = '#22c55e';
-        actx.lineWidth = lw * 0.95;
-        actx.stroke();
-
-        // 3. High-contrast Dark-Mode Cased Length, Max Ball Width & Heel Width segments with endpoint dots
+        // Draw ONLY the single Maximum Height (Length) line and single Maximum Width line with dark-mode contrast casing
         const drawBlueSegment = (a: Point2D, b: Point2D) => {
           const ax = a.x - cropX0, ay = a.y - cropY0;
           const bx = b.x - cropX0, by = b.y - cropY0;
@@ -1595,7 +1593,6 @@ export async function processHarrisMatScan(
         };
         drawBlueSegment(heelVertex, toeVertex);
         drawBlueSegment(ballP1, ballP2);
-        drawBlueSegment(heelP1, heelP2);
 
         // Dimension labels for Length (highest toe to heel) and Ball Width (widest margins)
         const dimFontSize = Math.max(9, Math.round(cropW * 0.036));

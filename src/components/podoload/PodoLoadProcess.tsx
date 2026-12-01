@@ -352,7 +352,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.2rem', gap: '0.4rem' }}>
               <span style={{ fontSize: '0.62rem', color: '#657e84', fontWeight: 600 }}>
-                Red: Outline · Green: Axis · Blue: L/W · Yellow: Max Peak Drop
+                Blue: Max Height & Width · Yellow: Max Peak Drop
               </span>
               <button
                 type="button"
@@ -484,7 +484,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
               )}
             </div>
             <span style={{ fontSize: '0.62rem', color: '#657e84', marginTop: '0.2rem', fontWeight: 600, textAlign: 'center' }}>
-              Red: Outline · Green: Axis · Blue: L/W · Yellow: Max Peak Drop
+              Blue: Max Height & Width · Yellow: Max Peak Drop
             </span>
           </div>
         </div>
