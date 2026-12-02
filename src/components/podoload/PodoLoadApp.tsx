@@ -1680,12 +1680,43 @@ export function PodoLoadApp() {
             )
           )}
 
-          {/* SYSTEM: Settings */}
+          {/* SYSTEM: Settings (Administrator / Super Admin ONLY) */}
           {currentSection === 'settings' && (
-            <PodoLoadSettings
-              onPurgeAllData={handlePurgeAllStaleData}
-              onOpenAdmin={handleOpenAdminSection}
-            />
+            currentUser.role === 'admin' || currentUser.role === 'superadmin' ? (
+              <PodoLoadSettings
+                onPurgeAllData={handlePurgeAllStaleData}
+                onOpenAdmin={handleOpenAdminSection}
+              />
+            ) : (
+              <div className="podoload-card" style={{ padding: '3rem 1.5rem', textAlign: 'center', margin: '2rem auto', maxWidth: '520px' }}>
+                <ShieldAlert className="w-12 h-12 text-amber-500" style={{ margin: '0 auto 0.75rem auto' }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0c2328', margin: '0 0 0.5rem 0' }}>
+                  Administrator Login Required
+                </h3>
+                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0 0 1.25rem 0', lineHeight: 1.5 }}>
+                  Clinical device settings, calibration parameters, and hospital branding can only be changed with an Administrator account. Clinical technicians are not permitted to modify system settings.
+                </p>
+                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="podoload-btn-primary"
+                    onClick={() => setIsRoleModalOpen(true)}
+                  >
+                    Admin Login
+                  </button>
+                  <button
+                    type="button"
+                    className="podoload-btn-secondary"
+                    onClick={() => {
+                      setCurrentStep(1);
+                      setCurrentSection('registration');
+                    }}
+                  >
+                    Return to Registration
+                  </button>
+                </div>
+              </div>
+            )
           )}
         </main>
 

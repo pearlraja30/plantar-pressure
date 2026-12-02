@@ -6878,6 +6878,20 @@ it("Verifies Electron, HardwareScannerService, PodoLoadApp, and PodoLoadCapture 
   expect(captureSource.includes('availableScanners.some((s) => s.isPhysicalOnline === true)')).toBe(true);
 });
 
+console.log("\n--- SECTION 65: Settings Role Gate (Administrator Login Required for Technician) ---");
+
+it("Verifies PodoLoadApp restricts Settings page from technician login and prompts Administrator Login Required", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+
+  expect(appSource.includes("currentSection === 'settings' && (")).toBe(true);
+  expect(appSource.includes("currentUser.role === 'admin' || currentUser.role === 'superadmin'")).toBe(true);
+  expect(appSource.includes('Administrator Login Required')).toBe(true);
+  expect(appSource.includes('Admin Login')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

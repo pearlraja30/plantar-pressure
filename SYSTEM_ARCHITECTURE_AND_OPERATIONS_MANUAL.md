@@ -816,6 +816,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Set `HOME_CAM` and `render3DSnapshotDataUrl` defaults to `yaw: 0.0, pitch: 1.48` (`Top-Down`) with closer framing (`1.72×` bilateral, `1.55×` single foot).
 2. **Verification**: **145/145** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.109`).
 
+### 16.40 Settings Role Gate (`Administrator Login Required`) (v1.0.110)
+1. **Access Control (`PodoLoadApp.tsx`)**:
+   - Restricted `currentSection === 'settings'` strictly to `admin` and `superadmin` roles; technician logins receive an `Administrator Login Required` prompt with an `Admin Login` trigger.
+2. **Verification**: **146/146** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.110`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

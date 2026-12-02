@@ -24,6 +24,21 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.110] — 2026-12-02
+#### Settings Role Gate: Administrator Login Required for Any Settings Changes
+
+#### 1. Clinical & Operational Problem Statement
+- **Unrestricted Settings Access (`PodoLoadApp.tsx`)**: Technicians (`currentUser.role === 'technician'`) could navigate to `settings` (e.g., via `Configure in Settings` on the Report screen) and view or modify global clinical device settings, calibration parameters, and `Purge all stale data`.
+
+#### 2. End-to-End Architectural Solution
+1. **Admin-Only Settings Guard (`PodoLoadApp.tsx`)**: Restricted `currentSection === 'settings'` strictly to `currentUser.role === 'admin' || currentUser.role === 'superadmin'`. When a technician opens Settings, the view displays an **`Administrator Login Required`** card with direct **`Admin Login`** (`setIsRoleModalOpen(true)`) and **`Return to Registration`** actions.
+
+#### 3. Verification & Test Battery
+- Added Section 65 in `scripts/unit_tests.cjs` verifying the Settings role guard and `Administrator Login Required` prompt.
+- **146/146** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.109] — 2026-12-02
 #### Default Top-Down 3D Surface View (`yaw: 0.0, pitch: 1.48`) & Optimal Viewport Framing
 

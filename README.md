@@ -388,6 +388,9 @@ The system includes an automated clinical verification battery covering all test
 ### 48. Default Top-Down 3D Surface View & Optimal Framing (v1.0.109)
 * **Top-Down Default (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**: Sets `HOME_CAM` and `render3DSnapshotDataUrl` defaults to `Top-Down` (`yaw: 0.0, pitch: 1.48`) with closer bilateral (`1.72×`) and single-foot (`1.55×`) framing for maximum plantar visibility.
 
+### 49. Administrator Login Required for Settings (v1.0.110)
+* **Role-Based Settings Guard (`PodoLoadApp.tsx`)**: Blocks technician logins from modifying `PodoLoadSettings` and displays an `Administrator Login Required` prompt with direct `Admin Login` and `Return to Registration` buttons.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps
