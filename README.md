@@ -385,6 +385,9 @@ The system includes an automated clinical verification battery covering all test
 ### 47. Real-Time Physical Printer/Scanner Connectivity Status (v1.0.108)
 * **Live Hardware Polling & Truthful Status (`electron/main.cjs`, `hardwareScannerService.ts`, `PodoLoadApp.tsx`, `PodoLoadCapture.tsx`)**: Distinguishes installed/saved drivers (`isPhysicalOnline: false`, `Offline`) from genuinely online hardware (`WorkOffline` / `PnPEntity.Present` / macOS status checks) and polls every 5s + on `focus`/`devicechange` so `Connected` only appears when hardware is physically online.
 
+### 48. Default Top-Down 3D Surface View & Optimal Framing (v1.0.109)
+* **Top-Down Default (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**: Sets `HOME_CAM` and `render3DSnapshotDataUrl` defaults to `Top-Down` (`yaw: 0.0, pitch: 1.48`) with closer bilateral (`1.72×`) and single-foot (`1.55×`) framing for maximum plantar visibility.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

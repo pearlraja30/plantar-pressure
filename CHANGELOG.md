@@ -24,6 +24,22 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.109] — 2026-12-02
+#### Default Top-Down 3D Surface View (`yaw: 0.0, pitch: 1.48`) & Optimal Viewport Framing
+
+#### 1. Clinical & Operational Problem Statement
+- **Initial 3D Camera Angle (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**: Interactive 3D View and Report 3D snapshots opened at an oblique isometric angle (`yaw: -0.55, pitch: 0.78`) and distant zoom (`2.15 * height`), whereas the `Top-Down` view (`yaw: 0.0, pitch: 1.48`) gives clinicians clear, unobstructed visibility of the entire bilateral plantar surface.
+
+#### 2. End-to-End Architectural Solution
+1. **Default Top-Down Camera (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**: Set `HOME_CAM` (`yaw: 0.0, pitch: 1.48`) and `render3DSnapshotDataUrl` defaults (`yaw: 0.0, pitch: 1.48`) so both interactive 3D View (initial load + `Reset view`) and optional 3D report snapshots open in Top-Down view.
+2. **Closer Optimal Framing (`PodoLoad3DView.tsx`)**: Tightened camera distance to `1.72 * height` (bilateral) and `1.55 * height` (single foot) so the feet fill the 3D viewport clearly without clipping.
+
+#### 3. Verification & Test Battery
+- Updated Section 60 in `scripts/unit_tests.cjs` to assert `HOME_CAM = { yaw: 0.0, pitch: 1.48, dist: 380 }` and `options.yaw ?? 0.0`.
+- **145/145** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.108] — 2026-12-02
 #### Real-Time Physical Printer/Scanner Connectivity Detection (Eliminating False "Connected" Status from Installed Drivers)
 

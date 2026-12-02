@@ -2543,6 +2543,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.108`.
 
+---
+
+## 84. ACTIVITY: DEFAULT TOP-DOWN 3D SURFACE VIEW & OPTIMAL FRAMING (v1.0.109)
+- **Date**: 2026-12-02
+- **Version**: `1.0.109`
+- **Scope**: Set `HOME_CAM` in `src/components/podoload/PodoLoad3DView.tsx` and `render3DSnapshotDataUrl` defaults in `src/services/heatmap3DService.ts` to Top-Down (`yaw: 0.0, pitch: 1.48`) with closer bilateral (`1.72×`) and single-foot (`1.55×`) framing.
+
+### 84.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **145/145** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.109`.
+
 
 
 

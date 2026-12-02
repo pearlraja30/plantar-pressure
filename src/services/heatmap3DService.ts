@@ -501,8 +501,8 @@ export async function render3DSnapshotDataUrl(
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
 
-  const yaw = options.yaw ?? -0.52;
-  const pitch = options.pitch ?? 0.72;
+  const yaw = options.yaw ?? 0.0;
+  const pitch = options.pitch ?? 1.48;
   const size = new THREE.Vector3(grid.width, baseHeight + heightScale, grid.height);
   if (geometry.boundingBox) {
     geometry.boundingBox.getSize(size);

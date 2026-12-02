@@ -811,6 +811,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Checked `WorkOffline`, `PrinterStatus`, `PnPEntity.Present`, and macOS printer status; flagged saved-only presets as `isPhysicalOnline: false` (`Offline`); added 5s polling + `focus`/`devicechange` listeners; and bound footer/capture status strictly to `isPhysicalOnline === true`.
 2. **Verification**: **145/145** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.108`).
 
+### 16.39 Default Top-Down 3D View & Optimal Framing (v1.0.109)
+1. **3D Camera Defaults (`PodoLoad3DView.tsx`, `heatmap3DService.ts`)**:
+   - Set `HOME_CAM` and `render3DSnapshotDataUrl` defaults to `yaw: 0.0, pitch: 1.48` (`Top-Down`) with closer framing (`1.72×` bilateral, `1.55×` single foot).
+2. **Verification**: **145/145** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.109`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

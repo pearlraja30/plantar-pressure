@@ -40,7 +40,7 @@ interface PodoLoad3DViewProps {
 type ViewBgTheme = 'light' | 'dark' | 'black';
 type FootSelection = 'left' | 'right' | 'both';
 
-const HOME_CAM = { yaw: -0.55, pitch: 0.78, dist: 380 };
+const HOME_CAM = { yaw: 0.0, pitch: 1.48, dist: 380 };
 
 export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
   leftHeatmapUrl,
@@ -306,11 +306,13 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
       const gap = Math.max(gridStats.left.width, gridStats.right.width) * 0.68 + 20;
       addFoot(gridStats.left, -gap);
       addFoot(gridStats.right, gap);
-      camStateRef.current.dist = Math.max(gridStats.left.height, gridStats.right.height, 260) * 2.15;
+      camStateRef.current.dist = Math.max(gridStats.left.height, gridStats.right.height, 240) * 1.72;
     } else if (footSelection === 'left' && gridStats.left) {
       addFoot(gridStats.left, 0);
+      camStateRef.current.dist = Math.max(gridStats.left.height, 240) * 1.55;
     } else if (footSelection === 'right' && gridStats.right) {
       addFoot(gridStats.right, 0);
+      camStateRef.current.dist = Math.max(gridStats.right.height, 240) * 1.55;
     }
   }, [gridStats, footSelection, heightScale, wireframe]);
 
@@ -318,7 +320,9 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
     camStateRef.current.yaw = HOME_CAM.yaw;
     camStateRef.current.pitch = HOME_CAM.pitch;
     camStateRef.current.dist =
-      footSelection === 'both' ? 760 : Math.max(gridStats.left?.height || 0, gridStats.right?.height || 0, 260) * 1.9;
+      footSelection === 'both'
+        ? Math.max(gridStats.left?.height || 0, gridStats.right?.height || 0, 240) * 1.72
+        : Math.max(gridStats.left?.height || 0, gridStats.right?.height || 0, 240) * 1.55;
   };
 
   const applyCameraPreset = (yaw: number, pitch: number) => {
