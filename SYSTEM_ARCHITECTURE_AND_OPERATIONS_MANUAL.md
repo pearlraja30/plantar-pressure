@@ -837,6 +837,12 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Preserves disconnected heel/forefoot plantar blocks (`area >= Math.max(100, Math.round(maxArea * 0.06))`) within `inCavusCorridorY` (`padYBottomHeel = 1.45 × mainH`) before running toe/island filtering on the combined envelope.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.113`).
 
+### 16.44 Border-Touching Toe / Hallux Preservation (v1.0.114)
+1. **Edge-Strip & Small-Toe Safety (`src/services/imageProcessingService.ts`)**:
+   - Replaces blanket `touchesBorder` deletion with `isEdgeStrip` (`<= 16px` border strips or `>= 85%` full-edge spans) so tightly cropped or shadow-bridged toes (including Hallux) are retained.
+   - Raised linear pre-filter run length to `35px` and lowered `cleanMaskBin` component threshold to `0.5%` (`min 25px`).
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.114`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

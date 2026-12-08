@@ -400,6 +400,9 @@ The system includes an automated clinical verification battery covering all test
 ### 52. High-Arch (Cavus) Disconnected Heel Preservation (v1.0.113)
 * **Complete Broken-Arch Processing (`imageProcessingService.ts`)**: Uses a two-pass anatomical corridor (`inCavusCorridorY` / `padYBottomHeel`) during paper-noise filtering so disconnected heels in high-arch or broken midfoot scans are preserved alongside the forefoot and toes.
 
+### 53. Border-Touching Toe / Hallux Preservation (v1.0.114)
+* **Tight-Crop & Shadow-Safe Toe Retention (`imageProcessingService.ts`)**: Refines `touchesBorder` rejection via `isEdgeStrip` (`<= 16px` edge strips / `>= 85%` border spans) and lowers `cleanMaskBin` area threshold to `0.5%` so disconnected Hallux/toes near crop borders are never dropped.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

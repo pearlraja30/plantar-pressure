@@ -588,7 +588,7 @@ function segmentPlantarFootAndToes(
         if (runStart < 0) runStart = x;
       } else if (runStart >= 0) {
         const runLen = x - runStart;
-        if (runLen >= 15) {
+        if (runLen >= 35) {
           // Check if this horizontal run has thin vertical thickness (<= 3px)
           let isThinLine = true;
           for (let rx = runStart; rx < x; rx++) {
@@ -756,15 +756,24 @@ function segmentPlantarFootAndToes(
     let combinedY1 = mainY1;
     areaMap.forEach((area, root) => {
       if (root === mainBodyRoot) return;
-      if (touchesBorder.has(root)) return;
-      if (area < majorBlockMinArea) return;
-
       const cX0 = minXMap.get(root)!;
       const cX1 = maxXMap.get(root)!;
       const cY0 = minYMap.get(root)!;
       const cY1 = maxYMap.get(root)!;
       const compW = cX1 - cX0 + 1;
       const compH = cY1 - cY0 + 1;
+
+      if (touchesBorder.has(root)) {
+        const isEdgeStrip =
+          (cX0 <= 4 && compW <= 16) ||
+          (cX1 >= w - 5 && compW <= 16) ||
+          (cY0 <= 4 && compH <= 16) ||
+          (cY1 >= h - 5 && compH <= 16) ||
+          compW >= w * 0.85 ||
+          compH >= h * 0.85;
+        if (isEdgeStrip) return;
+      }
+      if (area < majorBlockMinArea) return;
 
       if (
         (compW > 15 && compH <= 4) ||
@@ -786,7 +795,6 @@ function segmentPlantarFootAndToes(
     // Pass 2: Include smaller anatomical structures (toes, metatarsal islands) within the combined foot envelope
     areaMap.forEach((area, root) => {
       if (validRoots.has(root)) return;
-      if (touchesBorder.has(root)) return; // Exclude scanner glass frame lines
       if (area < 25) return; // Exclude microscopic dust speckles
 
       const cX0 = minXMap.get(root)!;
@@ -795,6 +803,17 @@ function segmentPlantarFootAndToes(
       const cY1 = maxYMap.get(root)!;
       const compW = cX1 - cX0 + 1;
       const compH = cY1 - cY0 + 1;
+
+      if (touchesBorder.has(root)) {
+        const isEdgeStrip =
+          (cX0 <= 4 && compW <= 16) ||
+          (cX1 >= w - 5 && compW <= 16) ||
+          (cY0 <= 4 && compH <= 16) ||
+          (cY1 >= h - 5 && compH <= 16) ||
+          compW >= w * 0.85 ||
+          compH >= h * 0.85;
+        if (isEdgeStrip) return; // Exclude scanner glass frame lines, keep cropped toes
+      }
 
       // Filter out thin linear artifacts (scanner sensor lines, paper folds, grid lines)
       if (
@@ -1441,7 +1460,7 @@ export async function processHarrisMatScan(
       if (comp.length > largestCompLen) largestCompLen = comp.length;
       components.push(comp);
     }
-    const minCompArea = Math.max(25, Math.floor(largestCompLen * 0.02));
+    const minCompArea = Math.max(25, Math.floor(largestCompLen * 0.005));
     for (const comp of components) {
       if (comp.length >= minCompArea) {
         for (const idx of comp) cleanMaskBin[idx] = 1;

@@ -24,6 +24,23 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.114] — 2026-12-08
+#### Border-Touching Toe / Hallux Preservation & Grid-Line Safety (`imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- When a disconnected toe (such as the Hallux / big toe) was near the crop edge (`x <= 4`, `x >= w - 5`, `y <= 4`, `y >= h - 5`) or bridged by faint paper shadow to the border, `touchesBorder.has(root)` treated the entire toe component as a scanner frame line and deleted it.
+
+#### 2. End-to-End Architectural Solution
+- **Edge-Strip Discrimination (`isEdgeStrip`)**: Refined `touchesBorder` rejection in `segmentPlantarFootAndToes` to discard only thin scanner-frame strips (`<= 16px` thick along the border) or full-span border shadows (`>= 85%` width/height), preserving compact anatomical toes/pads inside `padX` / `padYTop` even when cropped tightly.
+- **Coarse-Grid & Small-Toe Protection**: Raised the horizontal thin-line pre-filter run threshold from `15px` to `35px` so coarse Harris Mat toe grids are untouched, and lowered `cleanMaskBin` minimum component ratio from `2%` to `0.5%` (`min 25px`) so smaller or lighter toes are never dropped.
+
+#### 3. Modified Artifacts & Verification
+- `src/services/imageProcessingService.ts`: Added `isEdgeStrip` border-toe preservation, `runLen >= 35` pre-filter guard, and `0.005` `cleanMaskBin` ratio.
+- `scripts/unit_tests.cjs`: Added Section 58 assertion for `isEdgeStrip`.
+- Verified with `npm test` (`15/15` validation scenarios + `147/147` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.113] — 2026-12-08
 #### High-Arch (Cavus) Disconnected Heel Preservation (`imageProcessingService.ts`)
 
