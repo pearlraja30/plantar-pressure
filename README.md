@@ -391,6 +391,9 @@ The system includes an automated clinical verification battery covering all test
 ### 49. Administrator Login Required for Settings (v1.0.110)
 * **Role-Based Settings Guard (`PodoLoadApp.tsx`)**: Blocks technician logins from modifying `PodoLoadSettings` and displays an `Administrator Login Required` prompt with direct `Admin Login` and `Return to Registration` buttons.
 
+### 50. Automated Supabase Keep-Alive Workflow (v1.0.111)
+* **Prevent Free-Tier Auto-Pause (`.github/workflows/supabase-keepalive.yml`)**: Runs every 3 days (`0 6 */3 * *`) and on manual `workflow_dispatch` to query `station_activations` and `clinical_reports` via PostgREST, keeping the Supabase project active.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

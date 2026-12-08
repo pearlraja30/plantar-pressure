@@ -6892,6 +6892,20 @@ it("Verifies PodoLoadApp restricts Settings page from technician login and promp
   expect(appSource.includes('Admin Login')).toBe(true);
 });
 
+console.log("\n--- SECTION 66: Supabase Free-Tier Keep-Alive GitHub Actions Workflow ---");
+
+it("Verifies .github/workflows/supabase-keepalive.yml schedules periodic PostgREST pings", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const wfSource = fs.readFileSync(path.resolve(__dirname, '../.github/workflows/supabase-keepalive.yml'), 'utf8');
+
+  expect(wfSource.includes("cron: '0 6 */3 * *'")).toBe(true);
+  expect(wfSource.includes('workflow_dispatch:')).toBe(true);
+  expect(wfSource.includes('/rest/v1/station_activations?select=device_fingerprint&limit=1')).toBe(true);
+  expect(wfSource.includes('/rest/v1/clinical_reports?select=id&limit=1')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

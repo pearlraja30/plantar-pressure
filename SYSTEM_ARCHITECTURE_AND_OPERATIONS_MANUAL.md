@@ -821,6 +821,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Restricted `currentSection === 'settings'` strictly to `admin` and `superadmin` roles; technician logins receive an `Administrator Login Required` prompt with an `Admin Login` trigger.
 2. **Verification**: **146/146** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.110`).
 
+### 16.41 Automated Supabase Keep-Alive Workflow (v1.0.111)
+1. **Cloud Continuity (`.github/workflows/supabase-keepalive.yml`)**:
+   - Scheduled GitHub Actions cron (`0 6 */3 * *`) + `workflow_dispatch` querying `/rest/v1/station_activations` and `/rest/v1/clinical_reports` to prevent Supabase Free Tier 7-day auto-pausing.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.111`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

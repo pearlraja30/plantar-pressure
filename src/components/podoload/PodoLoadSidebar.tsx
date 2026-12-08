@@ -123,200 +123,200 @@ export const PodoLoadSidebar: React.FC<PodoLoadSidebarProps> = ({
             )}
           </div>
 
-        {/* Navigation Section according to Role Hierarchy */}
-        {currentUser?.role === 'admin' ? (
-          <>
-            {/* Dedicated Management Sections for Hospital Admin */}
-            <div className="podoload-nav-section">
-              <div className="podoload-section-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span>HOSPITAL MANAGEMENT</span>
-                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
-                  Admin
-                </span>
-              </div>
-              <nav className="podoload-nav-list">
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'admin' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('admin')}
-                  title="Hospital profile, technicians, and vouchers"
-                >
-                  <Building2 className="podoload-nav-item-icon" />
-                  <span>Hospital & Profile</span>
-                </button>
-
-                {!isMobileDevice && (
+          {/* Navigation Section according to Role Hierarchy */}
+          {currentUser?.role === 'admin' ? (
+            <>
+              {/* Dedicated Management Sections for Hospital Admin */}
+              <div className="podoload-nav-section">
+                <div className="podoload-section-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>HOSPITAL MANAGEMENT</span>
+                  <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
+                    Admin
+                  </span>
+                </div>
+                <nav className="podoload-nav-list">
                   <button
                     type="button"
-                    className={`podoload-nav-item ${currentSection === 'database' ? 'active' : ''}`}
-                    onClick={() => handleItemClick('database')}
-                    title="Station database records and audit traces"
+                    className={`podoload-nav-item ${currentSection === 'admin' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('admin')}
+                    title="Hospital profile, technicians, and vouchers"
                   >
-                    <Database className="podoload-nav-item-icon" />
-                    <span>Database records</span>
+                    <Building2 className="podoload-nav-item-icon" />
+                    <span>Hospital & Profile</span>
                   </button>
-                )}
 
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'settings' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('settings')}
-                  title="Clinical and workstation hardware settings"
-                >
-                  <Sliders className="podoload-nav-item-icon" />
-                  <span>Settings & Hardware</span>
-                </button>
-              </nav>
-            </div>
-
-            <div className="podoload-nav-section">
-              <div className="podoload-section-label">RECORDS</div>
-              <nav className="podoload-nav-list">
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'reports_cloud' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('reports_cloud')}
-                  title="Clinical reports archive and cloud sync"
-                >
-                  <FolderArchive className="podoload-nav-item-icon" />
-                  <span>Reports and cloud</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'patient_search' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('patient_search')}
-                  title="Search patients and records"
-                >
-                  <Search className="podoload-nav-item-icon" />
-                  <span>Patient search</span>
-                </button>
-              </nav>
-            </div>
-          </>
-        ) : currentUser?.role === 'superadmin' ? (
-          <>
-            {/* Dedicated Governance Sections for Super Admin */}
-            <div className="podoload-nav-section">
-              <div className="podoload-section-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span>SUPER ADMIN</span>
-                <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px', backgroundColor: '#7e22ce' }}>
-                  SuperAdmin
-                </span>
-              </div>
-              <nav className="podoload-nav-list">
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'superadmin' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('superadmin')}
-                  title="Super Administrator Governance: Clinics, Station Telemetry, Reports, Master Audit"
-                  style={{ color: currentSection === 'superadmin' ? '#ffffff' : '#c084fc' }}
-                >
-                  <ShieldCheck className="podoload-nav-item-icon text-purple-400" />
-                  <span style={{ flex: 1, textAlign: 'left', fontWeight: 700 }}>Super Admin Console</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'reports_cloud' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('reports_cloud')}
-                  title="Master cross-hospital report archive"
-                >
-                  <FolderArchive className="podoload-nav-item-icon" />
-                  <span>Global Reports Audit</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'settings' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('settings')}
-                  title="Platform configuration and telemetry"
-                >
-                  <Sliders className="podoload-nav-item-icon" />
-                  <span>Platform Settings</span>
-                </button>
-              </nav>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Dedicated Clinical Examination Sections for Technician (Clean, Zero Lock Icons) */}
-            <div className="podoload-nav-section">
-              <div className="podoload-section-label">NEW EXAM</div>
-              <nav className="podoload-nav-list">
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'registration' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('registration')}
-                >
-                  <UserPlus className="podoload-nav-item-icon" />
-                  <span>Registration</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'capture' || currentSection === 'process' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('capture')}
-                >
-                  {isMobileDevice ? (
-                    <Camera className="podoload-nav-item-icon" />
-                  ) : (
-                    <Scan className="podoload-nav-item-icon" />
+                  {!isMobileDevice && (
+                    <button
+                      type="button"
+                      className={`podoload-nav-item ${currentSection === 'database' ? 'active' : ''}`}
+                      onClick={() => handleItemClick('database')}
+                      title="Station database records and audit traces"
+                    >
+                      <Database className="podoload-nav-item-icon" />
+                      <span>Database records</span>
+                    </button>
                   )}
-                  <span>{isMobileDevice ? 'Capture and process' : 'Scan and process'}</span>
-                </button>
 
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'results' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('results')}
-                >
-                  <BarChart2 className="podoload-nav-item-icon" />
-                  <span>Results</span>
-                </button>
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'settings' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('settings')}
+                    title="Clinical and workstation hardware settings"
+                  >
+                    <Sliders className="podoload-nav-item-icon" />
+                    <span>Settings & Hardware</span>
+                  </button>
+                </nav>
+              </div>
 
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'report' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('report')}
-                >
-                  <FileText className="podoload-nav-item-icon" />
-                  <span>Report</span>
-                </button>
-              </nav>
-            </div>
+              <div className="podoload-nav-section">
+                <div className="podoload-section-label">RECORDS</div>
+                <nav className="podoload-nav-list">
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'reports_cloud' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('reports_cloud')}
+                    title="Clinical reports archive and cloud sync"
+                  >
+                    <FolderArchive className="podoload-nav-item-icon" />
+                    <span>Reports and cloud</span>
+                  </button>
 
-            {/* Section 2: RECORDS */}
-            <div className="podoload-nav-section">
-              <div className="podoload-section-label">RECORDS</div>
-              <nav className="podoload-nav-list">
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'patient_search' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('patient_search')}
-                >
-                  <Search className="podoload-nav-item-icon" />
-                  <span>Patient search</span>
-                </button>
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'patient_search' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('patient_search')}
+                    title="Search patients and records"
+                  >
+                    <Search className="podoload-nav-item-icon" />
+                    <span>Patient search</span>
+                  </button>
+                </nav>
+              </div>
+            </>
+          ) : currentUser?.role === 'superadmin' ? (
+            <>
+              {/* Dedicated Governance Sections for Super Admin */}
+              <div className="podoload-nav-section">
+                <div className="podoload-section-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>SUPER ADMIN</span>
+                  <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px', backgroundColor: '#7e22ce' }}>
+                    SuperAdmin
+                  </span>
+                </div>
+                <nav className="podoload-nav-list">
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'superadmin' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('superadmin')}
+                    title="Super Administrator Governance: Clinics, Station Telemetry, Reports, Master Audit"
+                    style={{ color: currentSection === 'superadmin' ? '#ffffff' : '#c084fc' }}
+                  >
+                    <ShieldCheck className="podoload-nav-item-icon text-purple-400" />
+                    <span style={{ flex: 1, textAlign: 'left', fontWeight: 700 }}>Super Admin Console</span>
+                  </button>
 
-                <button
-                  type="button"
-                  className={`podoload-nav-item ${currentSection === 'reports_cloud' ? 'active' : ''}`}
-                  onClick={() => handleItemClick('reports_cloud')}
-                >
-                  <FolderArchive className="podoload-nav-item-icon" />
-                  <span>Reports and cloud</span>
-                </button>
-              </nav>
-            </div>
-          </>
-        )}
-      </div>
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'reports_cloud' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('reports_cloud')}
+                    title="Master cross-hospital report archive"
+                  >
+                    <FolderArchive className="podoload-nav-item-icon" />
+                    <span>Global Reports Audit</span>
+                  </button>
 
-      <div style={{ padding: '0.75rem 1.25rem', color: '#44666d', fontSize: '0.68rem', fontWeight: 600 }}>
-        v{APP_CURRENT_VERSION} · TechFile TF-001
-      </div>
-    </aside>
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'settings' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('settings')}
+                    title="Platform configuration and telemetry"
+                  >
+                    <Sliders className="podoload-nav-item-icon" />
+                    <span>Platform Settings</span>
+                  </button>
+                </nav>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Dedicated Clinical Examination Sections for Technician (Clean, Zero Lock Icons) */}
+              <div className="podoload-nav-section">
+                <div className="podoload-section-label">NEW EXAM</div>
+                <nav className="podoload-nav-list">
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'registration' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('registration')}
+                  >
+                    <UserPlus className="podoload-nav-item-icon" />
+                    <span>Registration</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'capture' || currentSection === 'process' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('capture')}
+                  >
+                    {isMobileDevice ? (
+                      <Camera className="podoload-nav-item-icon" />
+                    ) : (
+                      <Scan className="podoload-nav-item-icon" />
+                    )}
+                    <span>{isMobileDevice ? 'Capture and process' : 'Scan and process'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'results' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('results')}
+                  >
+                    <BarChart2 className="podoload-nav-item-icon" />
+                    <span>Results</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'report' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('report')}
+                  >
+                    <FileText className="podoload-nav-item-icon" />
+                    <span>Report</span>
+                  </button>
+                </nav>
+              </div>
+
+              {/* Section 2: RECORDS */}
+              <div className="podoload-nav-section">
+                <div className="podoload-section-label">RECORDS</div>
+                <nav className="podoload-nav-list">
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'patient_search' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('patient_search')}
+                  >
+                    <Search className="podoload-nav-item-icon" />
+                    <span>Patient search</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`podoload-nav-item ${currentSection === 'reports_cloud' ? 'active' : ''}`}
+                    onClick={() => handleItemClick('reports_cloud')}
+                  >
+                    <FolderArchive className="podoload-nav-item-icon" />
+                    <span>Reports and cloud</span>
+                  </button>
+                </nav>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div style={{ padding: '0.75rem 1.25rem', color: '#44666d', fontSize: '0.68rem', fontWeight: 600 }}>
+          v{APP_CURRENT_VERSION} · TechFile TF-001
+        </div>
+      </aside>
     </>
   );
 };

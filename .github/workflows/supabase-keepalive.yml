@@ -1,0 +1,40 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Run every 3 days at 06:00 UTC so Supabase Free Tier never hits the 7-day inactivity pause
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    name: Keep Supabase Project Active
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase PostgREST Database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://yqfbhxtvrpfyzygzuqts.supabase.co' }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_F8WaWb4rMkij3NHt4XRX4w_nPHG-yMu' }}
+        run: |
+          set -e
+          echo "Pinging Supabase REST API at $SUPABASE_URL..."
+          HTTP_CODE=$(curl -sS -o /tmp/sb_resp.txt -w "%{http_code}" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/station_activations?select=device_fingerprint&limit=1")
+          echo "station_activations HTTP $HTTP_CODE"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            cat /tmp/sb_resp.txt
+            exit 1
+          fi
+
+          HTTP_CODE_2=$(curl -sS -o /tmp/sb_resp2.txt -w "%{http_code}" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/clinical_reports?select=id&limit=1")
+          echo "clinical_reports HTTP $HTTP_CODE_2"
+          if [ "$HTTP_CODE_2" -lt 200 ] || [ "$HTTP_CODE_2" -ge 300 ]; then
+            cat /tmp/sb_resp2.txt
+            exit 1
+          fi
+          echo "Supabase keep-alive query succeeded."

@@ -24,6 +24,21 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.111] — 2026-12-08
+#### Automated Supabase Free-Tier Keep-Alive GitHub Actions Workflow (`0 6 */3 * *`)
+
+#### 1. Clinical & Operational Problem Statement
+- **7-Day Free-Tier Auto-Pause Warning (`yqfbhxtvrpfyzygzuqts.supabase.co`)**: Supabase Free Tier schedules projects for automatic pausing after 7 consecutive days without database API activity.
+
+#### 2. End-to-End Architectural Solution
+1. **Scheduled Keep-Alive Workflow (`.github/workflows/supabase-keepalive.yml`)**: Added a GitHub Actions workflow running every 3 days (`cron: '0 6 */3 * *'`) plus `workflow_dispatch` that sends lightweight `GET` queries to `/rest/v1/station_activations?select=device_fingerprint&limit=1` and `/rest/v1/clinical_reports?select=id&limit=1` so the Supabase project stays active continuously.
+
+#### 3. Verification & Test Battery
+- Added Section 66 in `scripts/unit_tests.cjs` verifying `.github/workflows/supabase-keepalive.yml`.
+- **147/147** unit tests, **15/15** clinical scenarios, **25/25** E2E runtime checks, clean `tsc -b && vite build`, and `npx cap sync` (Android & iOS) passed.
+
+---
+
 ### [v1.0.110] — 2026-12-02
 #### Settings Role Gate: Administrator Login Required for Any Settings Changes
 
