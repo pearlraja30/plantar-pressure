@@ -876,11 +876,10 @@ function segmentPlantarFootAndToes(
         if (isEdgeStrip) return; // Exclude scanner glass frame lines, keep cropped toes
       }
 
-      // Filter out thin linear artifacts (scanner sensor lines, paper folds, grid lines)
+      // Filter out thin linear artifacts (accounting for r=4 dilation turning 1-2px lines into 9-12px bands)
       if (
-        (compW > 15 && compH <= 4) ||
-        (compH > 15 && compW <= 4) ||
-        (compW / Math.max(1, compH) > 4.5 && compH <= 6)
+        (compW > 24 && compH <= 13 && compW / Math.max(1, compH) >= 3.0) ||
+        (compH > 24 && compW <= 13 && compH / Math.max(1, compW) >= 3.0)
       ) {
         return;
       }
@@ -1530,12 +1529,16 @@ export async function processHarrisMatScan(
     rawMaskBin[i] = mask[i] > 0.5 && smoothed[i] >= 0.04 ? 1 : 0;
   }
 
-  // Filter out isolated background dust/noise specks using 4-connected component area thresholding
+  // Filter out isolated background dust/noise specks and thin linear artifacts using 4-connected component thresholding
   const cleanMaskBin = new Uint8Array(width * height);
+  let effMinX = minX;
+  let effMaxX = maxX;
+  let effMinY = minY;
+  let effMaxY = maxY;
   {
     const visited = new Uint8Array(width * height);
     const queue = new Int32Array(width * height);
-    const components: number[][] = [];
+    const components: { pixels: number[]; minX: number; maxX: number; minY: number; maxY: number }[] = [];
     let largestCompLen = 0;
     for (let startIdx = 0; startIdx < width * height; startIdx++) {
       if (rawMaskBin[startIdx] !== 1 || visited[startIdx] === 1) continue;
@@ -1543,12 +1546,20 @@ export async function processHarrisMatScan(
       let tail = 0;
       queue[tail++] = startIdx;
       visited[startIdx] = 1;
-      const comp: number[] = [];
+      const pixels: number[] = [];
+      let cMinX = width;
+      let cMaxX = 0;
+      let cMinY = height;
+      let cMaxY = 0;
       while (head < tail) {
         const idx = queue[head++];
-        comp.push(idx);
+        pixels.push(idx);
         const cx = idx % width;
         const cy = (idx - cx) / width;
+        if (cx < cMinX) cMinX = cx;
+        if (cx > cMaxX) cMaxX = cx;
+        if (cy < cMinY) cMinY = cy;
+        if (cy > cMaxY) cMaxY = cy;
         if (cx > 0 && rawMaskBin[idx - 1] === 1 && visited[idx - 1] === 0) {
           visited[idx - 1] = 1;
           queue[tail++] = idx - 1;
@@ -1566,13 +1577,29 @@ export async function processHarrisMatScan(
           queue[tail++] = idx + width;
         }
       }
-      if (comp.length > largestCompLen) largestCompLen = comp.length;
-      components.push(comp);
+      if (pixels.length > largestCompLen) largestCompLen = pixels.length;
+      components.push({ pixels, minX: cMinX, maxX: cMaxX, minY: cMinY, maxY: cMaxY });
     }
     const minCompArea = Math.max(25, Math.floor(largestCompLen * 0.005));
+    let cleanBoxInit = false;
     for (const comp of components) {
-      if (comp.length >= minCompArea) {
-        for (const idx of comp) cleanMaskBin[idx] = 1;
+      const cW = comp.maxX - comp.minX + 1;
+      const cH = comp.maxY - comp.minY + 1;
+      const isThinLine = (cW > 18 && cH <= 5) || (cH > 18 && cW <= 5);
+      if (comp.pixels.length >= minCompArea && !isThinLine) {
+        for (const idx of comp.pixels) cleanMaskBin[idx] = 1;
+        if (!cleanBoxInit) {
+          effMinX = comp.minX;
+          effMaxX = comp.maxX;
+          effMinY = comp.minY;
+          effMaxY = comp.maxY;
+          cleanBoxInit = true;
+        } else {
+          if (comp.minX < effMinX) effMinX = comp.minX;
+          if (comp.maxX > effMaxX) effMaxX = comp.maxX;
+          if (comp.minY < effMinY) effMinY = comp.minY;
+          if (comp.maxY > effMaxY) effMaxY = comp.maxY;
+        }
       }
     }
   }
@@ -1769,21 +1796,28 @@ export async function processHarrisMatScan(
   let cropW = width;
   let cropH = height;
 
-  if (minX < maxX && minY < maxY) {
-    const pad = Math.round(Math.max(24, Math.min(width, height) * 0.055));
-    cropX0 = Math.max(0, minX - pad);
-    cropY0 = Math.max(0, minY - pad);
-    const cropX1 = Math.min(width, maxX + pad);
-    const cropY1 = Math.min(height, maxY + pad);
-    cropW = Math.max(1, cropX1 - cropX0);
-    cropH = Math.max(1, cropY1 - cropY0);
+  if (effMinX < effMaxX && effMinY < effMaxY) {
+    // Uniform bilateral framing: center clean foot horizontally and equalize top/bottom margins (~8% pad)
+    const srcX0 = Math.max(0, effMinX - 4);
+    const srcY0 = Math.max(0, effMinY - 4);
+    const srcX1 = Math.min(width - 1, effMaxX + 4);
+    const srcY1 = Math.min(height - 1, effMaxY + 4);
+    const footBoxW = Math.max(1, srcX1 - srcX0 + 1);
+    const footBoxH = Math.max(1, srcY1 - srcY0 + 1);
+    const padY = Math.max(20, Math.round(footBoxH * 0.08));
+    cropH = footBoxH + padY * 2;
+    cropW = Math.max(footBoxW + padY * 2, Math.round(cropH * 0.78));
+    const dstX = Math.round((cropW - footBoxW) / 2);
+    const dstY = padY;
+    cropX0 = srcX0 - dstX;
+    cropY0 = srcY0 - dstY;
 
     const croppedCanvas = document.createElement('canvas');
     croppedCanvas.width = cropW;
     croppedCanvas.height = cropH;
     const croppedCtx = croppedCanvas.getContext('2d');
     if (croppedCtx) {
-      croppedCtx.drawImage(outputCanvas, cropX0, cropY0, cropW, cropH, 0, 0, cropW, cropH);
+      croppedCtx.drawImage(outputCanvas, srcX0, srcY0, footBoxW, footBoxH, dstX, dstY, footBoxW, footBoxH);
       finalHeatmapDataUrl = croppedCanvas.toDataURL('image/png');
 
       const renderOverlayVariant = (drawLines: boolean, drawPeak: boolean): string => {

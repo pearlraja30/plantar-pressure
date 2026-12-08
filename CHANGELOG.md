@@ -24,6 +24,24 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.117] — 2026-12-08
+#### Dilated Thin-Line Artifact Elimination & Uniform Bilateral Viewport Centering (`imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- Thin 1–2px horizontal paper/scanner edge lines at the top of a scan expanded to `9–12px` after `r=4` morphological dilation, bypassing the `compH <= 4` thin-line filter. This pulled `toeVertex` and the bounding box up to the top border, stretching the Length (`L`) line and shifting the foot downward relative to the opposite foot.
+- Left and right processed canvases also rendered at inconsistent vertical fill and horizontal offsets inside the bilateral `3 Process` cards.
+
+#### 2. End-to-End Architectural Solution
+- **Dilated & Un-dilated Thin-Line Rejection**: Updated `segmentPlantarFootAndToes` Pass 2 to reject dilated linear artifacts (`compH <= 13` / `compW <= 13` with `>= 3.0×` aspect) and added `isThinLine` filtering (`(cW > 18 && cH <= 5) || (cH > 18 && cW <= 5)`) inside `cleanMaskBin`.
+- **Clean-Foot Bounding Box & Uniform Bilateral Framing (`effMinX..effMaxY`)**: Computed the tight clean-foot bounding box exclusively from kept `cleanMaskBin` components and framed `croppedCanvas` (`padY = 8%`, `cropW = max(footBoxW + padY*2, round(cropH * 0.78))`) with horizontal centering so both Left and Right feet always render at identical vertical scale, level alignment, and centered position.
+
+#### 3. Modified Artifacts & Verification
+- `src/services/imageProcessingService.ts`: Updated dilated thin-line filter, `isThinLine` / `effMinX..effMaxY` bounds, and uniform centered framing.
+- `scripts/unit_tests.cjs`: Added Section 58 assertions for `isThinLine` and `effMinX`.
+- Verified with `npm test` (`15/15` validation scenarios + `147/147` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.116] — 2026-12-08
 #### Elongated Border-Artifact Rejection (`isEdgeStrip` Aspect Guard) (`imageProcessingService.ts`)
 

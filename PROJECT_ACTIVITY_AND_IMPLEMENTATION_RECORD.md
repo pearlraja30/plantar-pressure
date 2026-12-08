@@ -2663,6 +2663,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.116`.
 
+---
+
+## 92. ACTIVITY: DILATED THIN-LINE REMOVAL & UNIFORM BILATERAL CENTERING (v1.0.117)
+- **Date**: 2026-12-08
+- **Version**: `1.0.117`
+- **Scope**: Updated `src/services/imageProcessingService.ts` to reject dilated thin-line artifacts (`compH <= 13`, `isThinLine`) and compute clean-foot bounds (`effMinX..effMaxY`) with uniform bilateral centering (`8%` top/bottom margin), plus Section 58 assertions in `scripts/unit_tests.cjs`.
+
+### 92.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **147/147** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.117`.
+
 
 
 

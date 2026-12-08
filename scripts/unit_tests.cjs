@@ -6760,6 +6760,8 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('isEdgeStrip')).toBe(true);
   expect(imgProcSource.includes('separableMinFilter')).toBe(true);
   expect(imgProcSource.includes('paperCap')).toBe(true);
+  expect(imgProcSource.includes('isThinLine')).toBe(true);
+  expect(imgProcSource.includes('effMinX')).toBe(true);
   expect(imgProcSource.includes('silhouettePts')).toBe(true);
   expect(imgProcSource.includes('for (let t = 0.52; t <= 0.72; t += 0.015)')).toBe(true);
   expect(imgProcSource.includes('validValues.length * 0.94')).toBe(true);

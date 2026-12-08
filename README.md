@@ -409,6 +409,9 @@ The system includes an automated clinical verification battery covering all test
 ### 55. Elongated Border-Artifact Rejection (v1.0.116)
 * **Table-Edge & Shadow-Strip Guard (`imageProcessingService.ts`)**: Extends `isEdgeStrip` to reject elongated border artifacts (`> 3.5×` aspect ratio along any border) while keeping compact cropped toes and disconnected cavus heels.
 
+### 56. Dilated Thin-Line Removal & Uniform Bilateral Centering (v1.0.117)
+* **Level Side-by-Side Alignment (`imageProcessingService.ts`)**: Eliminates dilated 9–12px horizontal/vertical edge lines (`isThinLine`) and centers both Left and Right feet inside uniform-aspect (`8%` top/bottom margin) viewports (`effMinX..effMaxY`) so both sides align cleanly.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

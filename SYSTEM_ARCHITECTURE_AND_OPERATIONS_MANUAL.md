@@ -853,6 +853,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Extended `isEdgeStrip` to reject border-touching artifacts with `> 3.5×` along-edge elongation (e.g. table edges or partial border shadows) while preserving compact cropped toes and cavus heels.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.116`).
 
+### 16.47 Dilated Thin-Line Removal & Uniform Bilateral Centering (v1.0.117)
+1. **Clean Bounds & Centered Framing (`src/services/imageProcessingService.ts`)**:
+   - Rejects dilated thin linear artifacts (`compH <= 13` / `compW <= 13` with `>= 3.0×` aspect) and `cleanMaskBin` thin lines (`isThinLine`), then frames both feet from `effMinX..effMaxY` with uniform `8%` vertical padding and horizontal centering.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.117`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 
