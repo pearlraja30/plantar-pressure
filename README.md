@@ -406,6 +406,9 @@ The system includes an automated clinical verification battery covering all test
 ### 54. Local Paper-White Illumination Flattening (v1.0.115)
 * **Shadow-Proof Camera & Scanner Segmentation (`imageProcessingService.ts`)**: Uses an $O(w \cdot h)$ `separableMinFilter` with `paperCap` (`min(0.55, p45 + 0.08)`) in `flattenLighting` to eliminate uneven paper shadows on camera photos without bridging the Hallux to border artifacts.
 
+### 55. Elongated Border-Artifact Rejection (v1.0.116)
+* **Table-Edge & Shadow-Strip Guard (`imageProcessingService.ts`)**: Extends `isEdgeStrip` to reject elongated border artifacts (`> 3.5×` aspect ratio along any border) while keeping compact cropped toes and disconnected cavus heels.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

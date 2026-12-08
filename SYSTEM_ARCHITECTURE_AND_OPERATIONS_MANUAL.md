@@ -848,6 +848,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added $O(w \cdot h)$ `separableMinFilter` + `paperCap` (`min(0.55, p45 + 0.08)`) in `flattenLighting` so uneven paper shadows on camera photos no longer bridge the Hallux to border artifacts.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.115`).
 
+### 16.46 Elongated Border-Artifact Rejection (v1.0.116)
+1. **Aspect-Ratio Edge Guard (`src/services/imageProcessingService.ts`)**:
+   - Extended `isEdgeStrip` to reject border-touching artifacts with `> 3.5×` along-edge elongation (e.g. table edges or partial border shadows) while preserving compact cropped toes and cavus heels.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.116`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

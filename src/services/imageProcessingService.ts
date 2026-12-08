@@ -826,10 +826,10 @@ function segmentPlantarFootAndToes(
 
       if (touchesBorder.has(root)) {
         const isEdgeStrip =
-          (cX0 <= 4 && compW <= 16) ||
-          (cX1 >= w - 5 && compW <= 16) ||
-          (cY0 <= 4 && compH <= 16) ||
-          (cY1 >= h - 5 && compH <= 16) ||
+          (cX0 <= 4 && (compW <= 16 || compH > compW * 3.5)) ||
+          (cX1 >= w - 5 && (compW <= 16 || compH > compW * 3.5)) ||
+          (cY0 <= 4 && (compH <= 16 || compW > compH * 3.5)) ||
+          (cY1 >= h - 5 && (compH <= 16 || compW > compH * 3.5)) ||
           compW >= w * 0.85 ||
           compH >= h * 0.85;
         if (isEdgeStrip) return;
@@ -867,10 +867,10 @@ function segmentPlantarFootAndToes(
 
       if (touchesBorder.has(root)) {
         const isEdgeStrip =
-          (cX0 <= 4 && compW <= 16) ||
-          (cX1 >= w - 5 && compW <= 16) ||
-          (cY0 <= 4 && compH <= 16) ||
-          (cY1 >= h - 5 && compH <= 16) ||
+          (cX0 <= 4 && (compW <= 16 || compH > compW * 3.5)) ||
+          (cX1 >= w - 5 && (compW <= 16 || compH > compW * 3.5)) ||
+          (cY0 <= 4 && (compH <= 16 || compW > compH * 3.5)) ||
+          (cY1 >= h - 5 && (compH <= 16 || compW > compH * 3.5)) ||
           compW >= w * 0.85 ||
           compH >= h * 0.85;
         if (isEdgeStrip) return; // Exclude scanner glass frame lines, keep cropped toes

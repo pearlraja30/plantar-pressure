@@ -24,6 +24,21 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.116] — 2026-12-08
+#### Elongated Border-Artifact Rejection (`isEdgeStrip` Aspect Guard) (`imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- When a camera-captured scan included a partial table edge or adjacent-paper shadow strip touching the left or right border (`compW > 16px`, `compH < 85%` of image height), `isEdgeStrip` did not reject it if it fell inside `padX`.
+
+#### 2. End-to-End Architectural Solution
+- **Aspect-Ratio Border Guard (`imageProcessingService.ts`)**: Extended `isEdgeStrip` in both Pass 1 and Pass 2 of `segmentPlantarFootAndToes` to reject any border-touching strip whose along-edge span exceeds `3.5×` its thickness (`compH > compW * 3.5` on left/right edges, `compW > compH * 3.5` on top/bottom edges), ensuring table edges and border shadows are cleanly excluded while preserving compact cropped toes and disconnected cavus heels.
+
+#### 3. Modified Artifacts & Verification
+- `src/services/imageProcessingService.ts`: Added `3.5×` aspect-ratio guard to `isEdgeStrip`.
+- Verified with `npm test` (`15/15` validation scenarios + `147/147` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.115] — 2026-12-08
 #### Local Paper-White Illumination Flattening (`separableMinFilter` + `paperCap`) (`imageProcessingService.ts`)
 
