@@ -397,6 +397,9 @@ The system includes an automated clinical verification battery covering all test
 ### 51. Connected-Component Speck Filtering & Upright-Clamped Axis Alignment (v1.0.112)
 * **Clean Footprint Geometry (`imageProcessingService.ts`)**: Filters isolated background dust/noise specks via 4-connected component thresholding (`cleanMaskBin`) and clamps longitudinal PCA orientation within ±18° of vertical (`clampUprightDir` / `maxSinTilt`) so Length and Width overlays never snap to stray dots or flip diagonally on wide/partial forefoot prints.
 
+### 52. High-Arch (Cavus) Disconnected Heel Preservation (v1.0.113)
+* **Complete Broken-Arch Processing (`imageProcessingService.ts`)**: Uses a two-pass anatomical corridor (`inCavusCorridorY` / `padYBottomHeel`) during paper-noise filtering so disconnected heels in high-arch or broken midfoot scans are preserved alongside the forefoot and toes.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

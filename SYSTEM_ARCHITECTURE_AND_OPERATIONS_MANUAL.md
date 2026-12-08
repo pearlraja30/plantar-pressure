@@ -832,6 +832,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Clamps longitudinal foot axis within ±18° of vertical (`clampUprightDir` / `maxSinTilt`) and widens transverse ball-breadth scanning (`0.25..0.75`) for wide/partial forefoot prints.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.112`).
 
+### 16.43 High-Arch (Cavus) Disconnected Heel Preservation (v1.0.113)
+1. **Two-Pass Cavus Component Retention (`src/services/imageProcessingService.ts`)**:
+   - Preserves disconnected heel/forefoot plantar blocks (`area >= Math.max(100, Math.round(maxArea * 0.06))`) within `inCavusCorridorY` (`padYBottomHeel = 1.45 × mainH`) before running toe/island filtering on the combined envelope.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.113`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

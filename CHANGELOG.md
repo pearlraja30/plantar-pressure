@@ -24,6 +24,24 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.113] — 2026-12-08
+#### High-Arch (Cavus) Disconnected Heel Preservation (`imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- On high-arch (cavus) footprints where the midfoot arch has zero contact (leaving a clean white gap between the forefoot and the heel), `removePaperNoise` selected the forefoot as `mainBodyRoot` and discarded every connected component inferior to `mainY1` (`if (cY0 > mainY1) return;`). As a result, only the upper forefoot+toes processed while the entire heel was dropped.
+
+#### 2. End-to-End Architectural Solution
+- **Two-Pass Anatomical Component Retention (`src/services/imageProcessingService.ts`)**:
+  - **Pass 1 (`majorBlockMinArea` / `inCavusCorridorY`)**: Retains major plantar blocks (`area >= Math.max(100, Math.round(maxArea * 0.06))`) aligned within `padX` and within `padYBottomHeel` (`1.45 × mainH` below `mainY1`) or `padYTopForefoot` (`2.2 × mainH` above `mainY0`), preserving disconnected heels and forefeet in cavus/broken prints.
+  - **Pass 2**: Retains toes and smaller plantar islands within the combined `(combinedY0, combinedY1)` foot envelope while continuing to filter border lines, linear scanner streaks, and dust specks.
+
+#### 3. Modified Artifacts & Verification
+- `src/services/imageProcessingService.ts`: Replaced inferior-component rejection with two-pass `inCavusCorridorY` component retention.
+- `scripts/unit_tests.cjs`: Added Section 58 assertions for `padYBottomHeel`, `majorBlockMinArea`, and `inCavusCorridorY`.
+- Verified with `npm test` (15/15 validation scenarios + 147/147 unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (25/25 checks).
+
+---
+
 ### [v1.0.112] — 2026-12-08
 #### Connected-Component Speck Filtering & Upright-Clamped Longitudinal Axis Alignment (`imageProcessingService.ts`)
 

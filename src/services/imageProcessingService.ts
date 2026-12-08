@@ -744,12 +744,48 @@ function segmentPlantarFootAndToes(
     const mainW = Math.max(1, mainX1 - mainX0);
     const mainH = Math.max(1, mainY1 - mainY0);
 
-    // Anatomical corridor for toes and adjacent plantar contact
+    // Anatomical corridor for toes, adjacent plantar contact, and disconnected high-arch (cavus) heel/forefoot blocks
     const padX = Math.round(mainW * 0.45);
-    const padYTop = Math.round(mainH * 0.35); // Toes are positioned superiorly above the main foot body
+    const padYTop = Math.round(mainH * 0.45); // Toes positioned superiorly above the main foot body
+    const majorBlockMinArea = Math.max(100, Math.round(maxArea * 0.06));
+    const padYBottomHeel = Math.round(mainH * 1.45); // Disconnected heel below forefoot in cavus footprints
+    const padYTopForefoot = Math.round(mainH * 2.2); // Disconnected forefoot above heel if heel is largest
 
+    // Pass 1: Include major plantar blocks (disconnected heel or forefoot in high-arch/broken prints)
+    let combinedY0 = mainY0;
+    let combinedY1 = mainY1;
     areaMap.forEach((area, root) => {
       if (root === mainBodyRoot) return;
+      if (touchesBorder.has(root)) return;
+      if (area < majorBlockMinArea) return;
+
+      const cX0 = minXMap.get(root)!;
+      const cX1 = maxXMap.get(root)!;
+      const cY0 = minYMap.get(root)!;
+      const cY1 = maxYMap.get(root)!;
+      const compW = cX1 - cX0 + 1;
+      const compH = cY1 - cY0 + 1;
+
+      if (
+        (compW > 15 && compH <= 4) ||
+        (compH > 15 && compW <= 4) ||
+        (compW / Math.max(1, compH) > 4.5 && compH <= 6)
+      ) {
+        return;
+      }
+
+      const inX = cX0 >= (mainX0 - padX) && cX1 <= (mainX1 + padX);
+      const inCavusCorridorY = cY0 >= (mainY0 - padYTopForefoot) && cY1 <= (mainY1 + padYBottomHeel);
+      if (inX && inCavusCorridorY) {
+        validRoots.add(root);
+        if (cY0 < combinedY0) combinedY0 = cY0;
+        if (cY1 > combinedY1) combinedY1 = cY1;
+      }
+    });
+
+    // Pass 2: Include smaller anatomical structures (toes, metatarsal islands) within the combined foot envelope
+    areaMap.forEach((area, root) => {
+      if (validRoots.has(root)) return;
       if (touchesBorder.has(root)) return; // Exclude scanner glass frame lines
       if (area < 25) return; // Exclude microscopic dust speckles
 
@@ -769,14 +805,9 @@ function segmentPlantarFootAndToes(
         return;
       }
 
-      // Eliminate any artifacts below the heel (anatomical human foot has zero structures inferior to the calcaneus)
-      if (cY0 > mainY1) {
-        return;
-      }
-
-      // Check spatial proximity to main foot (confined superiorly and laterally)
+      // Check spatial proximity to combined foot body (toes superiorly, lateral midfoot/heel islands within envelope)
       const inX = cX0 >= (mainX0 - padX) && cX1 <= (mainX1 + padX);
-      const inY = cY0 >= (mainY0 - padYTop) && cY1 <= mainY1;
+      const inY = cY0 >= (combinedY0 - padYTop) && cY1 <= combinedY1;
 
       if (inX && inY) {
         validRoots.add(root);

@@ -6754,6 +6754,9 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('cleanMaskBin')).toBe(true);
   expect(imgProcSource.includes('maxSinTilt')).toBe(true);
   expect(imgProcSource.includes('clampUprightDir')).toBe(true);
+  expect(imgProcSource.includes('padYBottomHeel')).toBe(true);
+  expect(imgProcSource.includes('majorBlockMinArea')).toBe(true);
+  expect(imgProcSource.includes('inCavusCorridorY')).toBe(true);
   expect(imgProcSource.includes('silhouettePts')).toBe(true);
   expect(imgProcSource.includes('for (let t = 0.52; t <= 0.72; t += 0.015)')).toBe(true);
   expect(imgProcSource.includes('validValues.length * 0.94')).toBe(true);
