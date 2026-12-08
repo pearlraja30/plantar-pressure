@@ -826,6 +826,12 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Scheduled GitHub Actions cron (`0 6 */3 * *`) + `workflow_dispatch` querying `/rest/v1/station_activations` and `/rest/v1/clinical_reports` to prevent Supabase Free Tier 7-day auto-pausing.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.111`).
 
+### 16.42 Connected-Component Speck Filtering & Upright-Clamped Axis Alignment (v1.0.112)
+1. **Geometric Stability (`src/services/imageProcessingService.ts`)**:
+   - Filters isolated background noise specks using 4-connected component area thresholding (`cleanMaskBin`) before computing `flushPts` and morphological closing.
+   - Clamps longitudinal foot axis within ±18° of vertical (`clampUprightDir` / `maxSinTilt`) and widens transverse ball-breadth scanning (`0.25..0.75`) for wide/partial forefoot prints.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.112`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

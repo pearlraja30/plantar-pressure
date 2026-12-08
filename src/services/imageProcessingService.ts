@@ -1370,9 +1370,69 @@ export async function processHarrisMatScan(
   for (let i = 0; i < width * height; i++) {
     rawMaskBin[i] = mask[i] > 0.5 && smoothed[i] >= 0.04 ? 1 : 0;
   }
+
+  // Filter out isolated background dust/noise specks using 4-connected component area thresholding
+  const cleanMaskBin = new Uint8Array(width * height);
+  {
+    const visited = new Uint8Array(width * height);
+    const queue = new Int32Array(width * height);
+    const components: number[][] = [];
+    let largestCompLen = 0;
+    for (let startIdx = 0; startIdx < width * height; startIdx++) {
+      if (rawMaskBin[startIdx] !== 1 || visited[startIdx] === 1) continue;
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = startIdx;
+      visited[startIdx] = 1;
+      const comp: number[] = [];
+      while (head < tail) {
+        const idx = queue[head++];
+        comp.push(idx);
+        const cx = idx % width;
+        const cy = (idx - cx) / width;
+        if (cx > 0 && rawMaskBin[idx - 1] === 1 && visited[idx - 1] === 0) {
+          visited[idx - 1] = 1;
+          queue[tail++] = idx - 1;
+        }
+        if (cx + 1 < width && rawMaskBin[idx + 1] === 1 && visited[idx + 1] === 0) {
+          visited[idx + 1] = 1;
+          queue[tail++] = idx + 1;
+        }
+        if (cy > 0 && rawMaskBin[idx - width] === 1 && visited[idx - width] === 0) {
+          visited[idx - width] = 1;
+          queue[tail++] = idx - width;
+        }
+        if (cy + 1 < height && rawMaskBin[idx + width] === 1 && visited[idx + width] === 0) {
+          visited[idx + width] = 1;
+          queue[tail++] = idx + width;
+        }
+      }
+      if (comp.length > largestCompLen) largestCompLen = comp.length;
+      components.push(comp);
+    }
+    const minCompArea = Math.max(25, Math.floor(largestCompLen * 0.02));
+    for (const comp of components) {
+      if (comp.length >= minCompArea) {
+        for (const idx of comp) cleanMaskBin[idx] = 1;
+      }
+    }
+  }
+
+  // Clamp longitudinal axis within ±18° of vertical so wide/partial prints never flip Length & Width
+  const maxSinTilt = Math.sin((18 * Math.PI) / 180);
+  const cosMaxTilt = Math.cos((18 * Math.PI) / 180);
+  const clampUprightDir = (dir: Point2D): Point2D => {
+    const oriented = dir.y < 0 ? { x: -dir.x, y: -dir.y } : dir;
+    if (Math.abs(oriented.x) > maxSinTilt) {
+      return { x: Math.sign(oriented.x) * maxSinTilt, y: cosMaxTilt };
+    }
+    const len = Math.hypot(oriented.x, oriented.y) || 1;
+    return { x: oriented.x / len, y: oriented.y / len };
+  };
+
   // Morphologically close toe-sulcus gaps and inter-toe spacing so all 5 toes + ball + heel form one unified silhouette
   const closeRadius = Math.max(10, Math.round(Math.min(width, height) * 0.085));
-  const maskBin = morphologicalClose(rawMaskBin, width, height, closeRadius);
+  const maskBin = morphologicalClose(cleanMaskBin, width, height, closeRadius);
   const tracedOutlines = traceAllOutlines(maskBin, width, height);
   let mainOutline: Point2D[] = [];
   const allOutlinePts: Point2D[] = [];
@@ -1392,21 +1452,21 @@ export async function processHarrisMatScan(
   const heelCutY = outlineMinY + (2 / 3) * outlineH;
   const heelPts = silhouettePts.filter((p) => p.y >= heelCutY);
   const heelPca = computePCA(heelPts.length >= 5 ? heelPts : silhouettePts);
-  const heelAxisDir = heelPca.direction.y < 0 ? { x: -heelPca.direction.x, y: -heelPca.direction.y } : heelPca.direction;
+  const heelAxisDir = clampUprightDir(heelPca.direction);
 
-  // Collect actual active plantar pixels (without morphological dilation padding) for flush height & width endpoints
+  // Collect actual active plantar pixels from speck-filtered mask for flush height & width endpoints
   const rawPts: Point2D[] = [];
   for (let py = 0; py < height; py++) {
     const rowOff = py * width;
     for (let px = 0; px < width; px++) {
-      if (rawMaskBin[rowOff + px] === 1) {
+      if (cleanMaskBin[rowOff + px] === 1) {
         rawPts.push({ x: px, y: py });
       }
     }
   }
   const flushPts = rawPts.length >= 20 ? rawPts : silhouettePts;
 
-  // Foot length segment: lowest heel pixel -> highest toe tip pixel along longitudinal axis
+  // Foot length segment: lowest heel pixel -> highest toe tip pixel along upright-clamped longitudinal axis
   let heelVertex: Point2D = { x: heelPca.mean.x, y: outlineMaxY };
   let maxHeelProj = -Infinity;
   let toeVertex: Point2D = { x: heelPca.mean.x, y: outlineMinY };
@@ -1423,7 +1483,7 @@ export async function processHarrisMatScan(
       toeVertex = pt;
     }
   }
-  // Anchor heelVertex X near heel centreline at bottom-most heel band (within 4px of maxHeelProj)
+  // Anchor heelVertex X near heel centreline at bottom-most heel band (within 3px of maxHeelProj)
   let heelBandSumX = 0;
   let heelBandSumY = 0;
   let heelBandCount = 0;
@@ -1458,19 +1518,21 @@ export async function processHarrisMatScan(
     heelP2 = heelWidthHits[heelWidthHits.length - 1];
   }
 
-  // Ball breadth segment: scan transverse slices of actual active foot pixels across 52%-72% from heel
+  // Ball breadth segment: scan transverse slices perpendicular to upright-clamped foot axis across 52%-72% from heel
   const footLenPxGeo = Math.max(1, Math.hypot(toeVertex.x - heelVertex.x, toeVertex.y - heelVertex.y));
   const footAxisPca = flushPts.length >= 5 ? computePCA(flushPts) : { mean: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, direction: heelAxisDir };
   const axisMean = footAxisPca.mean;
-  const footAxisDir = footAxisPca.direction.y < 0 ? { x: -footAxisPca.direction.x, y: -footAxisPca.direction.y } : footAxisPca.direction;
+  const footAxisDir = clampUprightDir(footAxisPca.direction);
   const footPerpDir = { x: -footAxisDir.y, y: footAxisDir.x };
-  const upDir = { x: (toeVertex.x - heelVertex.x) / footLenPxGeo, y: (toeVertex.y - heelVertex.y) / footLenPxGeo };
+  const rawUpDir = { x: (toeVertex.x - heelVertex.x) / footLenPxGeo, y: (toeVertex.y - heelVertex.y) / footLenPxGeo };
+  const clampedUpNeg = clampUprightDir({ x: -rawUpDir.x, y: -rawUpDir.y });
+  const upDir = { x: -clampedUpNeg.x, y: -clampedUpNeg.y };
   const ballSearch = flushPts.length >= 2 ? flushPts : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
   let ballP1: Point2D = ballSearch[0];
   let ballP2: Point2D = ballSearch[0];
   let bestBallSpan = 0;
 
-  for (let t = 0.52; t <= 0.72; t += 0.015) {
+  const scanBallSlice = (t: number) => {
     const targetDist = t * footLenPxGeo;
     let minPerp = Infinity;
     let maxPerp = -Infinity;
@@ -1491,6 +1553,16 @@ export async function processHarrisMatScan(
         ballP1 = pMin;
         ballP2 = pMax;
       }
+    }
+  };
+
+  for (let t = 0.52; t <= 0.72; t += 0.015) {
+    scanBallSlice(t);
+  }
+  // If partial forefoot print (or empty primary band), widen transverse scan across 25%-75%
+  if (bestBallSpan <= 0 || (maxX - minX) / Math.max(1, maxY - minY) > 0.68) {
+    for (let t = 0.25; t <= 0.75; t += 0.02) {
+      scanBallSlice(t);
     }
   }
 

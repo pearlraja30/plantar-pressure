@@ -394,6 +394,9 @@ The system includes an automated clinical verification battery covering all test
 ### 50. Automated Supabase Keep-Alive Workflow (v1.0.111)
 * **Prevent Free-Tier Auto-Pause (`.github/workflows/supabase-keepalive.yml`)**: Runs every 3 days (`0 6 */3 * *`) and on manual `workflow_dispatch` to query `station_activations` and `clinical_reports` via PostgREST, keeping the Supabase project active.
 
+### 51. Connected-Component Speck Filtering & Upright-Clamped Axis Alignment (v1.0.112)
+* **Clean Footprint Geometry (`imageProcessingService.ts`)**: Filters isolated background dust/noise specks via 4-connected component thresholding (`cleanMaskBin`) and clamps longitudinal PCA orientation within ±18° of vertical (`clampUprightDir` / `maxSinTilt`) so Length and Width overlays never snap to stray dots or flip diagonally on wide/partial forefoot prints.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

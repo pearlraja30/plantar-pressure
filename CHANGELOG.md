@@ -24,6 +24,24 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.112] — 2026-12-08
+#### Connected-Component Speck Filtering & Upright-Clamped Longitudinal Axis Alignment (`imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- In `3 Process` heatmap overlays, isolated 1–20px background scanner dust or ink specks outside the foot caused `toeVertex` or `heelVertex` to snap diagonally off the footprint.
+- On wide or partial forefoot scans, unconstrained Principal Component Analysis (`computePCA`) rotated up to 45°–90°, flipping the blue Length (`L`) and Width (`W`) lines into a diagonal X or swapping `L` and `W` dimensions.
+
+#### 2. End-to-End Architectural Solution
+- **4-Connected Component Speck Filtering (`cleanMaskBin`)**: Added BFS connected-component area thresholding on `rawMaskBin` keeping only components with area `>= Math.max(25, Math.floor(largestCompLen * 0.02))`, eliminating background noise specks while preserving all five toes.
+- **Upright-Clamped Longitudinal Axis (`clampUprightDir` / `maxSinTilt`)**: Clamped `heelAxisDir`, `footAxisDir`, and `upDir` within ±18° of vertical (`Math.sin(18°)` ≈ `0.309`), guaranteeing anatomical upright orientation and perpendicular transverse `ballP1`–`ballP2` ball-breadth slicing (expanded to `0.25..0.75` for wide/partial forefoot prints).
+
+#### 3. Modified Artifacts & Verification
+- `src/services/imageProcessingService.ts`: Added `cleanMaskBin` connected-component filtering, `clampUprightDir` (±18° vertical clamp), and expanded partial-forefoot transverse ball-breadth fallback.
+- `scripts/unit_tests.cjs`: Added Section 58 assertions for `cleanMaskBin`, `maxSinTilt`, and `clampUprightDir`.
+- Verified with `npm test` (15/15 validation scenarios + all unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (25/25 checks).
+
+---
+
 ### [v1.0.111] — 2026-12-08
 #### Automated Supabase Free-Tier Keep-Alive GitHub Actions Workflow (`0 6 */3 * *`)
 
