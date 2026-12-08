@@ -868,6 +868,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Added `cloud.showSupabaseDiagnostics` (default `false`) in `Settings -> Cloud sync` and gated `SUPABASE MAILBOX`, `showStationsModal`, and `showSqlModal` behind `(admin | superadmin) && showSupabaseDiagnostics`.
 2. **Verification**: **148/148** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.119`).
 
+### 16.50 Footer `Admin Portal` Link Removal (v1.0.120)
+1. **Clean Status Bar (`PodoLoadFooter.tsx`, `PodoLoadApp.tsx`)**:
+   - Removed the `Admin Portal` button and `onOpenAdmin` prop from the persistent bottom status bar; admins authenticate via dedicated login or `Ctrl+Shift+A`.
+2. **Verification**: **148/148** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.120`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

@@ -24,6 +24,21 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.120] — 2026-12-08
+#### Remove Footer `Admin Portal` Link (`PodoLoadFooter.tsx`, `PodoLoadApp.tsx`)
+
+#### 1. Clinical & Operational Problem Statement
+- The persistent bottom status footer displayed an `Admin Portal` link button on technician and clinical screens, even though Admin / SuperAdmin access already has dedicated login credentials and keyboard shortcut (`Ctrl+Shift+A`) entry.
+
+#### 2. End-to-End Architectural Solution
+- Removed the `Admin Portal` button and `onOpenAdmin` prop from `PodoLoadFooter.tsx` and `PodoLoadApp.tsx`.
+
+#### 3. Modified Artifacts & Verification
+- `src/components/podoload/PodoLoadFooter.tsx`, `src/components/podoload/PodoLoadApp.tsx`, `scripts/unit_tests.cjs` (Section 67 assertion).
+- Verified with `npm test` (`15/15` validation scenarios + `148/148` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.119] — 2026-12-08
 #### Role & Settings-Gated Supabase / Database Diagnostics (`PodoLoadCloudRecords.tsx`, `PodoLoadSettings.tsx`, `PodoLoadApp.tsx`)
 

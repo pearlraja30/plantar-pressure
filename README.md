@@ -418,6 +418,9 @@ The system includes an automated clinical verification battery covering all test
 ### 58. Role & Settings-Gated Supabase / Database Diagnostics (v1.0.119)
 * **Technician Privacy & Config Gate (`PodoLoadCloudRecords.tsx`, `PodoLoadSettings.tsx`)**: Hides the `SUPABASE MAILBOX` card, endpoint/key details, table names, and SQL/station modals from technicians; only `admin`/`superadmin` users see them when `cloud.showSupabaseDiagnostics` is enabled in `Settings -> Cloud sync`.
 
+### 59. Footer `Admin Portal` Link Removal (v1.0.120)
+* **Clean Clinical Footer (`PodoLoadFooter.tsx`, `PodoLoadApp.tsx`)**: Removes the `Admin Portal` link from the persistent bottom status bar; administrators sign in via dedicated credentials or the `Ctrl+Shift+A` shortcut.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

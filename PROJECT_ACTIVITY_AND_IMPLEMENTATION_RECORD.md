@@ -2708,6 +2708,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.119`.
 
+---
+
+## 95. ACTIVITY: FOOTER ADMIN PORTAL LINK REMOVAL (v1.0.120)
+- **Date**: 2026-12-08
+- **Version**: `1.0.120`
+- **Scope**: Removed the `Admin Portal` button and `onOpenAdmin` prop from `PodoLoadFooter.tsx` and `PodoLoadApp.tsx`, and added a Section 67 assertion in `scripts/unit_tests.cjs`.
+
+### 95.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **148/148** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.120`.
+
 
 
 

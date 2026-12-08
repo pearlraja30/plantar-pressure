@@ -1733,7 +1733,6 @@ export function PodoLoadApp() {
               : `${systemSettings.scanner?.widthMm || '150'}×${systemSettings.scanner?.heightMm || '297'} mm`
           }
           lastSyncTime="Just now"
-          onOpenAdmin={handleOpenAdminSection}
         />
       </div>
 

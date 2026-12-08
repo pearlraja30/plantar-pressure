@@ -6939,6 +6939,9 @@ it("Verifies Supabase mailbox & DB details are hidden for technicians and requir
   expect(cloudSource.includes('{canViewSupabaseDetails && (')).toBe(true);
   expect(cloudSource.includes('{canViewSupabaseDetails && showStationsModal && (')).toBe(true);
   expect(cloudSource.includes('{canViewSupabaseDetails && showSqlModal && (')).toBe(true);
+
+  const footerSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadFooter.tsx'), 'utf8');
+  expect(footerSource.includes('Admin Portal')).toBe(false);
 });
 
 console.log("\n======================================================================");
