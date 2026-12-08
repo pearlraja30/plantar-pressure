@@ -107,6 +107,9 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
   const [autoSyncReports, setAutoSyncReports] = useState(true);
   const [serverAddress, setServerAddress] = useState('https://cloud.technomind.clinic/v1');
   const [account, setAccount] = useState('clinic-admin@technomind.health');
+  const [showSupabaseDiagnostics, setShowSupabaseDiagnostics] = useState<boolean>(
+    () => Boolean(initialLoadedSettings.cloud?.showSupabaseDiagnostics)
+  );
 
   // Patient ID & Inbuilt Database Settings
   const [idConfig, setIdConfig] = useState<PatientIdConfig>(() => dbService.getPatientIdConfigSync());
@@ -207,6 +210,7 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
           setAutoSyncReports(saved.cloud.autoSyncReports ?? true);
           setServerAddress(saved.cloud.serverAddress || 'https://cloud.technomind.clinic/v1');
           setAccount(saved.cloud.account || 'clinic-admin@technomind.health');
+          setShowSupabaseDiagnostics(Boolean(saved.cloud.showSupabaseDiagnostics));
         }
       }
     });
@@ -250,6 +254,7 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
         autoSyncReports,
         serverAddress,
         account,
+        showSupabaseDiagnostics,
       },
       stationSecurity: {
         allowStationAdminLogin,
@@ -1192,6 +1197,16 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                     style={{ accentColor: 'var(--podo-primary)', width: '16px', height: '16px' }}
                   />
                   <span>Automatically sync clinical exams & reports to cloud repository</span>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: '#0c2328', fontWeight: 600, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={showSupabaseDiagnostics}
+                    onChange={(e) => setShowSupabaseDiagnostics(e.target.checked)}
+                    style={{ accentColor: 'var(--podo-primary)', width: '16px', height: '16px' }}
+                  />
+                  <span>Show Supabase &amp; database diagnostics panel in Cloud Records (Admin / SuperAdmin only)</span>
                 </label>
 
                 <div className="podoload-form-group">

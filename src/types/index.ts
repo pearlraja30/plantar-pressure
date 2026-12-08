@@ -280,6 +280,7 @@ export interface SystemSettings {
     autoSyncReports: boolean;
     serverAddress: string;
     account: string;
+    showSupabaseDiagnostics?: boolean;
   };
   clinical: {
     clinicName: string;

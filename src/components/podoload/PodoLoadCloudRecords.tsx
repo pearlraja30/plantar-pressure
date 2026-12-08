@@ -9,6 +9,8 @@ interface PodoLoadCloudRecordsProps {
   onRefreshCloud: () => void;
   cases: AnalysisCase[];
   patients: Patient[];
+  currentUserRole?: string;
+  showSupabaseDiagnostics?: boolean;
   onSelectCase: (caseId: string) => void;
   onReloadCases?: () => void;
 }
@@ -29,9 +31,13 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
   onRefreshCloud,
   cases,
   patients,
+  currentUserRole,
+  showSupabaseDiagnostics,
   onSelectCase,
   onReloadCases,
 }) => {
+  const isAdminOrSuperAdmin = currentUserRole === 'admin' || currentUserRole === 'superadmin';
+  const canViewSupabaseDetails = isAdminOrSuperAdmin && Boolean(showSupabaseDiagnostics);
   const [searchTerm, setSearchTerm] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -493,7 +499,8 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
             </p>
           </div>
 
-          {/* Card 3: SUPABASE CLOUD MAILBOX (Zero DevOps / Free Tier) */}
+          {/* Card 3: SUPABASE CLOUD MAILBOX (Admin/SuperAdmin + Settings-enabled only; hidden for Technician logins) */}
+          {canViewSupabaseDetails && (
           <div className="podoload-card" style={{ padding: '0.85rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -591,11 +598,12 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
 
       {/* REMOTE STATIONS MODAL */}
-      {showStationsModal && (
+      {canViewSupabaseDetails && showStationsModal && (
         <div className="podoload-modal-backdrop" style={{ zIndex: 9999 }}>
           <div className="podoload-modal-card" style={{ maxWidth: '780px', width: '92%' }}>
             <div className="podoload-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -718,7 +726,7 @@ export const PodoLoadCloudRecords: React.FC<PodoLoadCloudRecordsProps> = ({
       )}
 
       {/* SUPABASE SQL MIGRATION MODAL */}
-      {showSqlModal && (
+      {canViewSupabaseDetails && showSqlModal && (
         <div className="podoload-modal-backdrop" style={{ zIndex: 10000 }}>
           <div className="podoload-modal-card" style={{ maxWidth: '820px', width: '94%' }}>
             <div className="podoload-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

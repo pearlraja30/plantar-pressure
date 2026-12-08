@@ -415,6 +415,9 @@ The system includes an automated clinical verification battery covering all test
 ### 57. Capture Auto-Cropper Cavus Heel & Toe Preservation (v1.0.118)
 * **Full-Foot Impression Cropping (`impressionDetectionService.ts`)**: Replaces single-span `findLongestActiveSpan` with `findMergedFootSpan` so `2 Capture` (`Impression` mode) merges disconnected cavus heels and splayed toes instead of cropping them off prior to `3 Process`.
 
+### 58. Role & Settings-Gated Supabase / Database Diagnostics (v1.0.119)
+* **Technician Privacy & Config Gate (`PodoLoadCloudRecords.tsx`, `PodoLoadSettings.tsx`)**: Hides the `SUPABASE MAILBOX` card, endpoint/key details, table names, and SQL/station modals from technicians; only `admin`/`superadmin` users see them when `cloud.showSupabaseDiagnostics` is enabled in `Settings -> Cloud sync`.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

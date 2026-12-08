@@ -1548,6 +1548,8 @@ export function PodoLoadApp() {
               onRefreshCloud={refreshCloudStatus}
               cases={cases}
               patients={patients}
+              currentUserRole={currentUser.role}
+              showSupabaseDiagnostics={Boolean(systemSettings?.cloud?.showSupabaseDiagnostics)}
               onSelectCase={(cid) => handleSelectReport(cid, 6)}
               onReloadCases={async () => {
                 const refreshedCases = await dbService.getAllCases();

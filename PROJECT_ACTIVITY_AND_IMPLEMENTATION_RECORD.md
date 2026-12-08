@@ -2693,6 +2693,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.118`.
 
+---
+
+## 94. ACTIVITY: ROLE & SETTINGS-GATED SUPABASE / DB DIAGNOSTICS (v1.0.119)
+- **Date**: 2026-12-08
+- **Version**: `1.0.119`
+- **Scope**: Added `cloud.showSupabaseDiagnostics` (default `false`) in `src/types/index.ts` and `PodoLoadSettings.tsx`, passed role & setting props from `PodoLoadApp.tsx`, and gated `SUPABASE MAILBOX` and its DB/station modals in `PodoLoadCloudRecords.tsx` behind `Admin/SuperAdmin + Settings toggle`, plus Section 67 unit test in `scripts/unit_tests.cjs`.
+
+### 94.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **148/148** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.119`.
+
 
 
 

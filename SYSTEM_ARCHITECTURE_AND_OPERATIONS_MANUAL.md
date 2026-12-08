@@ -863,6 +863,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Replaced `findLongestActiveSpan` with `findMergedFootSpan` so `2 Capture` merges disconnected cavus heels (`+55%` below primary) and splayed toes (`-45%` above, `±25%` lateral) rather than cropping off the heel before `3 Process`.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.118`).
 
+### 16.49 Role & Settings-Gated Supabase / Database Diagnostics (v1.0.119)
+1. **Access & Configuration Control (`PodoLoadCloudRecords.tsx`, `PodoLoadSettings.tsx`, `PodoLoadApp.tsx`)**:
+   - Added `cloud.showSupabaseDiagnostics` (default `false`) in `Settings -> Cloud sync` and gated `SUPABASE MAILBOX`, `showStationsModal`, and `showSqlModal` behind `(admin | superadmin) && showSupabaseDiagnostics`.
+2. **Verification**: **148/148** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.119`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

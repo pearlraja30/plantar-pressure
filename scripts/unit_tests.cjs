@@ -6919,6 +6919,28 @@ it("Verifies .github/workflows/supabase-keepalive.yml schedules periodic PostgRE
   expect(wfSource.includes('/rest/v1/clinical_reports?select=id&limit=1')).toBe(true);
 });
 
+console.log("\n--- SECTION 67: Role & Settings-Gated Supabase / DB Diagnostics in Cloud Records ---");
+
+it("Verifies Supabase mailbox & DB details are hidden for technicians and require Admin/SuperAdmin + Settings toggle", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const typesSource = fs.readFileSync(path.resolve(__dirname, '../src/types/index.ts'), 'utf8');
+  const settingsSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadSettings.tsx'), 'utf8');
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadApp.tsx'), 'utf8');
+  const cloudSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCloudRecords.tsx'), 'utf8');
+
+  expect(typesSource.includes('showSupabaseDiagnostics?: boolean;')).toBe(true);
+  expect(settingsSource.includes('showSupabaseDiagnostics')).toBe(true);
+  expect(appSource.includes('currentUserRole={currentUser.role}')).toBe(true);
+  expect(appSource.includes('showSupabaseDiagnostics={Boolean(systemSettings?.cloud?.showSupabaseDiagnostics)}')).toBe(true);
+  expect(cloudSource.includes("currentUserRole === 'admin' || currentUserRole === 'superadmin'")).toBe(true);
+  expect(cloudSource.includes('const canViewSupabaseDetails = isAdminOrSuperAdmin && Boolean(showSupabaseDiagnostics);')).toBe(true);
+  expect(cloudSource.includes('{canViewSupabaseDetails && (')).toBe(true);
+  expect(cloudSource.includes('{canViewSupabaseDetails && showStationsModal && (')).toBe(true);
+  expect(cloudSource.includes('{canViewSupabaseDetails && showSqlModal && (')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

@@ -24,6 +24,23 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.119] — 2026-12-08
+#### Role & Settings-Gated Supabase / Database Diagnostics (`PodoLoadCloudRecords.tsx`, `PodoLoadSettings.tsx`, `PodoLoadApp.tsx`)
+
+#### 1. Clinical & Operational Problem Statement
+- On the `Cloud Records` page, the `SUPABASE MAILBOX` diagnostic card (exposing project endpoint URL, publishable key prefix, `station_activations` table status, `Remote Stations`, and `SQL Setup` modals) was visible to all users, including `technician` logins.
+
+#### 2. End-to-End Architectural Solution
+- **Configuration Toggle (`src/types/index.ts`, `PodoLoadSettings.tsx`)**: Added `cloud.showSupabaseDiagnostics?: boolean` (default `false`) under `Settings -> Cloud sync` (`Show Supabase & database diagnostics panel in Cloud Records (Admin / SuperAdmin only)`).
+- **Strict Role + Setting Gate (`PodoLoadApp.tsx`, `PodoLoadCloudRecords.tsx`)**: Passed `currentUserRole={currentUser.role}` and `showSupabaseDiagnostics={Boolean(systemSettings?.cloud?.showSupabaseDiagnostics)}` to `PodoLoadCloudRecords`, gating the `SUPABASE MAILBOX` card, `showStationsModal`, and `showSqlModal` behind `canViewSupabaseDetails = (currentUserRole === 'admin' || currentUserRole === 'superadmin') && Boolean(showSupabaseDiagnostics)`. Technicians see only the standard sync queue status with zero Supabase or database table details.
+
+#### 3. Modified Artifacts & Verification
+- `src/types/index.ts`, `src/components/podoload/PodoLoadSettings.tsx`, `src/components/podoload/PodoLoadApp.tsx`, `src/components/podoload/PodoLoadCloudRecords.tsx`.
+- `scripts/unit_tests.cjs`: Added Section 67 verifying role & Settings gating.
+- Verified with `npm test` (`15/15` validation scenarios + `148/148` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.118] — 2026-12-08
 #### Capture Auto-Cropper Cavus Heel & Disconnected Toe Preservation (`impressionDetectionService.ts`)
 
