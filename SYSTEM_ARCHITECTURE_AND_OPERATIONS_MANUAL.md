@@ -858,6 +858,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Rejects dilated thin linear artifacts (`compH <= 13` / `compW <= 13` with `>= 3.0×` aspect) and `cleanMaskBin` thin lines (`isThinLine`), then frames both feet from `effMinX..effMaxY` with uniform `8%` vertical padding and horizontal centering.
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.117`).
 
+### 16.48 Capture Auto-Cropper Cavus Heel & Toe Preservation (v1.0.118)
+1. **Merged Anatomical Span (`src/services/impressionDetectionService.ts`)**:
+   - Replaced `findLongestActiveSpan` with `findMergedFootSpan` so `2 Capture` merges disconnected cavus heels (`+55%` below primary) and splayed toes (`-45%` above, `±25%` lateral) rather than cropping off the heel before `3 Process`.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.118`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

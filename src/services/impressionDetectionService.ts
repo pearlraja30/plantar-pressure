@@ -165,8 +165,15 @@ export async function detectAndCropImpression(
       const minRowPixels = Math.max(5, Math.floor(w * 0.015));
       const minColPixels = Math.max(5, Math.floor(h * 0.015));
 
-      // Find continuous spans of active rows/columns (allowing small gaps of up to 16px for Harris Mat grids)
-      const findLongestActiveSpan = (counts: Int32Array, minThreshold: number, maxGap: number) => {
+      // Find active spans of rows/columns and merge anatomical blocks (forefoot + toes + disconnected cavus heel)
+      const findMergedFootSpan = (
+        counts: Int32Array,
+        minThreshold: number,
+        maxGap: number,
+        minBlockLen: number,
+        mergeBeforePad: number,
+        mergeAfterPad: number
+      ) => {
         const spans: { start: number; end: number; length: number }[] = [];
         let start = -1;
         let lastActive = -1;
@@ -189,11 +196,38 @@ export async function detectAndCropImpression(
 
         if (spans.length === 0) return null;
         spans.sort((a, b) => b.length - a.length);
-        return spans[0];
+        const primary = spans[0];
+        let mergedStart = primary.start;
+        let mergedEnd = primary.end;
+
+        for (let i = 1; i < spans.length; i++) {
+          const s = spans[i];
+          if (s.length < minBlockLen) continue;
+          if (s.start >= primary.start - mergeBeforePad && s.end <= primary.end + mergeAfterPad) {
+            if (s.start < mergedStart) mergedStart = s.start;
+            if (s.end > mergedEnd) mergedEnd = s.end;
+          }
+        }
+
+        return { start: mergedStart, end: mergedEnd, length: mergedEnd - mergedStart + 1 };
       };
 
-      const ySpan = findLongestActiveSpan(rowCounts, minRowPixels, 16);
-      const xSpan = findLongestActiveSpan(colCounts, minColPixels, 16);
+      const ySpan = findMergedFootSpan(
+        rowCounts,
+        minRowPixels,
+        16,
+        Math.max(20, Math.round(h * 0.03)),
+        Math.round(h * 0.45),
+        Math.round(h * 0.55)
+      );
+      const xSpan = findMergedFootSpan(
+        colCounts,
+        minColPixels,
+        Math.max(24, Math.round(w * 0.06)),
+        Math.max(15, Math.round(w * 0.025)),
+        Math.round(w * 0.25),
+        Math.round(w * 0.25)
+      );
 
       // If no valid impression detected or bounding box occupies negligible area
       if (

@@ -24,6 +24,24 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.118] — 2026-12-08
+#### Capture Auto-Cropper Cavus Heel & Disconnected Toe Preservation (`impressionDetectionService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- In `2 Capture` (`Impression` auto-crop mode), `detectAndCropImpression` used `findLongestActiveSpan(..., maxGap = 16)` and returned ONLY `spans[0]` (the single longest contiguous vertical/horizontal block). On high-arch (cavus) footprints where the midfoot gap is `80–150 px`, `ySpan` cropped off the entire disconnected heel before `3 Process` even ran, and `xSpan` could crop off splayed/disconnected toes.
+
+#### 2. End-to-End Architectural Solution
+- **Merged Anatomical Foot Span (`findMergedFootSpan`)** in `src/services/impressionDetectionService.ts`:
+  - Merges all valid anatomical vertical blocks (`>= max(20, 3% of h)`) within `-45%` above and `+55%` below the primary span, preserving both the forefoot+toes and the disconnected cavus heel in the cropped `Impression`.
+  - Uses a wider horizontal gap tolerance (`max(24, 6% of w)`) and `±25%` horizontal merge corridor so splayed Hallux or fifth-toe impressions are never clipped.
+
+#### 3. Modified Artifacts & Verification
+- `src/services/impressionDetectionService.ts`: Replaced `findLongestActiveSpan` with `findMergedFootSpan`.
+- `scripts/unit_tests.cjs`: Added Section 58 assertion for `findMergedFootSpan`.
+- Verified with `npm test` (`15/15` validation scenarios + `147/147` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.117] — 2026-12-08
 #### Dilated Thin-Line Artifact Elimination & Uniform Bilateral Viewport Centering (`imageProcessingService.ts`)
 

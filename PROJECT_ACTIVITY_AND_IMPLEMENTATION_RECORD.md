@@ -2678,6 +2678,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.117`.
 
+---
+
+## 93. ACTIVITY: CAPTURE AUTO-CROPPER CAVUS HEEL & TOE PRESERVATION (v1.0.118)
+- **Date**: 2026-12-08
+- **Version**: `1.0.118`
+- **Scope**: Replaced `findLongestActiveSpan` with `findMergedFootSpan` in `src/services/impressionDetectionService.ts` so `2 Capture` (`Impression` mode) merges disconnected cavus heels and splayed toes into the cropped impression, and added Section 58 unit test assertion in `scripts/unit_tests.cjs`.
+
+### 93.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **147/147** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.118`.
+
 
 
 
