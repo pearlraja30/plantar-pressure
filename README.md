@@ -403,6 +403,9 @@ The system includes an automated clinical verification battery covering all test
 ### 53. Border-Touching Toe / Hallux Preservation (v1.0.114)
 * **Tight-Crop & Shadow-Safe Toe Retention (`imageProcessingService.ts`)**: Refines `touchesBorder` rejection via `isEdgeStrip` (`<= 16px` edge strips / `>= 85%` border spans) and lowers `cleanMaskBin` area threshold to `0.5%` so disconnected Hallux/toes near crop borders are never dropped.
 
+### 54. Local Paper-White Illumination Flattening (v1.0.115)
+* **Shadow-Proof Camera & Scanner Segmentation (`imageProcessingService.ts`)**: Uses an $O(w \cdot h)$ `separableMinFilter` with `paperCap` (`min(0.55, p45 + 0.08)`) in `flattenLighting` to eliminate uneven paper shadows on camera photos without bridging the Hallux to border artifacts.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

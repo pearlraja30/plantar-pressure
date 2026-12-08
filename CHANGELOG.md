@@ -24,6 +24,23 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.115] — 2026-12-08
+#### Local Paper-White Illumination Flattening (`separableMinFilter` + `paperCap`) (`imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- On camera-captured Harris Mat photos where the paper background is shaded (`darkNorm` ~ `0.30–0.45` due to a bright specular highlight setting `minDark ~ 0.01`), `flattenLighting` previously checked `if (darkNorm[i] < 0.20)` and skipped the entire paper background. As a result, a darker shadow/sliver along the right border bridged the Hallux to the right edge (`compH >= h * 0.85`), causing the edge-strip filter to reject the Hallux.
+
+#### 2. End-to-End Architectural Solution
+- **`O(w·h)` Sliding-Window Minimum Filter (`separableMinFilter`)**: Added a fast separable monotonic-deque min filter ignoring the 7px scanner-frame border.
+- **Local Paper-White Baseline Subtraction (`paperCap`)**: When the 45th-percentile interior darkness (`p45`) exceeds `0.06`, `flattenLighting` blurs `darkNorm` (`σ = 2.5`), computes the local paper minimum (`r = max(20, 4% of min dim)`), caps it at `min(0.55, p45 + 0.08)`, smooths (`σ = 6.0`), and subtracts it from `darkNorm`. This normalizes uneven camera/scanner shadows across the paper to `< 0.08` while keeping the Hallux and plantar peaks cleanly separated from border shadows.
+
+#### 3. Modified Artifacts & Verification
+- `src/services/imageProcessingService.ts`: Added `separableMinFilter` and local paper-white `flattenLighting`.
+- `scripts/unit_tests.cjs`: Added Section 58 assertions for `separableMinFilter` and `paperCap`.
+- Verified with `npm test` (`15/15` validation scenarios + `147/147` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.114] — 2026-12-08
 #### Border-Touching Toe / Hallux Preservation & Grid-Line Safety (`imageProcessingService.ts`)
 

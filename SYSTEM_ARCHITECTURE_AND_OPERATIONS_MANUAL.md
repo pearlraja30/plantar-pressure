@@ -843,6 +843,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Raised linear pre-filter run length to `35px` and lowered `cleanMaskBin` component threshold to `0.5%` (`min 25px`).
 2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.114`).
 
+### 16.45 Local Paper-White Illumination Flattening (v1.0.115)
+1. **Shadow-Proof Paper Baseline (`src/services/imageProcessingService.ts`)**:
+   - Added $O(w \cdot h)$ `separableMinFilter` + `paperCap` (`min(0.55, p45 + 0.08)`) in `flattenLighting` so uneven paper shadows on camera photos no longer bridge the Hallux to border artifacts.
+2. **Verification**: **147/147** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.115`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

@@ -528,6 +528,67 @@ function gaussianBlurSeparable(
 }
 
 /**
+ * O(w*h) Separable Sliding-Window Minimum Filter (ignores 7px scanner-frame border)
+ */
+function separableMinFilter(src: Float32Array, w: number, h: number, radius: number): Float32Array {
+  const xMinBound = w > 20 ? 7 : 0;
+  const xMaxBound = w > 20 ? w - 8 : w - 1;
+  const yMinBound = h > 20 ? 7 : 0;
+  const yMaxBound = h > 20 ? h - 8 : h - 1;
+
+  const temp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  const deque = new Int32Array(Math.max(w, h) + radius * 2 + 4);
+
+  // Horizontal sliding minimum
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    let head = 0;
+    let tail = 0;
+    for (let x = xMinBound; x <= xMaxBound + radius; x++) {
+      const sampleX = Math.min(xMaxBound, Math.max(xMinBound, x));
+      const val = src[rowOff + sampleX];
+      while (tail > head && src[rowOff + Math.min(xMaxBound, Math.max(xMinBound, deque[tail - 1]))] >= val) {
+        tail--;
+      }
+      deque[tail++] = x;
+      const outX = x - radius;
+      if (outX >= 0 && outX < w) {
+        while (head < tail && deque[head] < outX - radius) head++;
+        const bestX = Math.min(xMaxBound, Math.max(xMinBound, deque[head]));
+        temp[rowOff + outX] = src[rowOff + bestX];
+      }
+    }
+    for (let x = 0; x < xMinBound; x++) temp[rowOff + x] = temp[rowOff + xMinBound];
+    for (let x = xMaxBound + 1; x < w; x++) temp[rowOff + x] = temp[rowOff + xMaxBound];
+  }
+
+  // Vertical sliding minimum
+  for (let x = 0; x < w; x++) {
+    let head = 0;
+    let tail = 0;
+    for (let y = yMinBound; y <= yMaxBound + radius; y++) {
+      const sampleY = Math.min(yMaxBound, Math.max(yMinBound, y));
+      const val = temp[sampleY * w + x];
+      while (tail > head && temp[Math.min(yMaxBound, Math.max(yMinBound, deque[tail - 1])) * w + x] >= val) {
+        tail--;
+      }
+      deque[tail++] = y;
+      const outY = y - radius;
+      if (outY >= 0 && outY < h) {
+        while (head < tail && deque[head] < outY - radius) head++;
+        const bestY = Math.min(yMaxBound, Math.max(yMinBound, deque[head]));
+        out[outY * w + x] = temp[bestY * w + x];
+      }
+    }
+    for (let y = 0; y < yMinBound; y++) out[y * w + x] = out[yMinBound * w + x];
+    for (let y = yMaxBound + 1; y < h; y++) out[y * w + x] = out[yMaxBound * w + x];
+  }
+
+  return out;
+}
+
+/**
  * Masked Normalized Convolution:
  * Evaluates (I * M) ⊗ G / (M ⊗ G + ε) * M
  * Seamlessly diffuses Harris Mat rubber mesh grid while preserving true anatomical foot & toe boundaries.
@@ -1008,12 +1069,60 @@ export async function processHarrisMatScan(
     }
   }
 
-  // Scanner Lighting Flattening (equalize lamp illumination gradient across background)
+  // Scanner Lighting Flattening (local paper-white baseline subtraction for uneven shadows/camera photos)
   if (flattenLighting) {
-    const blurBaseline = gaussianBlurSeparable(darkNorm, width, height, 25.0);
-    for (let i = 0; i < width * height; i++) {
-      if (darkNorm[i] < 0.20) {
-        darkNorm[i] = Math.max(0, darkNorm[i] - blurBaseline[i] * 0.40);
+    // Estimate interior 45th-percentile paper baseline cap (at least ~50% of scan is blank paper)
+    const hist = new Int32Array(256);
+    let totalSamples = 0;
+    const yStart = height > 20 ? 7 : 0;
+    const yEnd = height > 20 ? height - 7 : height;
+    const xStart = width > 20 ? 7 : 0;
+    const xEnd = width > 20 ? width - 7 : width;
+    for (let y = yStart; y < yEnd; y += 2) {
+      const rowOff = y * width;
+      for (let x = xStart; x < xEnd; x += 2) {
+        const b = Math.min(255, Math.max(0, Math.round(darkNorm[rowOff + x] * 255)));
+        hist[b]++;
+        totalSamples++;
+      }
+    }
+    let p45 = 0;
+    const targetCount = Math.floor(totalSamples * 0.45);
+    let cum = 0;
+    for (let b = 0; b < 256; b++) {
+      cum += hist[b];
+      if (cum >= targetCount) {
+        p45 = b / 255;
+        break;
+      }
+    }
+
+    if (p45 > 0.06) {
+      const paperCap = Math.min(0.55, p45 + 0.08);
+      const blurredPaper = gaussianBlurSeparable(darkNorm, width, height, 2.5);
+      const rPaper = Math.max(20, Math.round(Math.min(width, height) * 0.04));
+      const localPaper = separableMinFilter(blurredPaper, width, height, rPaper);
+      for (let i = 0; i < localPaper.length; i++) {
+        if (localPaper[i] > paperCap) localPaper[i] = paperCap;
+      }
+      const smoothPaper = gaussianBlurSeparable(localPaper, width, height, 6.0);
+      for (let i = 0; i < width * height; i++) {
+        darkNorm[i] = Math.max(0, darkNorm[i] - smoothPaper[i]);
+      }
+      // Keep 7px scanner frame zeroed
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (x <= 6 || x >= width - 7 || y <= 6 || y >= height - 7) {
+            darkNorm[y * width + x] = 0;
+          }
+        }
+      }
+    } else {
+      const blurBaseline = gaussianBlurSeparable(darkNorm, width, height, 25.0);
+      for (let i = 0; i < width * height; i++) {
+        if (darkNorm[i] < 0.20) {
+          darkNorm[i] = Math.max(0, darkNorm[i] - blurBaseline[i] * 0.40);
+        }
       }
     }
   }
