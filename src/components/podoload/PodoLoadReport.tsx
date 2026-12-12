@@ -6,7 +6,8 @@ import { PodoLoadReportPages } from './PodoLoadReportPages';
 import { computeSha256 } from '../../services/storageUtils';
 import { FootCaptureData } from './PodoLoadCapture';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
-import { render3DSnapshotDataUrl } from '../../services/heatmap3DService';
+import { render3DSnapshotDataUrl, renderBilateral3DSnapshotDataUrl } from '../../services/heatmap3DService';
+import { processHarrisMatScan } from '../../services/imageProcessingService';
 import { Download, Printer, Share2, FolderArchive, Sliders, Building2, Save } from 'lucide-react';
 
 interface PodoLoadReportProps {
@@ -20,6 +21,14 @@ interface PodoLoadReportProps {
   rightAnalysis?: any;
   include3dInPrint?: boolean;
   onToggleInclude3dInPrint?: (include: boolean) => void;
+  last3DConfig?: {
+    yaw: number;
+    pitch: number;
+    heightScale: number;
+    wireframe: boolean;
+    bgTheme: 'light' | 'dark' | 'black';
+  } | null;
+  savedBilateral3DSnap?: string | null;
   includeLengthWidthInReport?: boolean;
   onToggleIncludeLengthWidthInReport?: (include: boolean) => void;
   includePeakHighlightInReport?: boolean;
@@ -149,6 +158,8 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   include3dInPrint: include3dProp,
   onToggleInclude3dInPrint,
   includeLengthWidthInReport: includeLinesProp,
+  last3DConfig,
+  savedBilateral3DSnap,
   onToggleIncludeLengthWidthInReport,
   includePeakHighlightInReport: includePeakProp,
   onToggleIncludePeakHighlightInReport,
@@ -247,7 +258,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
 
   // Imaging View Mode: Heatmap | Scanned Imprint | Dual
   const [reportViewMode, setReportViewMode] = useState<'heatmap' | 'raw' | 'dual'>('heatmap');
-  const [activeReportPage, setActiveReportPage] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
+  const [activeReportPage, setActiveReportPage] = useState<'all' | 'dimensions' | 1 | 2 | 3 | 4 | 5>('all');
   const [manualMeasurements, setManualMeasurements] = useState<ManualFootMeasurements>(
     () => currentCase?.manualMeasurements || {}
   );
@@ -302,10 +313,62 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     return baseUrl;
   };
 
+  // Reconstruct overlay variants (Length, Width, High Pressure) for legacy saved reports missing annotatedDataUrl
+  const [reconstructedLeftAnalysis, setReconstructedLeftAnalysis] = useState<any>(null);
+  const [reconstructedRightAnalysis, setReconstructedRightAnalysis] = useState<any>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const reconstruct = async (rawOrHeat: string | null | undefined, existing: any, setter: (v: any) => void, side: 'Left' | 'Right') => {
+      if (!rawOrHeat || isScanValid(existing?.annotatedDataUrl)) {
+        setter(null);
+        return;
+      }
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((res, rej) => {
+          img.onload = () => res();
+          img.onerror = () => rej();
+          img.src = rawOrHeat;
+        });
+        const processed = await processHarrisMatScan(img, side, { sensitivity: 1.0 });
+        if (!cancelled) setter(processed);
+      } catch {
+        // Non-fatal
+      }
+    };
+    reconstruct(
+      (isScanValid(leftFoot?.rawDataUrl) ? leftFoot?.rawDataUrl : null) ||
+        (currentCase?.footSide !== 'Right' && isScanValid(currentCase?.rawScanDataUrl) ? currentCase?.rawScanDataUrl : null),
+      leftAnalysis,
+      setReconstructedLeftAnalysis,
+      'Left'
+    );
+    reconstruct(
+      (isScanValid(rightFoot?.rawDataUrl) ? rightFoot?.rawDataUrl : null) ||
+        (isScanValid(currentCase?.rightRawScanDataUrl) ? currentCase?.rightRawScanDataUrl : null) ||
+        (currentCase?.footSide === 'Right' && isScanValid(currentCase?.rawScanDataUrl) ? currentCase?.rawScanDataUrl : null),
+      rightAnalysis,
+      setReconstructedRightAnalysis,
+      'Right'
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [currentCase?.id, leftFoot?.rawDataUrl, rightFoot?.rawDataUrl]);
+
+  const effectiveLeftAnalysis = reconstructedLeftAnalysis
+    ? { ...leftAnalysis, ...reconstructedLeftAnalysis }
+    : leftAnalysis;
+  const effectiveRightAnalysis = reconstructedRightAnalysis
+    ? { ...rightAnalysis, ...reconstructedRightAnalysis }
+    : rightAnalysis;
+
   const baseLeftHeatmap =
     (isScanValid(leftHeatmapUrl) ? leftHeatmapUrl : null) ||
     (currentCase?.footSide !== 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase?.processedHeatMapDataUrl : null);
-  const leftHeatmap = resolveOverlayHeatmap(baseLeftHeatmap, leftAnalysis);
+  const leftHeatmap = resolveOverlayHeatmap(baseLeftHeatmap, effectiveLeftAnalysis);
 
   const leftRawScan =
     (isScanValid(leftFoot?.rawDataUrl) ? leftFoot?.rawDataUrl : null) ||
@@ -319,7 +382,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     (isScanValid(rightHeatmapUrl) ? rightHeatmapUrl : null) ||
     (isScanValid(currentCase?.rightProcessedHeatMapDataUrl) ? currentCase?.rightProcessedHeatMapDataUrl : null) ||
     (currentCase?.footSide === 'Right' && isScanValid(currentCase?.processedHeatMapDataUrl) ? currentCase.processedHeatMapDataUrl : null);
-  const rightHeatmap = resolveOverlayHeatmap(baseRightHeatmap, rightAnalysis);
+  const rightHeatmap = resolveOverlayHeatmap(baseRightHeatmap, effectiveRightAnalysis);
 
   const rightRawScan =
     (isScanValid(rightFoot?.rawDataUrl) ? rightFoot?.rawDataUrl : null) ||
@@ -338,10 +401,19 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   };
   const [left3DSnapshot, setLeft3DSnapshot] = useState<string | null>(null);
   const [right3DSnapshot, setRight3DSnapshot] = useState<string | null>(null);
+  const [bilateral3DSnapshot, setBilateral3DSnapshot] = useState<string | null>(savedBilateral3DSnap || null);
 
   const hasAnyLeft = Boolean(leftImg);
   const hasAnyRight = Boolean(rightImg);
   const hasBothTypes = Boolean((leftHeatmap || rightHeatmap) && (leftRawScan || rightRawScan));
+
+  const threeDOpts = {
+    background: last3DConfig?.bgTheme === 'black' ? '#000000' : last3DConfig?.bgTheme === 'dark' ? '#0e1319' : '#ffffff',
+    yaw: last3DConfig?.yaw ?? 0.0,
+    pitch: last3DConfig?.pitch ?? 1.48,
+    heightScale: last3DConfig?.heightScale ?? 42,
+    wireframe: last3DConfig?.wireframe ?? false,
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -349,16 +421,22 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     const buildSnaps = async () => {
       try {
         if (leftHeatmap) {
-          const lSnap = await render3DSnapshotDataUrl(leftHeatmap, { background: '#f8fafc' });
+          const lSnap = await render3DSnapshotDataUrl(leftHeatmap, threeDOpts);
           if (!cancelled) setLeft3DSnapshot(lSnap);
         } else if (!cancelled) {
           setLeft3DSnapshot(null);
         }
         if (rightHeatmap) {
-          const rSnap = await render3DSnapshotDataUrl(rightHeatmap, { background: '#f8fafc' });
+          const rSnap = await render3DSnapshotDataUrl(rightHeatmap, threeDOpts);
           if (!cancelled) setRight3DSnapshot(rSnap);
         } else if (!cancelled) {
           setRight3DSnapshot(null);
+        }
+        if (savedBilateral3DSnap) {
+          if (!cancelled) setBilateral3DSnapshot(savedBilateral3DSnap);
+        } else if (leftHeatmap || rightHeatmap) {
+          const bSnap = await renderBilateral3DSnapshotDataUrl(leftHeatmap || null, rightHeatmap || null, threeDOpts);
+          if (!cancelled) setBilateral3DSnapshot(bSnap || null);
         }
       } catch {
         // Non-fatal fallback
@@ -368,7 +446,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [include3dInPrint, leftHeatmap, rightHeatmap]);
+  }, [include3dInPrint, leftHeatmap, rightHeatmap, last3DConfig, savedBilateral3DSnap]);
 
   // PDF Export using authentic measurements
   const handleDownloadPdf = async () => {
@@ -496,12 +574,16 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
 
       let lSnap = left3DSnapshot;
       let rSnap = right3DSnapshot;
+      let bSnap = bilateral3DSnapshot;
       if (include3dInPrint) {
         if (!lSnap && leftHeatmap) {
-          lSnap = await render3DSnapshotDataUrl(leftHeatmap, { background: '#f8fafc' }).catch(() => null);
+          lSnap = await render3DSnapshotDataUrl(leftHeatmap, threeDOpts).catch(() => null);
         }
         if (!rSnap && rightHeatmap) {
-          rSnap = await render3DSnapshotDataUrl(rightHeatmap, { background: '#f8fafc' }).catch(() => null);
+          rSnap = await render3DSnapshotDataUrl(rightHeatmap, threeDOpts).catch(() => null);
+        }
+        if (!bSnap && (leftHeatmap || rightHeatmap)) {
+          bSnap = await renderBilateral3DSnapshotDataUrl(leftHeatmap || null, rightHeatmap || null, threeDOpts).catch(() => null);
         }
       }
 
@@ -509,6 +591,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         include3dInPrint,
         left3DSnapshot: lSnap,
         right3DSnapshot: rSnap,
+        bilateral3DSnapshot: bSnap,
       };
 
       let doc;
@@ -768,12 +851,13 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
               {([
                 ['all', 'All Pages'],
+                ['dimensions', 'Dimensions Report (L/W/Heel)'],
                 [1, 'Page 1: Map'],
                 [2, 'Page 2: A–E Metrics'],
                 [3, 'Page 3: Hallux/Arch/Heel'],
                 [4, 'Page 4: L/W/H/G/A'],
                 ...(include3dInPrint ? [[5, 'Page 5: 3D']] : []),
-              ] as [('all' | 1 | 2 | 3 | 4 | 5), string][]).map(([pg, lbl]) => (
+              ] as [('all' | 'dimensions' | 1 | 2 | 3 | 4 | 5), string][]).map(([pg, lbl]) => (
                 <button
                   key={String(pg)}
                   type="button"
@@ -836,6 +920,7 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
             include3dInPrint={include3dInPrint}
             left3DSnapshot={left3DSnapshot}
             right3DSnapshot={right3DSnapshot}
+            bilateral3DSnapshot={bilateral3DSnapshot}
             visiblePage={activeReportPage}
           />
         </div>

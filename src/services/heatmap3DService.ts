@@ -443,10 +443,10 @@ export function buildThreeJSFootGeometry(
 }
 
 /**
- * Renders a high-resolution static 3D PNG snapshot offscreen for direct printing and PDF report embedding.
+ * Shared offscreen WebGL snapshot renderer for single or bilateral 3D foot meshes.
  */
-export async function render3DSnapshotDataUrl(
-  heatmapDataUrl: string,
+async function renderFootMeshesSnapshot(
+  items: { heatmapDataUrl: string; offsetX: number }[],
   options: {
     heightScale?: number;
     yaw?: number;
@@ -455,9 +455,9 @@ export async function render3DSnapshotDataUrl(
     width?: number;
     height?: number;
     background?: string;
+    wireframe?: boolean;
   } = {}
 ): Promise<string> {
-  const grid = await extract3DIntensityGrid(heatmapDataUrl, { targetMaxGrid: 220 });
   const heightScale = options.heightScale ?? 42;
   const baseHeight = 3;
   const renderW = options.width ?? 520;
@@ -491,40 +491,109 @@ export async function render3DSnapshotDataUrl(
   rimLight.position.set(0, 180, -340);
   scene.add(rimLight);
 
-  const geometry = buildThreeJSFootGeometry(grid, heightScale, baseHeight);
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.45,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  scene.add(mesh);
+  const group = new THREE.Group();
+  const geometries: THREE.BufferGeometry[] = [];
+  const materials: THREE.Material[] = [];
+
+  for (const item of items) {
+    const grid = await extract3DIntensityGrid(item.heatmapDataUrl, { targetMaxGrid: 220 });
+    const geometry = buildThreeJSFootGeometry(grid, heightScale, baseHeight);
+    const material = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.45,
+      metalness: 0.05,
+      wireframe: Boolean(options.wireframe),
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.x = item.offsetX;
+    group.add(mesh);
+    geometries.push(geometry);
+    materials.push(material);
+  }
+  scene.add(group);
+
+  const box = new THREE.Box3().setFromObject(group);
+  const size = new THREE.Vector3(160, baseHeight + heightScale, 220);
+  const center = new THREE.Vector3(0, size.y * 0.36, 0);
+  if (!box.isEmpty()) {
+    box.getSize(size);
+    box.getCenter(center);
+  }
 
   const yaw = options.yaw ?? 0.0;
   const pitch = options.pitch ?? 1.48;
-  const size = new THREE.Vector3(grid.width, baseHeight + heightScale, grid.height);
-  if (geometry.boundingBox) {
-    geometry.boundingBox.getSize(size);
-  }
   const radius = Math.max(size.length() * 0.5, 60);
   const fovRad = THREE.MathUtils.degToRad(camera.fov);
   const fovH = 2 * Math.atan(Math.tan(fovRad / 2) * (renderW / renderH));
   const minFov = Math.min(fovRad, fovH);
   const dist = options.dist ?? (radius / Math.sin(minFov / 2)) * 1.14;
-  const targetY = size.y * 0.36;
+  const targetY = center.y * 0.72;
 
   camera.position.set(
-    dist * Math.cos(pitch) * Math.sin(yaw),
+    center.x + dist * Math.cos(pitch) * Math.sin(yaw),
     targetY + dist * Math.sin(pitch),
-    dist * Math.cos(pitch) * Math.cos(yaw)
+    center.z + dist * Math.cos(pitch) * Math.cos(yaw)
   );
-  camera.lookAt(0, targetY, 0);
+  camera.lookAt(center.x, targetY, center.z);
   renderer.render(scene, camera);
 
   const dataUrl = canvas.toDataURL('image/png');
-  geometry.dispose();
-  material.dispose();
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => m.dispose());
   renderer.dispose();
   return dataUrl;
+}
+
+/**
+ * Renders a high-resolution static 3D PNG snapshot offscreen for direct printing and PDF report embedding.
+ */
+export async function render3DSnapshotDataUrl(
+  heatmapDataUrl: string,
+  options: {
+    heightScale?: number;
+    yaw?: number;
+    pitch?: number;
+    dist?: number;
+    width?: number;
+    height?: number;
+    background?: string;
+    wireframe?: boolean;
+  } = {}
+): Promise<string> {
+  return renderFootMeshesSnapshot([{ heatmapDataUrl, offsetX: 0 }], options);
+}
+
+/**
+ * Renders a bilateral (both Left & Right) 3D PNG snapshot offscreen for clinical reports.
+ */
+export async function renderBilateral3DSnapshotDataUrl(
+  leftHeatmapDataUrl: string | null,
+  rightHeatmapDataUrl: string | null,
+  options: {
+    heightScale?: number;
+    yaw?: number;
+    pitch?: number;
+    dist?: number;
+    width?: number;
+    height?: number;
+    background?: string;
+    wireframe?: boolean;
+  } = {}
+): Promise<string> {
+  const items: { heatmapDataUrl: string; offsetX: number }[] = [];
+  if (leftHeatmapDataUrl && rightHeatmapDataUrl) {
+    items.push({ heatmapDataUrl: leftHeatmapDataUrl, offsetX: -85 });
+    items.push({ heatmapDataUrl: rightHeatmapDataUrl, offsetX: 85 });
+  } else if (leftHeatmapDataUrl) {
+    items.push({ heatmapDataUrl: leftHeatmapDataUrl, offsetX: 0 });
+  } else if (rightHeatmapDataUrl) {
+    items.push({ heatmapDataUrl: rightHeatmapDataUrl, offsetX: 0 });
+  }
+  if (items.length === 0) return '';
+  return renderFootMeshesSnapshot(items, {
+    ...options,
+    width: options.width ?? 680,
+    height: options.height ?? 560,
+  });
 }

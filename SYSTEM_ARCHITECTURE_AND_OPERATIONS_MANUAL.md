@@ -873,6 +873,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
    - Removed the `Admin Portal` button and `onOpenAdmin` prop from the persistent bottom status bar; admins authenticate via dedicated login or `Ctrl+Shift+A`.
 2. **Verification**: **148/148** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.120`).
 
+### 16.51 12-Point Clinical Capture, 3D Multi-View, White Report & Re-Process Fixes (v1.0.121)
+1. **Scanning & Processing**: `"Scan in progress"` status + `"Stop Scanning"` (`AbortController`), uniform `0.65` crop & `0.80` processed ratios, traced foot outline rendered before measurements, and `lastProcessedRawRef` re-process invalidation.
+2. **3D & Reporting**: Last-seen 3D state + Left/Right/Bilateral 3D views in Page 5 & PDF, `#ffffff` white report backgrounds, Page 1 Heel Width strip, dedicated `Dimensions Report (L/W/Heel)`, saved-report overlay reconstruction, and unclipped Page 4 table layout.
+3. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.121`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

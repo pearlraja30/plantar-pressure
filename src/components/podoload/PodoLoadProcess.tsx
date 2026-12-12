@@ -226,14 +226,22 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
     }
   };
 
-  // Run automatically on initial mount ONLY if heatmaps have not yet been generated
+  const lastProcessedRawRef = useRef<{ left?: string | null; right?: string | null }>({});
+
+  // Run automatically on mount OR whenever either raw scan changes (prevents stale cached heatmaps on re-process)
   useEffect(() => {
-    const hasAnyScan = Boolean(leftFoot?.rawDataUrl || rightFoot?.rawDataUrl);
-    const needsProcessing = (leftFoot?.rawDataUrl && !leftHeatmapUrl) || (rightFoot?.rawDataUrl && !rightHeatmapUrl);
-    if (hasAnyScan && needsProcessing) {
+    const curLeftRaw = leftFoot?.rawDataUrl || null;
+    const curRightRaw = rightFoot?.rawDataUrl || null;
+    const hasAnyScan = Boolean(curLeftRaw || curRightRaw);
+    const rawChanged =
+      curLeftRaw !== lastProcessedRawRef.current.left ||
+      curRightRaw !== lastProcessedRawRef.current.right;
+    const missingHeatmap = (curLeftRaw && !leftHeatmapUrl) || (curRightRaw && !rightHeatmapUrl);
+    if (hasAnyScan && (rawChanged || missingHeatmap)) {
+      lastProcessedRawRef.current = { left: curLeftRaw, right: curRightRaw };
       runProcessingPipeline();
     }
-  }, [leftFoot, rightFoot]);
+  }, [leftFoot?.rawDataUrl, rightFoot?.rawDataUrl]);
 
   // Live real-time reactive debounce: reprocesses heatmaps whenever any parameter changes and persists them
   useEffect(() => {

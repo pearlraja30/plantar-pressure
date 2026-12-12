@@ -110,6 +110,16 @@ export function PodoLoadApp() {
   // Real hardware scanner state & live synchronized System Settings
   const [activeScanners, setActiveScanners] = useState<DiscoveredScanner[]>([]);
   const [include3dInPrint, setInclude3dInPrint] = useState<boolean>(false);
+  const [left3DSnap, setLeft3DSnap] = useState<string | null>(null);
+  const [right3DSnap, setRight3DSnap] = useState<string | null>(null);
+  const [bilateral3DSnap, setBilateral3DSnap] = useState<string | null>(null);
+  const [last3DConfig, setLast3DConfig] = useState<{
+    yaw: number;
+    pitch: number;
+    heightScale: number;
+    wireframe: boolean;
+    bgTheme: 'light' | 'dark' | 'black';
+  } | null>(null);
   const [includeLengthWidthInReport, setIncludeLengthWidthInReport] = useState<boolean>(true);
   const [includePeakHighlightInReport, setIncludePeakHighlightInReport] = useState<boolean>(true);
   const [showCancelExamModal, setShowCancelExamModal] = useState<boolean>(false);
@@ -824,15 +834,28 @@ export function PodoLoadApp() {
       setLeftHeatmapUrl(lHeat || null);
       setRightHeatmapUrl(rHeat || null);
 
-      const analysisData = {
+      const leftAnalysisData = {
         regionalAnalysis: hydratedCase.regionalAnalysis,
         orthoticMeasurements: hydratedCase.orthoticMeasurements,
         categoryDistribution: hydratedCase.categoryDistribution,
         landmarks: hydratedCase.landmarks,
         qcResult: hydratedCase.qcResult,
+        annotatedDataUrl: hydratedCase.annotatedHeatMapDataUrl,
+        annotatedLinesOnlyDataUrl: hydratedCase.annotatedLinesOnlyDataUrl,
+        annotatedPeakOnlyDataUrl: hydratedCase.annotatedPeakOnlyDataUrl,
       };
-      setLeftAnalysis(lHeat || lRaw ? analysisData : null);
-      setRightAnalysis(rHeat || rRaw ? analysisData : null);
+      const rightAnalysisData = {
+        regionalAnalysis: hydratedCase.regionalAnalysis,
+        orthoticMeasurements: hydratedCase.orthoticMeasurements,
+        categoryDistribution: hydratedCase.categoryDistribution,
+        landmarks: hydratedCase.landmarks,
+        qcResult: hydratedCase.qcResult,
+        annotatedDataUrl: hydratedCase.rightAnnotatedHeatMapDataUrl,
+        annotatedLinesOnlyDataUrl: hydratedCase.rightAnnotatedLinesOnlyDataUrl,
+        annotatedPeakOnlyDataUrl: hydratedCase.rightAnnotatedPeakOnlyDataUrl,
+      };
+      setLeftAnalysis(lHeat || lRaw ? leftAnalysisData : null);
+      setRightAnalysis(rHeat || rRaw ? rightAnalysisData : null);
     }
 
     // Navigate to target step (5 for Results, 6 for Report)
@@ -983,6 +1006,12 @@ export function PodoLoadApp() {
       processedHeatMapDataUrl: leftHeatmapUrl || existingCase?.processedHeatMapDataUrl || '',
       rightRawScanDataUrl: rightFoot?.rawDataUrl || existingCase?.rightRawScanDataUrl || '',
       rightProcessedHeatMapDataUrl: rightHeatmapUrl || existingCase?.rightProcessedHeatMapDataUrl || '',
+      annotatedHeatMapDataUrl: leftAnalysis?.annotatedDataUrl || existingCase?.annotatedHeatMapDataUrl,
+      rightAnnotatedHeatMapDataUrl: rightAnalysis?.annotatedDataUrl || existingCase?.rightAnnotatedHeatMapDataUrl,
+      annotatedLinesOnlyDataUrl: leftAnalysis?.annotatedLinesOnlyDataUrl || existingCase?.annotatedLinesOnlyDataUrl,
+      rightAnnotatedLinesOnlyDataUrl: rightAnalysis?.annotatedLinesOnlyDataUrl || existingCase?.rightAnnotatedLinesOnlyDataUrl,
+      annotatedPeakOnlyDataUrl: leftAnalysis?.annotatedPeakOnlyDataUrl || existingCase?.annotatedPeakOnlyDataUrl,
+      rightAnnotatedPeakOnlyDataUrl: rightAnalysis?.annotatedPeakOnlyDataUrl || existingCase?.rightAnnotatedPeakOnlyDataUrl,
       scanMetadata: existingCase?.scanMetadata || {
         scannerModel: leftFoot?.scannerModel || rightFoot?.scannerModel || 'Optical Digital Sensor',
         scannerDriver: 'Direct Optical Acquisition',
@@ -1414,8 +1443,20 @@ export function PodoLoadApp() {
             <PodoLoadCapture
               leftFoot={leftFoot}
               rightFoot={rightFoot}
-              onUpdateLeftFoot={setLeftFoot}
-              onUpdateRightFoot={setRightFoot}
+              onUpdateLeftFoot={(foot) => {
+                setLeftFoot(foot);
+                setLeftHeatmapUrl(null);
+                setLeftAnalysis(null);
+                setLeft3DSnap(null);
+                setBilateral3DSnap(null);
+              }}
+              onUpdateRightFoot={(foot) => {
+                setRightFoot(foot);
+                setRightHeatmapUrl(null);
+                setRightAnalysis(null);
+                setRight3DSnap(null);
+                setBilateral3DSnap(null);
+              }}
               onBack={() => handleStepClick(1)}
               onContinue={() => handleStepClick(3)}
               onCancelExam={() => setShowCancelExamModal(true)}
@@ -1452,6 +1493,12 @@ export function PodoLoadApp() {
               currentCase={currentCase}
               include3dInPrint={include3dInPrint}
               onToggleInclude3dInPrint={setInclude3dInPrint}
+              onCapture3DSnapshots={(lSnap, rSnap, bSnap) => {
+                if (lSnap) setLeft3DSnap(lSnap);
+                if (rSnap) setRight3DSnap(rSnap);
+                if (bSnap) setBilateral3DSnap(bSnap);
+              }}
+              onUpdate3DConfig={setLast3DConfig}
               onBack={() => handleStepClick(3)}
               onCancelExam={() => setShowCancelExamModal(true)}
               onContinueToResults={() => handleStepClick(5)}
@@ -1489,6 +1536,8 @@ export function PodoLoadApp() {
               rightAnalysis={rightAnalysis}
               include3dInPrint={include3dInPrint}
               onToggleInclude3dInPrint={setInclude3dInPrint}
+              last3DConfig={last3DConfig}
+              savedBilateral3DSnap={bilateral3DSnap}
               includeLengthWidthInReport={includeLengthWidthInReport}
               onToggleIncludeLengthWidthInReport={setIncludeLengthWidthInReport}
               includePeakHighlightInReport={includePeakHighlightInReport}

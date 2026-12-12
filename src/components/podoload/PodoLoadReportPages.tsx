@@ -27,7 +27,8 @@ export interface ReportPagesProps {
   include3dInPrint?: boolean;
   left3DSnapshot?: string | null;
   right3DSnapshot?: string | null;
-  visiblePage?: 'all' | 1 | 2 | 3 | 4 | 5;
+  bilateral3DSnapshot?: string | null;
+  visiblePage?: 'all' | 'dimensions' | 1 | 2 | 3 | 4 | 5;
 }
 
 const CAT_COLOR: Record<ClinicalCategory, string> = {
@@ -337,6 +338,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     include3dInPrint,
     left3DSnapshot,
     right3DSnapshot,
+    bilateral3DSnapshot,
     visiblePage = 'all',
   } = props;
 
@@ -462,19 +464,20 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               rightNote="Colour = relative plantar load (image-derived intensity)"
             />
 
-            {/* Dark Heatmap Showcase */}
+            {/* White Background Heatmap Showcase (Clinical Print Standard) */}
             <div
               style={{
-                backgroundColor: '#0b1524',
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
                 borderRadius: '4px',
                 padding: '0.6rem 0.7rem 0.5rem',
-                color: '#e2e8f0',
+                color: '#0f172a',
                 position: 'relative',
               }}
             >
               <div style={{ display: 'grid', gridTemplateColumns: '48px 1fr 1fr 78px', gap: '0.4rem', alignItems: 'center' }}>
                 {/* Left zone labels */}
-                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '215px', fontSize: '0.52rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.04em' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '215px', fontSize: '0.52rem', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
                   <span>TOES</span>
                   <span>METATARSALS</span>
                   <span>MIDFOOT</span>
@@ -483,17 +486,17 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
                 {/* Left Foot */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.64rem', fontWeight: 800 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.64rem', fontWeight: 800, color: '#0f172a' }}>
                     <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.56rem' }}>L</span>
                     LEFT FOOT
                   </div>
-                  <div style={{ position: 'relative', height: '195px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ position: 'relative', height: '195px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
                     {leftHeatmapUrl ? (
                       <img src={leftHeatmapUrl} alt="Left Foot Map" style={{ maxHeight: '190px', maxWidth: '100%', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
-                    <div style={{ position: 'absolute', top: '4px', left: '6px', backgroundColor: 'rgba(15,23,42,0.88)', border: '1px solid #475569', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 700 }}>
+                    <div style={{ position: 'absolute', top: '4px', left: '6px', backgroundColor: 'rgba(255,255,255,0.92)', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 700 }}>
                       Peak: {data.left.peakRegion} ({data.left.peakCategory})
                     </div>
                   </div>
@@ -501,17 +504,17 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
                 {/* Right Foot */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.64rem', fontWeight: 800 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.64rem', fontWeight: 800, color: '#0f172a' }}>
                     <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.56rem' }}>R</span>
                     RIGHT FOOT
                   </div>
-                  <div style={{ position: 'relative', height: '195px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ position: 'relative', height: '195px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
                     {rightHeatmapUrl ? (
                       <img src={rightHeatmapUrl} alt="Right Foot Map" style={{ maxHeight: '190px', maxWidth: '100%', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
-                    <div style={{ position: 'absolute', top: '4px', right: '6px', backgroundColor: 'rgba(15,23,42,0.88)', border: '1px solid #475569', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 700 }}>
+                    <div style={{ position: 'absolute', top: '4px', right: '6px', backgroundColor: 'rgba(255,255,255,0.92)', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 700 }}>
                       Peak: {data.right.peakRegion} ({data.right.peakCategory})
                     </div>
                   </div>
@@ -527,7 +530,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                       background: 'linear-gradient(180deg, #b91c1c 0%, #ef4444 18%, #f59e0b 38%, #22c55e 56%, #06b6d4 75%, #1d4ed8 100%)',
                     }}
                   />
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '190px', fontSize: '0.52rem', color: '#cbd5e1' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '190px', fontSize: '0.52rem', color: '#334155' }}>
                     <div><strong>C6</strong> Very high</div>
                     <div><strong>C5</strong> High</div>
                     <div><strong>C4</strong> Elevated</div>
@@ -538,33 +541,34 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 </div>
               </div>
 
-              {/* Metadata strip inside dark panel */}
+              {/* Metadata + Dimensions Quick Strip inside White Panel */}
               <div
                 style={{
-                  borderTop: '1px solid #1e293b',
+                  borderTop: '1px solid #e2e8f0',
                   marginTop: '0.4rem',
                   paddingTop: '0.35rem',
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
                   gap: '0.4rem',
                   fontSize: '0.54rem',
+                  color: '#0f172a',
                 }}
               >
                 <div>
-                  <div style={{ color: '#64748b', fontWeight: 700 }}>SCALE</div>
-                  <div>Calibrated · 300 DPI optical</div>
+                  <div style={{ color: '#64748b', fontWeight: 700 }}>FOOT LENGTH (HEIGHT)</div>
+                  <div><strong>L {data.left.footLengthMm.toFixed(1)} · R {data.right.footLengthMm.toFixed(1)} mm</strong></div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontWeight: 700 }}>FOOT WIDTH (BALL)</div>
+                  <div><strong>L {data.left.forefootWidthMm.toFixed(1)} · R {data.right.forefootWidthMm.toFixed(1)} mm</strong></div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontWeight: 700 }}>HEEL WIDTH</div>
+                  <div><strong>L {data.left.heelWidthMm.toFixed(1)} · R {data.right.heelWidthMm.toFixed(1)} mm</strong></div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontWeight: 700 }}>SCAN CONFIDENCE</div>
                   <div>L {leftConfidence ?? data.left.confidencePct}% · R {rightConfidence ?? data.right.confidencePct}%</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontWeight: 700 }}>PROCESSING</div>
-                  <div>Gaussian smoothing · JET</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontWeight: 700 }}>ORIENTATION</div>
-                  <div>Plantar view · heel ↓ toes ↑</div>
                 </div>
               </div>
               <div style={{ fontSize: '0.48rem', color: '#64748b', marginTop: '0.2rem' }}>
@@ -867,8 +871,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '145px 1fr 195px', gap: '0.5rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
-                    <div key={lbl as string} style={{ background: '#0b1524', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '108px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#cbd5e1' }}>{lbl}</span>
+                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '108px', display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
                       {url && (
                         <img src={url as string} alt={`${lbl} Hallux`} style={{ width: '100%', height: '86px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '2px' }} />
                       )}
@@ -907,8 +911,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '145px 1fr 195px', gap: '0.5rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
-                    <div key={lbl as string} style={{ background: '#0b1524', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '132px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#cbd5e1' }}>{lbl}</span>
+                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '132px', display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
                       {url && (
                         <img src={url as string} alt={`${lbl} Arch`} style={{ width: '100%', height: '112px', objectFit: 'contain' }} />
                       )}
@@ -961,8 +965,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '145px 1fr 195px', gap: '0.5rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
-                    <div key={lbl as string} style={{ background: '#0b1524', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '96px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#cbd5e1' }}>{lbl}</span>
+                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '96px', display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
                       {url && (
                         <img src={url as string} alt={`${lbl} Heel`} style={{ width: '100%', height: '76px', objectFit: 'cover', objectPosition: 'bottom center', borderRadius: '2px' }} />
                       )}
@@ -1044,7 +1048,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Length Measurement */}
             <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 165px', gap: '0.5rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 136px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1073,7 +1077,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Width Measurement */}
             <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a' }}>Width measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 165px', gap: '0.5rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 136px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1101,7 +1105,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </div>
 
             {/* Height & Girth Measurements */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.45rem' }}>
               <div>
                 <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>Height measurement</div>
                 <table className="podoload-report-table">
@@ -1164,7 +1168,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
       )}
 
       {/* ==================== OPTIONAL PAGE 5: 3D SURFACE ==================== */}
-      {include3dInPrint && showPage(5) && (left3DSnapshot || right3DSnapshot) && (
+      {include3dInPrint && showPage(5) && (left3DSnapshot || right3DSnapshot || bilateral3DSnapshot) && (
         <div className="podoload-report-page">
           <PageHeader
             title="3D PLANTAR LOAD SURFACE RECONSTRUCTION"
@@ -1186,20 +1190,125 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
               {left3DSnapshot && (
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#f8fafc' }}>
-                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>LEFT FOOT · 3D SURFACE</div>
-                  <img src={left3DSnapshot} alt="Left 3D Surface" style={{ width: '100%', maxHeight: '260px', objectFit: 'contain' }} />
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
+                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>LEFT FOOT · 3D VIEW</div>
+                  <img src={left3DSnapshot} alt="Left 3D Surface" style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }} />
                 </div>
               )}
               {right3DSnapshot && (
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#f8fafc' }}>
-                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>RIGHT FOOT · 3D SURFACE</div>
-                  <img src={right3DSnapshot} alt="Right 3D Surface" style={{ width: '100%', maxHeight: '260px', objectFit: 'contain' }} />
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
+                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>RIGHT FOOT · 3D VIEW</div>
+                  <img src={right3DSnapshot} alt="Right 3D Surface" style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }} />
                 </div>
               )}
             </div>
+            {bilateral3DSnapshot && (
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>BILATERAL (LEFT &amp; RIGHT) · 3D VIEW</div>
+                <img src={bilateral3DSnapshot} alt="Bilateral 3D Surface" style={{ width: '100%', maxHeight: '240px', objectFit: 'contain' }} />
+              </div>
+            )}
           </div>
           <PageFooter operatorName={operatorName} doctorName={doctorName} customFooter={customFooter} pageNum={5} totalPages={totalPages} />
+        </div>
+      )}
+
+      {/* ==================== DEDICATED FOOT DIMENSIONS REPORT (HEIGHT / WIDTH / HEEL WIDTH) ==================== */}
+      {visiblePage === 'dimensions' && (
+        <div className="podoload-report-page">
+          <PageHeader
+            title="FOOT DIMENSIONS MEASUREMENT REPORT"
+            subtitle="PodoPress · Foot Height (Length), Foot Width &amp; Heel Width Summary"
+            clinicName={clinicName}
+            clinicContact={clinicContact}
+            logoUrl={logoUrl}
+            reportNumber={reportNumber}
+            pageNum={1}
+            totalPages={1}
+          />
+          <div className="podoload-report-page-body">
+            <PatientStrip
+              patientName={patientName}
+              patientId={patientId}
+              patientAge={patientAge}
+              patientGender={patientGender}
+              examDate={examDate}
+              extended
+              heightWeight={heightWeight}
+              bmi={bmi}
+              referredBy={referredBy}
+              reportNumber={reportNumber}
+            />
+            <TealSectionBar title="BILATERAL FOOT DIMENSIONS SUMMARY" rightNote="Units: mm (DPI-Calibrated)" />
+            <table className="podoload-report-table">
+              <thead>
+                <tr>
+                  <th>DIMENSION</th>
+                  <th>LEFT FOOT</th>
+                  <th>RIGHT FOOT</th>
+                  <th>VARIANCE (Δ)</th>
+                  <th>METHOD</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Foot Height (Length)</strong></td>
+                  <td><strong>{data.left.footLengthMm.toFixed(1)} mm</strong></td>
+                  <td><strong>{data.right.footLengthMm.toFixed(1)} mm</strong></td>
+                  <td>{delta(data.left.footLengthMm, data.right.footLengthMm)} mm</td>
+                  <td>Heel-to-longest-toe axis</td>
+                </tr>
+                <tr>
+                  <td><strong>Foot Width (Ball Breadth)</strong></td>
+                  <td><strong>{data.left.forefootWidthMm.toFixed(1)} mm</strong></td>
+                  <td><strong>{data.right.forefootWidthMm.toFixed(1)} mm</strong></td>
+                  <td>{delta(data.left.forefootWidthMm, data.right.forefootWidthMm)} mm</td>
+                  <td>Transverse metatarsal span</td>
+                </tr>
+                <tr>
+                  <td><strong>Heel Width (Calcaneal Breadth)</strong></td>
+                  <td><strong>{data.left.heelWidthMm.toFixed(1)} mm</strong></td>
+                  <td><strong>{data.right.heelWidthMm.toFixed(1)} mm</strong></td>
+                  <td>{delta(data.left.heelWidthMm, data.right.heelWidthMm)} mm</td>
+                  <td>Widest heel row</td>
+                </tr>
+                <tr>
+                  <td><strong>Midfoot Minimum Width</strong></td>
+                  <td>{data.left.midfootMinWidthMm.toFixed(1)} mm</td>
+                  <td>{data.right.midfootMinWidthMm.toFixed(1)} mm</td>
+                  <td>{delta(data.left.midfootMinWidthMm, data.right.midfootMinWidthMm)} mm</td>
+                  <td>Minimum midfoot contact</td>
+                </tr>
+                <tr>
+                  <td><strong>High Pressure Peak</strong></td>
+                  <td>{data.left.peakRegion} ({data.left.peakCategory})</td>
+                  <td>{data.right.peakRegion} ({data.right.peakCategory})</td>
+                  <td>—</td>
+                  <td>Maximum plantar intensity</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>LEFT FOOT · OUTLINE &amp; DIMENSIONS</div>
+                {leftHeatmapUrl ? (
+                  <img src={leftHeatmapUrl} alt="Left Foot Dimensions" style={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }} />
+                ) : (
+                  <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
+                )}
+              </div>
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>RIGHT FOOT · OUTLINE &amp; DIMENSIONS</div>
+                {rightHeatmapUrl ? (
+                  <img src={rightHeatmapUrl} alt="Right Foot Dimensions" style={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }} />
+                ) : (
+                  <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
+                )}
+              </div>
+            </div>
+          </div>
+          <PageFooter operatorName={operatorName} doctorName={doctorName} customFooter={customFooter} pageNum={1} totalPages={1} />
         </div>
       )}
     </div>

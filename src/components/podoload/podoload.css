@@ -2325,16 +2325,19 @@
 }
 
 .podoload-report-page-body {
-  padding: 0.65rem 0.85rem 0.55rem;
+  padding: 0.6rem 0.75rem 0.55rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.45rem;
+  overflow-x: auto;
+  min-width: 0;
 }
 
 .podoload-report-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.65rem;
+  font-size: 0.61rem;
+  table-layout: auto;
 }
 
 .podoload-report-table th {
@@ -2342,15 +2345,15 @@
   color: #ffffff;
   font-weight: 700;
   text-transform: uppercase;
-  font-size: 0.58rem;
-  letter-spacing: 0.03em;
-  padding: 0.28rem 0.4rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.02em;
+  padding: 0.24rem 0.28rem;
   text-align: left;
   border-bottom: 1.5px solid #0d9488;
 }
 
 .podoload-report-table td {
-  padding: 0.24rem 0.4rem;
+  padding: 0.2rem 0.28rem;
   border-bottom: 1px solid #e2e8f0;
   color: #1e293b;
   vertical-align: middle;

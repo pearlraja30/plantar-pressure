@@ -2723,6 +2723,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.120`.
 
+---
+
+## 96. ACTIVITY: 12-POINT CLINICAL CAPTURE, 3D MULTI-VIEW, WHITE REPORT & RE-PROCESS SUITE (v1.0.121)
+- **Date**: 2026-12-08
+- **Version**: `1.0.121`
+- **Scope**: Implemented `"Scan in progress"` status, `"Stop Scanning"` cancellation, uniform `0.65` impression crop and `0.80` processed ratios, foot-outline-first overlay rendering, last-seen 3D config + Left/Right/Bilateral 3D report views, `#ffffff` white report backgrounds, Page 1 Heel Width strip, dedicated `Dimensions Report (L/W/Heel)`, saved-report overlay persistence/reconstruction, re-process cache invalidation, and unclipped Page 4 table layout, plus Section 68 unit test in `scripts/unit_tests.cjs`.
+
+### 96.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **149/149** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.121`.
+
 
 
 

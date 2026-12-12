@@ -24,6 +24,28 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.121] — 2026-12-08
+#### 12-Point Clinical Capture, 3D Multi-View, White Report, Dimensions Report & Re-Process Fixes
+
+#### 1. End-to-End Fixes Implemented
+1. **Uniform Scanning Message (`PodoLoadCapture.tsx`)**: Set status message to `"Scan in progress"` on both Left and Right sides during acquisition.
+2. **Last-Seen 3D Config + Left/Right/Bilateral 3D Report (`PodoLoad3DView.tsx`, `heatmap3DService.ts`, `PodoLoadReport.tsx`, `PodoLoadReportPages.tsx`, `reportPdfService.ts`)**: Propagates the user's last-seen 3D camera angle/height/wireframe/theme and renders **Left**, **Right**, and **Bilateral (Left & Right)** 3D views in Page 5 and PDF exports.
+3. **Full Impression Crop & Uniform Ratio (`impressionDetectionService.ts`)**: Lowered row/col occupancy thresholds (`0.5%`), increased clinical padding (`3.5%`), and normalized both Left and Right crops onto a uniform `0.65` aspect-ratio bed.
+4. **Stop Scanning Option (`PodoLoadCapture.tsx`, `hardwareScannerService.ts`)**: Added `AbortController` cancellation (`handleStopScanning`) and a `"Stop Scanning"` button on both Left and Right scanning overlays.
+5. **Uniform Processed Window Ratio (`imageProcessingService.ts`)**: Normalized both Left and Right processed canvases to a uniform `0.80` (`4:5`) aspect ratio with centered framing.
+6. **Heel Width in Report (`PodoLoadReportPages.tsx`, `reportPdfService.ts`)**: Added `HEEL WIDTH`, `FOOT LENGTH (HEIGHT)`, and `FOOT WIDTH` directly in the Page 1 summary strip and PDF metadata strip.
+7. **Foot Outline First & Noise Exclusion (`imageProcessingService.ts`)**: Raised `cleanMaskBin` noise floor (`>= max(45, 0.8%)`) and rendered the traced foot outline (`tracedOutlines`) first before measurement lines.
+8. **White Pressure Report Background (`PodoLoadReportPages.tsx`, `reportPdfService.ts`)**: Replaced `#0b1524` dark boxes on Report Pages 1 & 3 and PDF Page 1 with `#ffffff` white clinical backgrounds.
+9. **Separate Foot Dimensions Report (`PodoLoadReport.tsx`, `PodoLoadReportPages.tsx`)**: Added a dedicated `Dimensions Report (L/W/Heel)` view summarizing Foot Height (Length), Foot Width, Heel Width, Midfoot Width, and Symmetry Variance.
+10. **Saved Report Overlays (`PodoLoadApp.tsx`, `PodoLoadReport.tsx`, `src/types/index.ts`)**: Persisted annotated overlay URLs on `AnalysisCase` and added automatic `processHarrisMatScan` overlay reconstruction for previously saved cases.
+11. **Re-Process Cache Invalidation (`PodoLoadProcess.tsx`, `PodoLoadApp.tsx`)**: Cleared stale heatmaps on foot updates and added `lastProcessedRawRef` raw-scan change detection so re-processing always renders fresh results.
+12. **Page 4 Report Preview Width (`PodoLoadReportPages.tsx`, `podoload.css`)**: Tightened table cell sizing, narrowed diagram column (`136px`), and enabled `overflow-x: auto` on `.podoload-report-page-body` so rightmost columns are never clipped.
+
+#### 2. Verification
+- Verified with `npm test` (`15/15` validation scenarios + `149/149` unit tests including Section 68), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.120] — 2026-12-08
 #### Remove Footer `Admin Portal` Link (`PodoLoadFooter.tsx`, `PodoLoadApp.tsx`)
 

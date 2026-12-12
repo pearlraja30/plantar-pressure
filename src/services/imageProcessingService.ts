@@ -1580,7 +1580,7 @@ export async function processHarrisMatScan(
       if (pixels.length > largestCompLen) largestCompLen = pixels.length;
       components.push({ pixels, minX: cMinX, maxX: cMaxX, minY: cMinY, maxY: cMaxY });
     }
-    const minCompArea = Math.max(25, Math.floor(largestCompLen * 0.005));
+    const minCompArea = Math.max(45, Math.floor(largestCompLen * 0.008));
     let cleanBoxInit = false;
     for (const comp of components) {
       const cW = comp.maxX - comp.minX + 1;
@@ -1805,10 +1805,13 @@ export async function processHarrisMatScan(
     const footBoxW = Math.max(1, srcX1 - srcX0 + 1);
     const footBoxH = Math.max(1, srcY1 - srcY0 + 1);
     const padY = Math.max(20, Math.round(footBoxH * 0.08));
-    cropH = footBoxH + padY * 2;
-    cropW = Math.max(footBoxW + padY * 2, Math.round(cropH * 0.78));
+    const baseH = footBoxH + padY * 2;
+    const baseW = footBoxW + padY * 2;
+    const targetRatio = 0.80;
+    cropW = Math.max(baseW, Math.round(baseH * targetRatio));
+    cropH = Math.max(baseH, Math.round(cropW / targetRatio));
     const dstX = Math.round((cropW - footBoxW) / 2);
-    const dstY = padY;
+    const dstY = Math.round((cropH - footBoxH) / 2);
     cropX0 = srcX0 - dstX;
     cropY0 = srcY0 - dstY;
 
@@ -1831,6 +1834,19 @@ export async function processHarrisMatScan(
         const dotR = lw * 1.8;
 
         if (drawLines) {
+          // Draw clean traced foot outline first so measurements are visibly anchored inside the foot boundary
+          for (const poly of tracedOutlines) {
+            if (poly.length < 15) continue;
+            actx.beginPath();
+            actx.moveTo(poly[0].x - cropX0, poly[0].y - cropY0);
+            for (let pi = 1; pi < poly.length; pi++) {
+              actx.lineTo(poly[pi].x - cropX0, poly[pi].y - cropY0);
+            }
+            actx.closePath();
+            actx.strokeStyle = 'rgba(248, 113, 113, 0.72)';
+            actx.lineWidth = Math.max(1.1, lw * 0.65);
+            actx.stroke();
+          }
           // Draw ONLY the single Maximum Height (Length) line and single Maximum Width line with dark-mode contrast casing
           const drawBlueSegment = (a: Point2D, b: Point2D) => {
             const ax = a.x - cropX0, ay = a.y - cropY0;

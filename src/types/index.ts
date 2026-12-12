@@ -153,6 +153,12 @@ export interface AnalysisCase {
   processedHeatMapDataUrl: string;
   rightRawScanDataUrl?: string;
   rightProcessedHeatMapDataUrl?: string;
+  annotatedHeatMapDataUrl?: string;
+  rightAnnotatedHeatMapDataUrl?: string;
+  annotatedLinesOnlyDataUrl?: string;
+  rightAnnotatedLinesOnlyDataUrl?: string;
+  annotatedPeakOnlyDataUrl?: string;
+  rightAnnotatedPeakOnlyDataUrl?: string;
   scanMetadata: {
     scannerModel: string;
     scannerDriver: string;

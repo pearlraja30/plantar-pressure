@@ -30,7 +30,8 @@ interface PodoLoad3DViewProps {
   currentCase?: AnalysisCase;
   include3dInPrint: boolean;
   onToggleInclude3dInPrint: (include: boolean) => void;
-  onCapture3DSnapshots?: (leftSnap: string | null, rightSnap: string | null) => void;
+  onCapture3DSnapshots?: (leftSnap: string | null, rightSnap: string | null, bilateralSnap?: string | null) => void;
+  onUpdate3DConfig?: (cfg: { yaw: number; pitch: number; heightScale: number; wireframe: boolean; bgTheme: ViewBgTheme }) => void;
   onBack?: () => void;
   onCancelExam?: () => void;
   onContinueToResults?: () => void;
@@ -50,6 +51,7 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
   include3dInPrint,
   onToggleInclude3dInPrint,
   onCapture3DSnapshots,
+  onUpdate3DConfig,
   onBack,
   onCancelExam,
   onContinueToResults,
@@ -315,6 +317,45 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
       camStateRef.current.dist = Math.max(gridStats.right.height, 240) * 1.55;
     }
   }, [gridStats, footSelection, heightScale, wireframe]);
+
+  const emit3DState = () => {
+    if (onUpdate3DConfig) {
+      onUpdate3DConfig({
+        yaw: camStateRef.current.yaw,
+        pitch: camStateRef.current.pitch,
+        heightScale,
+        wireframe,
+        bgTheme,
+      });
+    }
+    const canvas = canvasRef.current;
+    if (canvas && onCapture3DSnapshots) {
+      try {
+        const snapshotUrl = canvas.toDataURL('image/png');
+        if (footSelection === 'both') {
+          onCapture3DSnapshots(null, null, snapshotUrl);
+        } else if (footSelection === 'left') {
+          onCapture3DSnapshots(snapshotUrl, null, null);
+        } else {
+          onCapture3DSnapshots(null, snapshotUrl, null);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (onUpdate3DConfig) {
+      onUpdate3DConfig({
+        yaw: camStateRef.current.yaw,
+        pitch: camStateRef.current.pitch,
+        heightScale,
+        wireframe,
+        bgTheme,
+      });
+    }
+  }, [heightScale, wireframe, bgTheme]);
 
   const handleResetView = () => {
     camStateRef.current.yaw = HOME_CAM.yaw;
@@ -742,7 +783,7 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
             <button
               type="button"
               className="podoload-btn-secondary"
-              onClick={onBack}
+              onClick={() => { emit3DState(); onBack(); }}
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <ArrowLeft className="w-4 h-4" />
@@ -766,7 +807,7 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
             <button
               type="button"
               className="podoload-btn-secondary"
-              onClick={onContinueToResults}
+              onClick={() => { emit3DState(); onContinueToResults(); }}
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <span>Results &amp; Metrics</span>
@@ -776,7 +817,7 @@ export const PodoLoad3DView: React.FC<PodoLoad3DViewProps> = ({
             <button
               type="button"
               className="podoload-btn-primary"
-              onClick={onContinueToReport}
+              onClick={() => { emit3DState(); onContinueToReport(); }}
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <span>Continue to Report</span>

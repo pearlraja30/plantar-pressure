@@ -6944,6 +6944,55 @@ it("Verifies Supabase mailbox & DB details are hidden for technicians and requir
   expect(footerSource.includes('Admin Portal')).toBe(false);
 });
 
+console.log("\n--- SECTION 68: 12-Point Clinical Scanning, 3D, Report & Re-process Verification ---");
+
+it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, uniform crop ratio, white report bg, Heel Width, Dimensions report, saved overlays, re-process cache clear, and Page 4 width", () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const captureSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadCapture.tsx'), 'utf8');
+  const scannerSource = fs.readFileSync(path.resolve(__dirname, '../src/services/hardwareScannerService.ts'), 'utf8');
+  const impDetSource = fs.readFileSync(path.resolve(__dirname, '../src/services/impressionDetectionService.ts'), 'utf8');
+  const imgProcSource = fs.readFileSync(path.resolve(__dirname, '../src/services/imageProcessingService.ts'), 'utf8');
+  const processSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadProcess.tsx'), 'utf8');
+  const threeSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoad3DView.tsx'), 'utf8');
+  const h3dSource = fs.readFileSync(path.resolve(__dirname, '../src/services/heatmap3DService.ts'), 'utf8');
+  const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');
+  const pagesSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReportPages.tsx'), 'utf8');
+  const pdfSource = fs.readFileSync(path.resolve(__dirname, '../src/services/reportPdfService.ts'), 'utf8');
+  const cssSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/podoload.css'), 'utf8');
+
+  // 1 & 4. Scan in progress + Stop Scanning
+  expect(captureSource.includes("setPhase('Scan in progress')")).toBe(true);
+  expect(captureSource.includes('handleStopScanning')).toBe(true);
+  expect(captureSource.includes('Stop Scanning')).toBe(true);
+  expect(scannerSource.includes('signal?: AbortSignal')).toBe(true);
+
+  // 2. Last seen/set 3D config + Left/Right/Bilateral 3D in report
+  expect(threeSource.includes('onUpdate3DConfig')).toBe(true);
+  expect(h3dSource.includes('renderBilateral3DSnapshotDataUrl')).toBe(true);
+  expect(pagesSource.includes('BILATERAL (LEFT &amp; RIGHT) · 3D VIEW')).toBe(true);
+  expect(pdfSource.includes('BILATERAL (LEFT & RIGHT) · 3D VIEW')).toBe(true);
+
+  // 3 & 5 & 7. Uniform crop ratio, uniform 4:5 processed ratio, outline first
+  expect(impDetSource.includes('const targetAspect = 0.65;')).toBe(true);
+  expect(imgProcSource.includes('const targetRatio = 0.80;')).toBe(true);
+  expect(imgProcSource.includes('Draw clean traced foot outline first')).toBe(true);
+
+  // 6, 8, 9, 10, 12. Heel width, white bg, Dimensions Report, saved overlays, Page 4 width
+  expect(pagesSource.includes('HEEL WIDTH')).toBe(true);
+  expect(pagesSource.includes('backgroundColor: \'#ffffff\'')).toBe(true);
+  expect(pagesSource.includes('#0b1524')).toBe(false);
+  expect(pdfSource.includes('doc.setFillColor(11, 21, 36)')).toBe(false);
+  expect(reportSource.includes('Dimensions Report (L/W/Heel)')).toBe(true);
+  expect(pagesSource.includes('FOOT DIMENSIONS MEASUREMENT REPORT')).toBe(true);
+  expect(reportSource.includes('reconstructedLeftAnalysis')).toBe(true);
+  expect(cssSource.includes('overflow-x: auto;')).toBe(true);
+
+  // 11. Re-process clears stale cache
+  expect(processSource.includes('lastProcessedRawRef')).toBe(true);
+});
+
 console.log("\n======================================================================");
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED out of ${passed + failed} TESTS`);
 console.log(`STATUS: ${failed === 0 ? `\x1b[32mALL ${passed} UNIT TESTS PASSED (100% OK)\x1b[0m` : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);

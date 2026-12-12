@@ -152,9 +152,29 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
     isMobileDevice ? 'camera' : 'scanner'
   );
 
-  // Scanning status feedback
+  // Scanning status feedback & cancellation controllers
   const [isScanningLeft, setIsScanningLeft] = useState(false);
   const [isScanningRight, setIsScanningRight] = useState(false);
+  const scanAbortLeftRef = useRef<AbortController | null>(null);
+  const scanAbortRightRef = useRef<AbortController | null>(null);
+  const scanCancelledLeftRef = useRef<boolean>(false);
+  const scanCancelledRightRef = useRef<boolean>(false);
+
+  const handleStopScanning = (side: 'Left' | 'Right') => {
+    if (side === 'Left') {
+      scanCancelledLeftRef.current = true;
+      scanAbortLeftRef.current?.abort();
+      scanAbortLeftRef.current = null;
+      setIsScanningLeft(false);
+      setScanPhaseLeft('');
+    } else {
+      scanCancelledRightRef.current = true;
+      scanAbortRightRef.current?.abort();
+      scanAbortRightRef.current = null;
+      setIsScanningRight(false);
+      setScanPhaseRight('');
+    }
+  };
   const [scanPhaseLeft, setScanPhaseLeft] = useState('');
   const [scanPhaseRight, setScanPhaseRight] = useState('');
   const [scannerErrorLeft, setScannerErrorLeft] = useState<string | null>(null);
@@ -358,13 +378,20 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
 
     const setScanning = side === 'Left' ? setIsScanningLeft : setIsScanningRight;
     const setPhase = side === 'Left' ? setScanPhaseLeft : setScanPhaseRight;
+    const abortRef = side === 'Left' ? scanAbortLeftRef : scanAbortRightRef;
+    const cancelledRef = side === 'Left' ? scanCancelledLeftRef : scanCancelledRightRef;
 
-    // Reset previous hardware status error for this side
+    // Reset previous hardware status error & cancellation state for this side
+    cancelledRef.current = false;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     if (side === 'Left') setScannerErrorLeft(null);
     else setScannerErrorRight(null);
 
     setScanning(true);
-    setPhase(`Connecting to ${deviceName}... Initiating scan feature...`);
+    setPhase('Scan in progress');
 
     const dpiVal = resolutionDpi.includes('600')
       ? 600
@@ -378,29 +405,32 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
       // 1. Dedicated Optical / Podoscope Camera Stream (if dedicated UVC optical scanner)
       if (activeDevice?.interface === 'Direct Optical / UVC' && activeDevice.isDirectCaptureSupported) {
         try {
-          setPhase(`Streaming optical frame: ${deviceName}...`);
+          setPhase('Scan in progress');
           const frame = await hardwareScannerService.acquireDirectOpticalFrame(activeDevice.id);
-          setPhase('Fitting scan to foot bed (1:1)...');
+          if (cancelledRef.current) return;
           if (side === 'Left') setScannerErrorLeft(null);
           else setScannerErrorRight(null);
           await processIngestedScan(side, frame.dataUrl, deviceName);
           return;
         } catch (e) {
+          if (cancelledRef.current) return;
           console.warn('[DirectScan] Optical stream fallback to hardware scan:', e);
         }
       }
 
       // 2. Hardware Scanner Acquisition (WIA on Windows, dev bridge, or calibrated scanner)
-      setPhase(`Scanning ${side} Foot document from ${deviceName} at ${dpiVal} DPI...`);
-      await new Promise((r) => setTimeout(r, 600));
+      setPhase('Scan in progress');
+      await new Promise((r) => setTimeout(r, 400));
+      if (cancelledRef.current) return;
 
-      setPhase('Querying hardware scanner connection...');
       const result = await hardwareScannerService.acquireHardwareScan(deviceId, {
         dpi: dpiVal,
         colorMode: colourMode === 'RGB' ? 'Color' : 'Grayscale',
         deviceName,
         footSide: side,
+        signal: controller.signal,
       });
+      if (cancelledRef.current) return;
 
       if (!result.success || !result.dataUrl) {
         // Physical scanner is offline, disconnected, or unpowered - ZERO DUMMY DATA
@@ -419,9 +449,10 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
       if (side === 'Left') setScannerErrorLeft(null);
       else setScannerErrorRight(null);
 
-      setPhase('Fitting scan to foot bed (1:1)...');
+      setPhase('Scan in progress');
       await processIngestedScan(side, result.dataUrl, deviceName);
     } catch (err: any) {
+      if (cancelledRef.current || err?.name === 'AbortError') return;
       console.warn('[DirectScan] Acquisition error:', err);
       let errorMsg =
         err?.message ||
@@ -1145,7 +1176,22 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                 {isScanningLeft && (
                   <div className="podoload-scan-overlay">
                     <div className="podoload-scanner-beam" />
-                    <span className="podoload-scan-label">{scanPhaseLeft}</span>
+                    <span className="podoload-scan-label">{scanPhaseLeft || 'Scan in progress'}</span>
+                    <button
+                      type="button"
+                      className="podoload-btn-secondary podoload-btn-sm"
+                      onClick={() => handleStopScanning('Left')}
+                      style={{
+                        marginTop: '0.5rem',
+                        backgroundColor: '#fef2f2',
+                        color: '#b91c1c',
+                        borderColor: '#fecaca',
+                        fontWeight: 700,
+                        zIndex: 10,
+                      }}
+                    >
+                      Stop Scanning
+                    </button>
                   </div>
                 )}
               </div>
@@ -1568,7 +1614,22 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                 {isScanningRight && (
                   <div className="podoload-scan-overlay">
                     <div className="podoload-scanner-beam" />
-                    <span className="podoload-scan-label">{scanPhaseRight}</span>
+                    <span className="podoload-scan-label">{scanPhaseRight || 'Scan in progress'}</span>
+                    <button
+                      type="button"
+                      className="podoload-btn-secondary podoload-btn-sm"
+                      onClick={() => handleStopScanning('Right')}
+                      style={{
+                        marginTop: '0.5rem',
+                        backgroundColor: '#fef2f2',
+                        color: '#b91c1c',
+                        borderColor: '#fecaca',
+                        fontWeight: 700,
+                        zIndex: 10,
+                      }}
+                    >
+                      Stop Scanning
+                    </button>
                   </div>
                 )}
               </div>

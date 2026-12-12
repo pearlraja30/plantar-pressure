@@ -161,9 +161,9 @@ export async function detectAndCropImpression(
         }
       }
 
-      // Robust minimum pixel thresholds to reject single dust motes (1.5% of dimension)
-      const minRowPixels = Math.max(5, Math.floor(w * 0.015));
-      const minColPixels = Math.max(5, Math.floor(h * 0.015));
+      // Robust minimum pixel thresholds to preserve narrow toe tips & heel base while rejecting dust (0.5% of dimension)
+      const minRowPixels = Math.max(4, Math.floor(w * 0.005));
+      const minColPixels = Math.max(4, Math.floor(h * 0.005));
 
       // Find active spans of rows/columns and merge anatomical blocks (forefoot + toes + disconnected cavus heel)
       const findMergedFootSpan = (
@@ -246,23 +246,35 @@ export async function detectAndCropImpression(
         });
       }
 
-      // 3. Add clean clinical padding around the detected foot impression
+      // 3. Add generous clinical padding and normalize to uniform bilateral aspect ratio (0.65 W:H)
       const minX = xSpan.start;
       const maxX = xSpan.end;
       const minY = ySpan.start;
       const maxY = ySpan.end;
 
-      const cropX = Math.max(0, minX - paddingPx);
-      const cropY = Math.max(0, minY - paddingPx);
-      const cropW = Math.min(w - cropX, maxX - minX + 1 + paddingPx * 2);
-      const cropH = Math.min(h - cropY, maxY - minY + 1 + paddingPx * 2);
+      const pad = Math.max(paddingPx, Math.round(Math.min(w, h) * 0.035));
+      const rawCropX = Math.max(0, minX - pad);
+      const rawCropY = Math.max(0, minY - pad);
+      const rawCropX1 = Math.min(w, maxX + 1 + pad);
+      const rawCropY1 = Math.min(h, maxY + 1 + pad);
+      const rawCropW = Math.max(1, rawCropX1 - rawCropX);
+      const rawCropH = Math.max(1, rawCropY1 - rawCropY);
 
-      // Crop canvas directly at full native resolution (1:1 pixel fidelity)
+      const targetAspect = 0.65;
+      const cropW = Math.max(rawCropW, Math.round(rawCropH * targetAspect));
+      const cropH = Math.max(rawCropH, Math.round(cropW / targetAspect));
+      const dstX = Math.round((cropW - rawCropW) / 2);
+      const dstY = Math.round((cropH - rawCropH) / 2);
+
+      // Crop canvas onto uniform aspect-ratio bed so Left & Right always match in ratio
       const cropCanvas = document.createElement('canvas');
       cropCanvas.width = cropW;
       cropCanvas.height = cropH;
       const cropCtx = cropCanvas.getContext('2d')!;
-      cropCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+      const bgVal = Math.min(255, Math.max(200, Math.round(bgLum)));
+      cropCtx.fillStyle = `rgb(${bgVal}, ${bgVal}, ${bgVal})`;
+      cropCtx.fillRect(0, 0, cropW, cropH);
+      cropCtx.drawImage(canvas, rawCropX, rawCropY, rawCropW, rawCropH, dstX, dstY, rawCropW, rawCropH);
 
       const croppedDataUrl = cropCanvas.toDataURL('image/png');
 
@@ -270,7 +282,7 @@ export async function detectAndCropImpression(
         hasImpression: true,
         originalWidth: w,
         originalHeight: h,
-        bounds: { x: cropX, y: cropY, width: cropW, height: cropH },
+        bounds: { x: rawCropX, y: rawCropY, width: cropW, height: cropH },
         croppedDataUrl,
         originalDataUrl: sourceUrl,
       });

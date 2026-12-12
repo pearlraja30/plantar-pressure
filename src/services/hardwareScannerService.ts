@@ -184,6 +184,7 @@ class HardwareScannerService {
       colorMode?: 'Color' | 'Grayscale';
       deviceName?: string;
       footSide?: 'Left' | 'Right';
+      signal?: AbortSignal;
     }
   ): Promise<ScanAcquisitionResult> {
     const side = options?.footSide || 'Left';
@@ -241,6 +242,7 @@ class HardwareScannerService {
         const resp = await fetch('/api/scanner/acquire', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: options?.signal,
           body: JSON.stringify({
             deviceId,
             dpi,

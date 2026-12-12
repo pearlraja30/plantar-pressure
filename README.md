@@ -421,6 +421,10 @@ The system includes an automated clinical verification battery covering all test
 ### 59. Footer `Admin Portal` Link Removal (v1.0.120)
 * **Clean Clinical Footer (`PodoLoadFooter.tsx`, `PodoLoadApp.tsx`)**: Removes the `Admin Portal` link from the persistent bottom status bar; administrators sign in via dedicated credentials or the `Ctrl+Shift+A` shortcut.
 
+### 60. 12-Point Clinical Capture, 3D Multi-View, White Report & Re-Process Suite (v1.0.121)
+* **Scanning & Cropping**: Uniform `"Scan in progress"` status, `"Stop Scanning"` abort button, uniform `0.65` impression crop ratio, and `0.80` processed viewport ratio with foot-outline-first rendering.
+* **3D, White Report & Dimensions**: Last-seen 3D config + Left/Right/Bilateral 3D views in Page 5/PDF, `#ffffff` white report backgrounds, Heel Width on Page 1, dedicated `Dimensions Report (L/W/Heel)`, saved-report overlay persistence/reconstruction, re-process cache invalidation, and unclipped Page 4 table width.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

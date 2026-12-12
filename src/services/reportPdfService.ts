@@ -97,6 +97,7 @@ export interface Report3DPrintOptions {
   include3dInPrint?: boolean;
   left3DSnapshot?: string | null;
   right3DSnapshot?: string | null;
+  bilateral3DSnapshot?: string | null;
 }
 
 const CAT_RGB: Record<ClinicalCategory, [number, number, number]> = {
@@ -138,7 +139,8 @@ function append3DSurfacePage(
   if (!options?.include3dInPrint) return;
   const hasLeft = Boolean(options.left3DSnapshot);
   const hasRight = Boolean(options.right3DSnapshot);
-  if (!hasLeft && !hasRight) return;
+  const hasBilateral = Boolean(options.bilateral3DSnapshot);
+  if (!hasLeft && !hasRight && !hasBilateral) return;
 
   doc.addPage();
   drawHeader(totalPages, '3D PLANTAR LOAD SURFACE RECONSTRUCTION');
@@ -156,32 +158,46 @@ function append3DSurfacePage(
   curY += 10;
 
   const boxW = hasLeft && hasRight ? (contentWidth - 8) / 2 : contentWidth;
-  const boxH = 120;
+  const boxH = hasBilateral ? 96 : 120;
 
   if (hasLeft && options.left3DSnapshot) {
-    doc.setFillColor(248, 250, 252);
+    doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(margin, curY, boxW, boxH, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
-    doc.text('LEFT FOOT · 3D SURFACE', margin + boxW / 2, curY + 6, { align: 'center' });
+    doc.text('LEFT FOOT · 3D VIEW', margin + boxW / 2, curY + 6, { align: 'center' });
     safeAddImageToDoc(doc, options.left3DSnapshot, margin + 4, curY + 10, boxW - 8, boxH - 14);
   }
 
   if (hasRight && options.right3DSnapshot) {
     const rx = hasLeft ? margin + boxW + 8 : margin;
-    doc.setFillColor(248, 250, 252);
+    doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(rx, curY, boxW, boxH, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
-    doc.text('RIGHT FOOT · 3D SURFACE', rx + boxW / 2, curY + 6, { align: 'center' });
+    doc.text('RIGHT FOOT · 3D VIEW', rx + boxW / 2, curY + 6, { align: 'center' });
     safeAddImageToDoc(doc, options.right3DSnapshot, rx + 4, curY + 10, boxW - 8, boxH - 14);
   }
 
-  curY += boxH + 8;
+  if (hasBilateral && options.bilateral3DSnapshot) {
+    if (hasLeft || hasRight) curY += boxH + 6;
+    const bilatH = 98;
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(margin, curY, contentWidth, bilatH, 2, 2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    doc.text('BILATERAL (LEFT & RIGHT) · 3D VIEW', margin + contentWidth / 2, curY + 6, { align: 'center' });
+    safeAddImageToDoc(doc, options.bilateral3DSnapshot, margin + 6, curY + 10, contentWidth - 12, bilatH - 14);
+    curY += bilatH + 6;
+  } else {
+    curY += boxH + 8;
+  }
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
@@ -360,19 +376,20 @@ async function buildComprehensive4PagePdf(
   let y = drawPatientStrip(25.5, true);
   y = drawSectionBar(y, '1 BILATERAL PLANTAR PRESSURE MAP', 'Colour = relative plantar load (image-derived intensity)');
 
-  // Dark showcase
+  // White clinical showcase (Print-ready white background)
   const mapH = 104;
-  doc.setFillColor(11, 21, 36);
-  doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'F');
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(15, 23, 42);
   doc.text('(L) LEFT FOOT', margin + 52, y + 6.5, { align: 'center' });
   doc.text('(R) RIGHT FOOT', margin + 114, y + 6.5, { align: 'center' });
 
   doc.setFontSize(5.5);
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(71, 85, 105);
   ['TOES', 'METATARSALS', 'MIDFOOT', 'HINDFOOT'].forEach((z, idx) => {
     doc.text(z, margin + 3, y + 18 + idx * 19);
   });
@@ -384,7 +401,7 @@ async function buildComprehensive4PagePdf(
 
   // Peak badges
   doc.setFontSize(5.8);
-  doc.setTextColor(248, 250, 252);
+  doc.setTextColor(15, 23, 42);
   doc.text(`Peak: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 52, y + 89, { align: 'center' });
   doc.text(`Peak: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 114, y + 89, { align: 'center' });
 
@@ -402,18 +419,18 @@ async function buildComprehensive4PagePdf(
     doc.setFillColor(...CAT_RGB[c]);
     doc.rect(barX, y + 12 + idx * 12, 4, 12, 'F');
     doc.setFontSize(5.4);
-    doc.setTextColor(203, 213, 225);
+    doc.setTextColor(51, 65, 85);
     doc.text(lbl, barX + 5.5, y + 19 + idx * 12);
   });
 
-  // Metadata strip inside dark map
-  doc.setDrawColor(30, 41, 59);
+  // Metadata + Dimensions strip inside white map
+  doc.setDrawColor(226, 232, 240);
   doc.line(margin + 3, y + 92, pageWidth - margin - 3, y + 92);
   const metaCols = [
-    ['SCALE', 'Calibrated · 300 DPI optical'],
+    ['FOOT LENGTH (HEIGHT)', `L ${data.left.footLengthMm.toFixed(1)} · R ${data.right.footLengthMm.toFixed(1)} mm`],
+    ['FOOT WIDTH (BALL)', `L ${data.left.forefootWidthMm.toFixed(1)} · R ${data.right.forefootWidthMm.toFixed(1)} mm`],
+    ['HEEL WIDTH', `L ${data.left.heelWidthMm.toFixed(1)} · R ${data.right.heelWidthMm.toFixed(1)} mm`],
     ['SCAN CONFIDENCE', `L ${data.left.confidencePct}% · R ${data.right.confidencePct}%`],
-    ['PROCESSING', `${cleanScannerModelName(primaryCase.scanMetadata?.scannerModel)} · JET`],
-    ['ORIENTATION', 'Plantar view · heel down, toes up'],
   ];
   metaCols.forEach(([k, v], idx) => {
     const mx = margin + 4 + idx * (contentWidth / 4);
@@ -421,9 +438,9 @@ async function buildComprehensive4PagePdf(
     doc.setFontSize(5);
     doc.setTextColor(100, 116, 139);
     doc.text(k, mx, y + 96.5);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('helvetica', 'bold');
     doc.setFontSize(6);
-    doc.setTextColor(226, 232, 240);
+    doc.setTextColor(15, 23, 42);
     drawSafeCellText(doc, v, mx, y + 100.5, contentWidth / 4 - 4);
   });
 
