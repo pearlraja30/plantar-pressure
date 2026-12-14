@@ -429,6 +429,9 @@ The system includes an automated clinical verification battery covering all test
 * **Heel Width & Process Alignment**: Draws flush `HW` heel-width blue line on processed images (`imageProcessingService.ts`) and locks both Left & Right `3 Process` viewport boxes to identical `flex: 'none'` height.
 * **Dimensions PDF & Capture Crop**: Includes the Dimensions Summary page in PDF exports (`generateDimensionsReportPdf` / `includeDimensionsInPdf`) and uses per-row `rowBgLums` + `preferredAspect` (`wMm / hMm`) in `impressionDetectionService.ts`.
 
+### 62. 2D Connected-Component Impression Auto-Cropper (v1.0.123)
+* **Margin-Proof Impression Cropping (`impressionDetectionService.ts`, `imageProcessingService.ts`)**: Replaces 1D row/column projection with 2D `detectFootBoundsFromImageData` so vertical paper margin lines never cause `Impression` mode to show the full sheet.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

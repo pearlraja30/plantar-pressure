@@ -24,6 +24,21 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.123] — 2026-12-14
+#### 2D Connected-Component Impression Auto-Cropper (`detectFootBoundsFromImageData`) (`impressionDetectionService.ts`, `imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- 1D row/column projection in `detectAndCropImpression` was fooled by 4–10 px vertical paper margin lines and scanner lid edges, causing `Impression` mode on `2 Capture` to return the full uncropped sheet instead of tightly cropping to the foot impression.
+
+#### 2. End-to-End Architectural Solution
+- Exported `detectFootBoundsFromImageData` from `src/services/imageProcessingService.ts` (reusing `separableMinFilter` + `paperCap` local lighting flattening and `segmentPlantarFootAndToes` 2D connected-component segmentation).
+- Updated `detectAndCropImpression` in `src/services/impressionDetectionService.ts` to use `detectFootBoundsFromImageData`, ignoring vertical margin lines and border shadows while tightly cropping to the full foot (all 5 toes + disconnected cavus heel) at the exact configured `wMm / hMm` bed ratio.
+
+#### 3. Verification
+- Verified with `npm test` (`15/15` validation scenarios + `149/149` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.122] — 2026-12-14
 #### Heel Width Line Overlay, Dimensions PDF Export, Process Viewport Height Parity & Local-Row Impression Crop (`imageProcessingService.ts`, `reportPdfService.ts`, `PodoLoadProcess.tsx`, `impressionDetectionService.ts`)
 

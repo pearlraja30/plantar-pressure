@@ -934,6 +934,89 @@ function segmentPlantarFootAndToes(
 }
 
 /**
+ * Shared 2D connected-component foot boundary detector (reused by Impression Auto-Cropper).
+ * Flattens uneven lighting, removes scanner margin lines/dust, and preserves splayed toes + cavus heels.
+ */
+export function detectFootBoundsFromImageData(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  threshold = 0.12
+): { found: boolean; minX: number; maxX: number; minY: number; maxY: number } {
+  const rawDark = new Float32Array(w * h);
+  let minDark = 1.0;
+  let maxDark = 0.0;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (x <= 6 || x >= w - 7 || y <= 6 || y >= h - 7) continue;
+      const idx = (y * w + x) * 4;
+      if (data[idx + 3] < 128) continue;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      const darkness = (255.0 - lum) / 255.0;
+      rawDark[y * w + x] = darkness;
+      if (darkness < minDark) minDark = darkness;
+      if (darkness > maxDark) maxDark = darkness;
+    }
+  }
+
+  const darkNorm = new Float32Array(w * h);
+  const darkRange = Math.max(1e-5, maxDark - minDark);
+  for (let i = 0; i < w * h; i++) {
+    darkNorm[i] = Math.max(0, (rawDark[i] - minDark) / darkRange);
+  }
+
+  const hist = new Int32Array(256);
+  let totalSamples = 0;
+  const yStart = h > 20 ? 7 : 0;
+  const yEnd = h > 20 ? h - 7 : h;
+  const xStart = w > 20 ? 7 : 0;
+  const xEnd = w > 20 ? w - 7 : w;
+  for (let y = yStart; y < yEnd; y += 2) {
+    const rowOff = y * w;
+    for (let x = xStart; x < xEnd; x += 2) {
+      const b = Math.min(255, Math.max(0, Math.round(darkNorm[rowOff + x] * 255)));
+      hist[b]++;
+      totalSamples++;
+    }
+  }
+  let p45 = 0;
+  const targetCount = Math.floor(totalSamples * 0.45);
+  let cum = 0;
+  for (let b = 0; b < 256; b++) {
+    cum += hist[b];
+    if (cum >= targetCount) {
+      p45 = b / 255;
+      break;
+    }
+  }
+  if (p45 > 0.06) {
+    const paperCap = Math.min(0.55, p45 + 0.08);
+    const blurredPaper = gaussianBlurSeparable(darkNorm, w, h, 2.5);
+    const rPaper = Math.max(20, Math.round(Math.min(w, h) * 0.04));
+    const localPaper = separableMinFilter(blurredPaper, w, h, rPaper);
+    for (let i = 0; i < localPaper.length; i++) {
+      if (localPaper[i] > paperCap) localPaper[i] = paperCap;
+    }
+    const smoothPaper = gaussianBlurSeparable(localPaper, w, h, 6.0);
+    for (let i = 0; i < w * h; i++) {
+      darkNorm[i] = Math.max(0, darkNorm[i] - smoothPaper[i]);
+    }
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (x <= 6 || x >= w - 7 || y <= 6 || y >= h - 7) darkNorm[y * w + x] = 0;
+      }
+    }
+  }
+
+  const { minX, maxX, minY, maxY } = segmentPlantarFootAndToes(darkNorm, w, h, threshold);
+  if (minX >= maxX || minY >= maxY || maxX - minX < 25 || maxY - minY < 40) {
+    return { found: false, minX: 0, maxX: w - 1, minY: 0, maxY: h - 1 };
+  }
+  return { found: true, minX, maxX, minY, maxY };
+}
+
+/**
  * Image Processing Pipeline (Version 2.0.0-CLINICAL-TOE-PRESERVED):
  * 1. Background subtraction & normalization
  * 2. Anatomical Plantar & Toe ROI segmentation (protecting arch index)

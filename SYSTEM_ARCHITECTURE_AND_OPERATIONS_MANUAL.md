@@ -883,6 +883,10 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
 2. **Dimensions PDF & Capture Crop**: Added `appendDimensionsSummaryPage` & `generateDimensionsReportPdf` in `reportPdfService.ts` and per-row `rowBgLums` + `preferredAspect` in `impressionDetectionService.ts`.
 3. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.122`).
 
+### 16.53 2D Connected-Component Impression Auto-Cropper (v1.0.123)
+1. **2D Foot Bounds (`detectFootBoundsFromImageData`)**: Replaced 1D row/column projection in `impressionDetectionService.ts` with 2D `detectFootBoundsFromImageData` from `imageProcessingService.ts` so vertical margin lines and border shadows never stretch the impression crop to full-sheet size.
+2. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.123`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

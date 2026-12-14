@@ -6763,7 +6763,7 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('isThinLine')).toBe(true);
   expect(imgProcSource.includes('effMinX')).toBe(true);
   const impDetSource = fs.readFileSync(path.resolve(__dirname, '../src/services/impressionDetectionService.ts'), 'utf8');
-  expect(impDetSource.includes('findMergedFootSpan')).toBe(true);
+  expect(impDetSource.includes('detectFootBoundsFromImageData')).toBe(true);
   expect(imgProcSource.includes('silhouettePts')).toBe(true);
   expect(imgProcSource.includes('for (let t = 0.52; t <= 0.72; t += 0.015)')).toBe(true);
   expect(imgProcSource.includes('validValues.length * 0.94')).toBe(true);
@@ -6997,7 +6997,7 @@ it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, unifo
   expect(pdfSource.includes('generateDimensionsReportPdf')).toBe(true);
   expect(reportSource.includes('includeDimensionsInPdf: true')).toBe(true);
   expect(processSource.includes("flex: 'none'")).toBe(true);
-  expect(impDetSource.includes('rowBgLums')).toBe(true);
+  expect(impDetSource.includes('detectFootBoundsFromImageData')).toBe(true);
 });
 
 console.log("\n======================================================================");
