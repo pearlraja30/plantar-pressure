@@ -82,6 +82,22 @@ export function cleanScannerModelName(raw: string | undefined): string {
 }
 
 /**
+ * Replaces non-WinAnsi Unicode glyphs (e.g. ≈, ≥, ≤, Δ, →) with ASCII-safe equivalents
+ * so jsPDF's built-in Helvetica font never switches into UTF-16 spacing/glyph corruption.
+ */
+function sanitizePdfText(text: string): string {
+  return text
+    .replace(/≈/g, '~')
+    .replace(/≥/g, '>=')
+    .replace(/≤/g, '<=')
+    .replace(/Δ/g, 'Diff')
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
+    .replace(/✓/g, 'OK')
+    .replace(/[^\x00-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/g, '');
+}
+
+/**
  * Safely prints text inside a table cell with strict boundary clipping / ellipsis truncation
  * to guarantee zero horizontal bleed, zero column collisions, and zero text overlays.
  */
@@ -97,7 +113,7 @@ function drawSafeCellText(
     doc.text('—', x, y, options);
     return;
   }
-  const str = String(text).trim();
+  const str = sanitizePdfText(String(text).trim());
   if (doc.getTextWidth(str) <= maxW) {
     doc.text(str, x, y, options);
     return;
@@ -653,7 +669,7 @@ async function buildComprehensive4PagePdf(
     ['Ball girth', `${data.left.ballGirthMm} mm`, `${data.right.ballGirthMm} mm`, delta(data.left.ballGirthMm, data.right.ballGirthMm), '2.45 × forefoot width', 'Estimated', '—'],
     ['Instep / dorsal height', data.left.heights.H05 ? `${data.left.heights.H05} mm` : '— mm', data.right.heights.H05 ? `${data.right.heights.H05} mm` : '— mm', '—', 'Not in plantar image', 'Manual', 'Clinician entry'],
     ['Arch (navicular) height', data.left.heights.H01 ? `${data.left.heights.H01} mm` : '— mm', data.right.heights.H01 ? `${data.right.heights.H01} mm` : '— mm', '—', 'Not in plantar image', 'Manual', 'Clinician entry'],
-    ["Clarke's arch angle", `${data.left.clarkeAngleDeg}°`, `${data.right.clarkeAngleDeg}°`, `${delta(data.left.clarkeAngleDeg, data.right.clarkeAngleDeg, 0)}°`, 'Footprint tangent', 'Measured', 'Normal ≥ 42°'],
+    ["Clarke's arch angle", `${data.left.clarkeAngleDeg}°`, `${data.right.clarkeAngleDeg}°`, `${delta(data.left.clarkeAngleDeg, data.right.clarkeAngleDeg, 0)}°`, 'Footprint tangent', 'Measured', 'Normal >= 42°'],
     ['Hallux (toe) angle', `${data.left.halluxAngleDeg}°`, `${data.right.halluxAngleDeg}°`, `${delta(data.left.halluxAngleDeg, data.right.halluxAngleDeg)}°`, 'Toe-zone axis', 'Estimated', 'Normal < 15°'],
     ['Cavanagh arch index (AI)', data.left.archIndex.toFixed(3), data.right.archIndex.toFixed(3), delta(data.left.archIndex, data.right.archIndex, 3), 'Midfoot ÷ total', 'Measured', 'Normal 0.21–0.26'],
     ['Chippaux-Smirak index (CSI)', `${data.left.csiPct.toFixed(1)} %`, `${data.right.csiPct.toFixed(1)} %`, `${delta(data.left.csiPct, data.right.csiPct)}%`, 'Midfoot ÷ forefoot', 'Measured', 'Normal 25–45%'],
@@ -666,7 +682,7 @@ async function buildComprehensive4PagePdf(
   doc.setFontSize(5.8);
   doc.setTextColor(255, 255, 255);
   const colsA = [margin + 2, margin + 52, margin + 70, margin + 88, margin + 104, margin + 138, margin + 158];
-  ['PARAMETER', 'LEFT', 'RIGHT', 'Δ (R-L)', 'METHOD', 'SOURCE', 'REFERENCE'].forEach((h, i) => {
+  ['PARAMETER', 'LEFT', 'RIGHT', 'Diff (R-L)', 'METHOD', 'SOURCE', 'REFERENCE'].forEach((h, i) => {
     doc.text(h, colsA[i], y + 3.6);
   });
   y += 5.2;
@@ -966,7 +982,7 @@ async function buildComprehensive4PagePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6);
   doc.setTextColor(15, 23, 42);
-  const recLines = doc.splitTextToSize(primaryCase.signOff?.comments || data.interpretation.recommendation, contentWidth - 12);
+  const recLines = doc.splitTextToSize(sanitizePdfText(primaryCase.signOff?.comments || data.interpretation.recommendation), contentWidth - 12);
   doc.text(recLines.slice(0, 2), margin + 5, y + 41.5);
   drawFooter(3);
 
