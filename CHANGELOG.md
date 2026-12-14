@@ -24,6 +24,21 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.124] — 2026-12-14
+#### Original-Sheet Physical Scale Calibration (`originalSheetHeightPx`) & Heel Line Guard (`imageProcessingService.ts`, `PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`)
+
+#### 1. Clinical & Operational Problem Statement
+- When `Impression` auto-crop shortened the image height before `3 Process`, `mmPerPixel` was computed from the cropped height (`297 / croppedHeight`) instead of the original full-sheet height (`297 / originalSheetHeightPx`), causing measurement drift between cropped and full-sheet views.
+- Added a minimum-span guard (`>= 8 px`) before drawing `heelP1`–`heelP2` and `HW` tag on partial forefoot-only scans.
+
+#### 2. End-to-End Architectural Solution
+- Stored `originalHeightPx` on `FootCaptureData` in `PodoLoadCapture.tsx`, passed `originalSheetHeightPx` from `PodoLoadProcess.tsx` into `processHarrisMatScan`, and locked `mmPerPixel` to `configuredPaperHeightMm / (originalSheetHeightPx * downscaleRatio)` in `imageProcessingService.ts`.
+
+#### 3. Verification
+- Verified with `npm test` (`15/15` validation scenarios + `149/149` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.123] — 2026-12-14
 #### 2D Connected-Component Impression Auto-Cropper (`detectFootBoundsFromImageData`) (`impressionDetectionService.ts`, `imageProcessingService.ts`)
 

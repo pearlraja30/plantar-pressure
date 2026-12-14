@@ -887,6 +887,10 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
 1. **2D Foot Bounds (`detectFootBoundsFromImageData`)**: Replaced 1D row/column projection in `impressionDetectionService.ts` with 2D `detectFootBoundsFromImageData` from `imageProcessingService.ts` so vertical margin lines and border shadows never stretch the impression crop to full-sheet size.
 2. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.123`).
 
+### 16.54 Original-Sheet Physical Scale Calibration (v1.0.124)
+1. **Crop-Invariant Scale (`originalSheetHeightPx`)**: Propagated `originalHeightPx` from `PodoLoadCapture.tsx` through `PodoLoadProcess.tsx` into `processHarrisMatScan` so `mmPerPixel` remains anchored to the true `297 mm` full sheet even after `Impression` auto-cropping, and guarded `HW` heel-line rendering (`>= 8 px`).
+2. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.124`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

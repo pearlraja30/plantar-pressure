@@ -30,6 +30,7 @@ export interface FootCaptureData {
   originalFullUrl?: string;
   croppedImpressionUrl?: string;
   isShowingImpressionOnly?: boolean;
+  originalHeightPx?: number;
   capturedAt: string;
   sizePx: string;
   scalePxMm: string;
@@ -307,6 +308,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
         originalFullUrl: rawUrl,
         croppedImpressionUrl: cropResult.hasImpression ? cropResult.croppedDataUrl : undefined,
         isShowingImpressionOnly: cropResult.hasImpression,
+        originalHeightPx: cropResult.originalHeight || hPx,
         impressionBounds: cropResult.hasImpression ? cropResult.bounds : undefined,
         capturedAt: new Date().toTimeString().slice(0, 8),
         sizePx: cropResult.hasImpression

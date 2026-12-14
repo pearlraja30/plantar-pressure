@@ -176,6 +176,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             flattenLighting,
             removePaperNoise,
             sensitivity: 1.0,
+            originalSheetHeightPx: leftFoot.originalHeightPx,
           });
           leftUrl = leftResult.processedDataUrl;
           setLeftVariants({
@@ -200,6 +201,7 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
             flattenLighting,
             removePaperNoise,
             sensitivity: 1.0,
+            originalSheetHeightPx: rightFoot.originalHeightPx,
           });
           rightUrl = rightResult.processedDataUrl;
           setRightVariants({

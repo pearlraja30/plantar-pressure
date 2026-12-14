@@ -6425,7 +6425,7 @@ it("Enforces 150mm width x 297mm length default capture sheet dimensions across 
 
   // 4. Image processing reads configured heightMm from settings for all non-flatbed heights
   expect(imgProcSource.includes('configuredPaperHeightMm')).toBe(true);
-  expect(imgProcSource.includes('origHeight < 2400')).toBe(true);
+  expect(imgProcSource.includes('effectiveOrigH < 2400')).toBe(true);
 });
 
 it("Enforces live Settings propagation (unit mm/cm, dateFormat, resolution, branding) across all clinical pages", () => {
@@ -6998,6 +6998,8 @@ it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, unifo
   expect(reportSource.includes('includeDimensionsInPdf: true')).toBe(true);
   expect(processSource.includes("flex: 'none'")).toBe(true);
   expect(impDetSource.includes('detectFootBoundsFromImageData')).toBe(true);
+  expect(imgProcSource.includes('originalSheetHeightPx')).toBe(true);
+  expect(processSource.includes('originalSheetHeightPx')).toBe(true);
 });
 
 console.log("\n======================================================================");

@@ -432,6 +432,9 @@ The system includes an automated clinical verification battery covering all test
 ### 62. 2D Connected-Component Impression Auto-Cropper (v1.0.123)
 * **Margin-Proof Impression Cropping (`impressionDetectionService.ts`, `imageProcessingService.ts`)**: Replaces 1D row/column projection with 2D `detectFootBoundsFromImageData` so vertical paper margin lines never cause `Impression` mode to show the full sheet.
 
+### 63. Original-Sheet Physical Scale Calibration (v1.0.124)
+* **Crop-Invariant `mm/px` Scale (`PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`, `imageProcessingService.ts`)**: Propagates `originalSheetHeightPx` into `processHarrisMatScan` so `Impression` crops and `Full Sheet` scans yield identical millimeter measurements, with a minimum-span guard on the `HW` heel-width overlay.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

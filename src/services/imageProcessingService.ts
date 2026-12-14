@@ -1037,6 +1037,7 @@ export async function processHarrisMatScan(
     backgroundThreshold?: number; // 5 - 25 (%)
     flattenLighting?: boolean;
     removePaperNoise?: boolean;
+    originalSheetHeightPx?: number;
   } = {}
 ): Promise<{
   processedDataUrl: string;
@@ -1063,6 +1064,7 @@ export async function processHarrisMatScan(
     backgroundThreshold = 12,
     flattenLighting = true,
     removePaperNoise = true,
+    originalSheetHeightPx,
   } = options;
 
   const origWidth = imgElement.naturalWidth || imgElement.width || 720;
@@ -1350,10 +1352,15 @@ export async function processHarrisMatScan(
   }
 
   let mmPerPixel: number;
-  if (origHeight < 2400) {
+  const effectiveOrigH = originalSheetHeightPx && originalSheetHeightPx > 50 ? originalSheetHeightPx : origHeight;
+  if (effectiveOrigH < 2400) {
     // Screen/mobile/imported sheet scan (not a full 300 DPI ~3508px flatbed scan):
-    // Map sheet height directly to physical configured length (default 297 mm)
-    mmPerPixel = configuredPaperHeightMm / height;
+    // Map original sheet height directly to physical configured length (default 297 mm), even after auto-crop
+    const effectiveScaledH =
+      originalSheetHeightPx && originalSheetHeightPx > 50
+        ? originalSheetHeightPx * downscaleRatio
+        : height;
+    mmPerPixel = configuredPaperHeightMm / Math.max(1, effectiveScaledH);
   } else {
     // Full resolution 300 DPI flatbed scan (~3508 px height)
     mmPerPixel = (25.4 / dpi) / downscaleRatio;
@@ -1988,7 +1995,10 @@ export async function processHarrisMatScan(
           };
           drawBlueSegment(heelVertex, toeVertex);
           drawBlueSegment(ballP1, ballP2);
-          drawBlueSegment(heelP1, heelP2);
+          const hasHeelLine = Math.hypot(heelP2.x - heelP1.x, heelP2.y - heelP1.y) >= 8;
+          if (hasHeelLine) {
+            drawBlueSegment(heelP1, heelP2);
+          }
 
           // Dimension labels for Length (highest toe to heel), Ball Width, and Heel Width
           const dimFontSize = Math.max(9, Math.round(cropW * 0.036));
@@ -2008,7 +2018,9 @@ export async function processHarrisMatScan(
           };
           drawDimTag(`L: ${footLengthMm} mm`, (heelVertex.x + toeVertex.x) / 2 - cropX0, (heelVertex.y + toeVertex.y) / 2 - cropY0 + 18);
           drawDimTag(`W: ${forefootWidthMm} mm`, (ballP1.x + ballP2.x) / 2 - cropX0, (ballP1.y + ballP2.y) / 2 - cropY0 - 12);
-          drawDimTag(`HW: ${heelWidthMm} mm`, (heelP1.x + heelP2.x) / 2 - cropX0, (heelP1.y + heelP2.y) / 2 - cropY0 + 14);
+          if (hasHeelLine) {
+            drawDimTag(`HW: ${heelWidthMm} mm`, (heelP1.x + heelP2.x) / 2 - cropX0, (heelP1.y + heelP2.y) / 2 - cropY0 + 14);
+          }
         }
 
         if (drawPeak) {
