@@ -6750,7 +6750,9 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('flushPts')).toBe(true);
   expect(imgProcSource.includes('HIGH IMPRESSION (${peakCat}')).toBe(true);
   expect(imgProcSource.includes('footPerpDir')).toBe(true);
-  expect(imgProcSource.includes('morphologicalClose(cleanMaskBin')).toBe(true);
+  expect(imgProcSource.includes('morphologicalCloseDisk(cleanMaskBin')).toBe(true);
+  expect(imgProcSource.includes('smoothClosedPolygon(')).toBe(true);
+  expect(imgProcSource.includes('inAnatomicalEnvelope')).toBe(true);
   expect(imgProcSource.includes('cleanMaskBin')).toBe(true);
   expect(imgProcSource.includes('maxSinTilt')).toBe(true);
   expect(imgProcSource.includes('clampUprightDir')).toBe(true);

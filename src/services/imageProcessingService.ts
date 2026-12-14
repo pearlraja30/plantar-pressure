@@ -12,7 +12,8 @@ import {
   computePCA,
   findPolygonIntersections,
   traceAllOutlines,
-  morphologicalClose,
+  morphologicalCloseDisk,
+  smoothClosedPolygon,
   Point2D,
 } from './podoIMatProcessing';
 
@@ -1630,6 +1631,7 @@ export async function processHarrisMatScan(
     const queue = new Int32Array(width * height);
     const components: { pixels: number[]; minX: number; maxX: number; minY: number; maxY: number }[] = [];
     let largestCompLen = 0;
+    let largestComp: { pixels: number[]; minX: number; maxX: number; minY: number; maxY: number } | null = null;
     for (let startIdx = 0; startIdx < width * height; startIdx++) {
       if (rawMaskBin[startIdx] !== 1 || visited[startIdx] === 1) continue;
       let head = 0;
@@ -1667,16 +1669,34 @@ export async function processHarrisMatScan(
           queue[tail++] = idx + width;
         }
       }
-      if (pixels.length > largestCompLen) largestCompLen = pixels.length;
-      components.push({ pixels, minX: cMinX, maxX: cMaxX, minY: cMinY, maxY: cMaxY });
+      const comp = { pixels, minX: cMinX, maxX: cMaxX, minY: cMinY, maxY: cMaxY };
+      if (pixels.length > largestCompLen) {
+        largestCompLen = pixels.length;
+        largestComp = comp;
+      }
+      components.push(comp);
     }
     const minCompArea = Math.max(45, Math.floor(largestCompLen * 0.008));
+    const mainW = largestComp ? Math.max(1, largestComp.maxX - largestComp.minX + 1) : width;
+    const mainH = largestComp ? Math.max(1, largestComp.maxY - largestComp.minY + 1) : height;
+    const envMinX = largestComp ? largestComp.minX - mainW * 0.25 : 0;
+    const envMaxX = largestComp ? largestComp.maxX + mainW * 0.25 : width;
+    const envMinY = largestComp ? largestComp.minY - mainH * 0.35 : 0;
+    const envMaxY = largestComp ? largestComp.maxY + mainH * 0.05 : height;
     let cleanBoxInit = false;
     for (const comp of components) {
       const cW = comp.maxX - comp.minX + 1;
       const cH = comp.maxY - comp.minY + 1;
       const isThinLine = (cW > 18 && cH <= 5) || (cH > 18 && cW <= 5);
-      if (comp.pixels.length >= minCompArea && !isThinLine) {
+      const inAnatomicalEnvelope =
+        comp.minX >= envMinX &&
+        comp.maxX <= envMaxX &&
+        comp.minY >= envMinY &&
+        comp.maxY <= envMaxY;
+      const keepComponent =
+        !isThinLine &&
+        (comp.pixels.length >= minCompArea || (inAnatomicalEnvelope && comp.pixels.length >= 10));
+      if (keepComponent) {
         for (const idx of comp.pixels) cleanMaskBin[idx] = 1;
         if (!cleanBoxInit) {
           effMinX = comp.minX;
@@ -1706,10 +1726,13 @@ export async function processHarrisMatScan(
     return { x: oriented.x / len, y: oriented.y / len };
   };
 
-  // Morphologically close toe-sulcus gaps and inter-toe spacing so all 5 toes + ball + heel form one unified silhouette
-  const closeRadius = Math.max(10, Math.round(Math.min(width, height) * 0.085));
-  const maskBin = morphologicalClose(cleanMaskBin, width, height, closeRadius);
-  const tracedOutlines = traceAllOutlines(maskBin, width, height);
+  // Circular morphological closing with compact radius to bridge grid dots while hugging smooth heel and toe contours
+  const outlineCloseR = Math.max(3, Math.min(8, Math.round(Math.min(width, height) * 0.018)));
+  const maskBin = morphologicalCloseDisk(cleanMaskBin, width, height, outlineCloseR);
+  const rawTracedOutlines = traceAllOutlines(maskBin, width, height);
+  const tracedOutlines = rawTracedOutlines.map((poly) =>
+    poly.length >= 15 ? smoothClosedPolygon(poly, 2) : poly
+  );
   let mainOutline: Point2D[] = [];
   const allOutlinePts: Point2D[] = [];
   for (const poly of tracedOutlines) {

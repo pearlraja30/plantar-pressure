@@ -841,6 +841,78 @@ export function morphologicalClose(src: Uint8Array, w: number, h: number, r: num
 }
 
 /**
+ * Circular (Euclidean disk) Morphological Closing to bridge grid mesh gaps
+ * without squaring off rounded anatomical contours like the heel and toes.
+ */
+export function morphologicalCloseDisk(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  const offsets: [number, number][] = [];
+  const rSq = r * r;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy <= rSq) {
+        offsets.push([dx, dy]);
+      }
+    }
+  }
+
+  const dil = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (src[y * w + x] === 1) {
+        dil[y * w + x] = 1;
+        continue;
+      }
+      for (let k = 0; k < offsets.length; k++) {
+        const nx = x + offsets[k][0];
+        const ny = y + offsets[k][1];
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h && src[ny * w + nx] === 1) {
+          dil[y * w + x] = 1;
+          break;
+        }
+      }
+    }
+  }
+
+  const closed = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (dil[y * w + x] === 0) continue;
+      let allSet = true;
+      for (let k = 0; k < offsets.length; k++) {
+        const nx = x + offsets[k][0];
+        const ny = y + offsets[k][1];
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h || dil[ny * w + nx] === 0) {
+          allSet = false;
+          break;
+        }
+      }
+      if (allSet) closed[y * w + x] = 1;
+    }
+  }
+  return closed;
+}
+
+/**
+ * Chaikin corner-cutting smoothing for closed anatomical contour polygons.
+ */
+export function smoothClosedPolygon(poly: Point2D[], iterations = 2): Point2D[] {
+  if (poly.length < 4) return poly;
+  let pts = poly;
+  for (let it = 0; it < iterations; it++) {
+    const next: Point2D[] = [];
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[i];
+      const p1 = pts[(i + 1) % n];
+      next.push({ x: 0.75 * p0.x + 0.25 * p1.x, y: 0.75 * p0.y + 0.25 * p1.y });
+      next.push({ x: 0.25 * p0.x + 0.75 * p1.x, y: 0.25 * p0.y + 0.75 * p1.y });
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+/**
  * Step 06: Trace all genuine foot outlines in the closed binary image
  * using 8-connected component BFS labeling + Moore-Neighbor contour tracing.
  */
