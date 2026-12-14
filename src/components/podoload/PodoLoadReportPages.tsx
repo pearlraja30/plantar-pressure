@@ -477,7 +477,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             >
               <div style={{ display: 'grid', gridTemplateColumns: '48px 1fr 1fr 78px', gap: '0.4rem', alignItems: 'center' }}>
                 {/* Left zone labels */}
-                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '215px', fontSize: '0.52rem', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '285px', fontSize: '0.52rem', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
                   <span>TOES</span>
                   <span>METATARSALS</span>
                   <span>MIDFOOT</span>
@@ -490,9 +490,9 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.56rem' }}>L</span>
                     LEFT FOOT
                   </div>
-                  <div style={{ position: 'relative', height: '195px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
+                  <div style={{ position: 'relative', height: '268px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
                     {leftHeatmapUrl ? (
-                      <img src={leftHeatmapUrl} alt="Left Foot Map" style={{ maxHeight: '190px', maxWidth: '100%', objectFit: 'contain' }} />
+                      <img src={leftHeatmapUrl} alt="Left Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
@@ -508,9 +508,9 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.56rem' }}>R</span>
                     RIGHT FOOT
                   </div>
-                  <div style={{ position: 'relative', height: '195px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
+                  <div style={{ position: 'relative', height: '268px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
                     {rightHeatmapUrl ? (
-                      <img src={rightHeatmapUrl} alt="Right Foot Map" style={{ maxHeight: '190px', maxWidth: '100%', objectFit: 'contain' }} />
+                      <img src={rightHeatmapUrl} alt="Right Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
@@ -521,22 +521,22 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 </div>
 
                 {/* Pressure Intensity Legend */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', height: '215px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', height: '285px' }}>
                   <div
                     style={{
                       width: '12px',
-                      height: '190px',
+                      height: '256px',
                       borderRadius: '2px',
                       background: 'linear-gradient(180deg, #b91c1c 0%, #ef4444 18%, #f59e0b 38%, #22c55e 56%, #06b6d4 75%, #1d4ed8 100%)',
                     }}
                   />
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '190px', fontSize: '0.52rem', color: '#334155' }}>
-                    <div><strong>C6</strong> Very high</div>
-                    <div><strong>C5</strong> High</div>
-                    <div><strong>C4</strong> Elevated</div>
-                    <div><strong>C3</strong> Moderate</div>
-                    <div><strong>C2</strong> Low</div>
-                    <div><strong>C1</strong> Minimal</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '256px', fontSize: '0.54rem', fontWeight: 600, color: '#334155' }}>
+                    <div>Very high</div>
+                    <div>High</div>
+                    <div>Elevated</div>
+                    <div>Moderate</div>
+                    <div>Low</div>
+                    <div>Minimal</div>
                   </div>
                 </div>
               </div>

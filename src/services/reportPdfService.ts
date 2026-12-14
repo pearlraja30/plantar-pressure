@@ -29,11 +29,27 @@ function safeAddImageToDoc(
   } else if (dataUrl.includes('image/webp')) {
     format = 'WEBP';
   }
+  let drawX = x;
+  let drawY = y;
+  let drawW = w;
+  let drawH = h;
   try {
-    doc.addImage(dataUrl, format, x, y, w, h);
+    const props = doc.getImageProperties(dataUrl);
+    if (props && props.width > 0 && props.height > 0) {
+      const scale = Math.min(w / props.width, h / props.height);
+      drawW = props.width * scale;
+      drawH = props.height * scale;
+      drawX = x + (w - drawW) / 2;
+      drawY = y + (h - drawH) / 2;
+    }
+  } catch {
+    // Fallback to provided box dimensions if image properties cannot be parsed
+  }
+  try {
+    doc.addImage(dataUrl, format, drawX, drawY, drawW, drawH);
   } catch {
     try {
-      doc.addImage(dataUrl, '', x, y, w, h);
+      doc.addImage(dataUrl, '', drawX, drawY, drawW, drawH);
     } catch (fallbackErr) {
       console.warn('Failed to embed image in PDF report:', fallbackErr);
       doc.setFont('helvetica', 'italic');
@@ -465,56 +481,56 @@ async function buildComprehensive4PagePdf(
   let y = drawPatientStrip(25.5, true);
   y = drawSectionBar(y, '1 BILATERAL PLANTAR PRESSURE MAP', 'Colour = relative plantar load (image-derived intensity)');
 
-  // White clinical showcase (Print-ready white background)
-  const mapH = 104;
+  // White clinical showcase (Print-ready white background, expanded for clinician visibility)
+  const mapH = 136;
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(7.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('(L) LEFT FOOT', margin + 52, y + 6.5, { align: 'center' });
-  doc.text('(R) RIGHT FOOT', margin + 114, y + 6.5, { align: 'center' });
+  doc.text('(L) LEFT FOOT', margin + 55, y + 6.5, { align: 'center' });
+  doc.text('(R) RIGHT FOOT', margin + 121, y + 6.5, { align: 'center' });
 
   doc.setFontSize(5.5);
   doc.setTextColor(71, 85, 105);
   ['TOES', 'METATARSALS', 'MIDFOOT', 'HINDFOOT'].forEach((z, idx) => {
-    doc.text(z, margin + 3, y + 18 + idx * 19);
+    doc.text(z, margin + 3, y + 22 + idx * 28);
   });
 
   const leftImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
   const rightImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
-  if (leftImg) safeAddImageToDoc(doc, leftImg, margin + 30, y + 9, 44, 76, '[Left Scan]');
-  if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 92, y + 9, 44, 76, '[Right Scan]');
+  if (leftImg) safeAddImageToDoc(doc, leftImg, margin + 25, y + 9, 60, 108, '[Left Scan]');
+  if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 91, y + 9, 60, 108, '[Right Scan]');
 
   // Peak badges
   doc.setFontSize(5.8);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Peak: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 52, y + 89, { align: 'center' });
-  doc.text(`Peak: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 114, y + 89, { align: 'center' });
+  doc.text(`Peak: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 55, y + 121, { align: 'center' });
+  doc.text(`Peak: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 121, y + 121, { align: 'center' });
 
-  // Pressure intensity bar
+  // Pressure intensity bar (clean intensity labels without C1-C6 tags)
   const barX = pageWidth - margin - 26;
   const cats: [ClinicalCategory, string][] = [
-    ['C6', 'C6 Very high'],
-    ['C5', 'C5 High'],
-    ['C4', 'C4 Elevated'],
-    ['C3', 'C3 Moderate'],
-    ['C2', 'C2 Low'],
-    ['C1', 'C1 Minimal'],
+    ['C6', 'Very high'],
+    ['C5', 'High'],
+    ['C4', 'Elevated'],
+    ['C3', 'Moderate'],
+    ['C2', 'Low'],
+    ['C1', 'Minimal'],
   ];
   cats.forEach(([c, lbl], idx) => {
     doc.setFillColor(...CAT_RGB[c]);
-    doc.rect(barX, y + 12 + idx * 12, 4, 12, 'F');
-    doc.setFontSize(5.4);
+    doc.rect(barX, y + 13 + idx * 17, 4.5, 17, 'F');
+    doc.setFontSize(5.6);
     doc.setTextColor(51, 65, 85);
-    doc.text(lbl, barX + 5.5, y + 19 + idx * 12);
+    doc.text(lbl, barX + 6, y + 23 + idx * 17);
   });
 
   // Metadata + Dimensions strip inside white map
   doc.setDrawColor(226, 232, 240);
-  doc.line(margin + 3, y + 92, pageWidth - margin - 3, y + 92);
+  doc.line(margin + 3, y + 124, pageWidth - margin - 3, y + 124);
   const metaCols = [
     ['FOOT LENGTH (HEIGHT)', `L ${data.left.footLengthMm.toFixed(1)} · R ${data.right.footLengthMm.toFixed(1)} mm`],
     ['FOOT WIDTH (BALL)', `L ${data.left.forefootWidthMm.toFixed(1)} · R ${data.right.forefootWidthMm.toFixed(1)} mm`],
@@ -526,11 +542,11 @@ async function buildComprehensive4PagePdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5);
     doc.setTextColor(100, 116, 139);
-    doc.text(k, mx, y + 96.5);
+    doc.text(k, mx, y + 128.5);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6);
     doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, v, mx, y + 100.5, contentWidth / 4 - 4);
+    drawSafeCellText(doc, v, mx, y + 132.5, contentWidth / 4 - 4);
   });
 
   y += mapH + 4;
