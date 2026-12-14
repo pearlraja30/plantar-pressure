@@ -1713,6 +1713,32 @@ export async function processHarrisMatScan(
   const rawUpDir = { x: (toeVertex.x - heelVertex.x) / footLenPxGeo, y: (toeVertex.y - heelVertex.y) / footLenPxGeo };
   const clampedUpNeg = clampUprightDir({ x: -rawUpDir.x, y: -rawUpDir.y });
   const upDir = { x: -clampedUpNeg.x, y: -clampedUpNeg.y };
+
+  // Refine heelP1 -> heelP2 as a flush transverse slice on active heel pixels (14%-22% of foot length from heelVertex)
+  let bestHeelSpan = 0;
+  for (let t = 0.14; t <= 0.22; t += 0.015) {
+    const targetDist = t * footLenPxGeo;
+    let minPerp = Infinity;
+    let maxPerp = -Infinity;
+    let hMinPt: Point2D | null = null;
+    let hMaxPt: Point2D | null = null;
+    for (const pt of flushPts) {
+      const along = (pt.x - heelVertex.x) * upDir.x + (pt.y - heelVertex.y) * upDir.y;
+      if (Math.abs(along - targetDist) <= 3.0) {
+        const perp = (pt.x - heelVertex.x) * heelPerpDir.x + (pt.y - heelVertex.y) * heelPerpDir.y;
+        if (perp < minPerp) { minPerp = perp; hMinPt = pt; }
+        if (perp > maxPerp) { maxPerp = perp; hMaxPt = pt; }
+      }
+    }
+    if (hMinPt && hMaxPt) {
+      const span = Math.hypot(hMaxPt.x - hMinPt.x, hMaxPt.y - hMinPt.y);
+      if (span > bestHeelSpan) {
+        bestHeelSpan = span;
+        heelP1 = hMinPt;
+        heelP2 = hMaxPt;
+      }
+    }
+  }
   const ballSearch = flushPts.length >= 2 ? flushPts : [{ x: minX, y: (minY + maxY) / 2 }, { x: maxX, y: (minY + maxY) / 2 }];
   let ballP1: Point2D = ballSearch[0];
   let ballP2: Point2D = ballSearch[0];
@@ -1879,8 +1905,9 @@ export async function processHarrisMatScan(
           };
           drawBlueSegment(heelVertex, toeVertex);
           drawBlueSegment(ballP1, ballP2);
+          drawBlueSegment(heelP1, heelP2);
 
-          // Dimension labels for Length (highest toe to heel) and Ball Width (widest margins)
+          // Dimension labels for Length (highest toe to heel), Ball Width, and Heel Width
           const dimFontSize = Math.max(9, Math.round(cropW * 0.036));
           actx.font = `bold ${dimFontSize}px sans-serif`;
           const drawDimTag = (text: string, tx: number, ty: number) => {
@@ -1898,6 +1925,7 @@ export async function processHarrisMatScan(
           };
           drawDimTag(`L: ${footLengthMm} mm`, (heelVertex.x + toeVertex.x) / 2 - cropX0, (heelVertex.y + toeVertex.y) / 2 - cropY0 + 18);
           drawDimTag(`W: ${forefootWidthMm} mm`, (ballP1.x + ballP2.x) / 2 - cropX0, (ballP1.y + ballP2.y) / 2 - cropY0 - 12);
+          drawDimTag(`HW: ${heelWidthMm} mm`, (heelP1.x + heelP2.x) / 2 - cropX0, (heelP1.y + heelP2.y) / 2 - cropY0 + 14);
         }
 
         if (drawPeak) {

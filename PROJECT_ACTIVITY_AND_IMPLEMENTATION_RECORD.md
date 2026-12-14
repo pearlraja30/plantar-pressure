@@ -2738,6 +2738,21 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.121`.
 
+---
+
+## 97. ACTIVITY: HEEL WIDTH LINE, DIMENSIONS PDF, VIEWPORT HEIGHT MATCH & LOCAL-ROW CROP (v1.0.122)
+- **Date**: 2026-12-14
+- **Version**: `1.0.122`
+- **Scope**: Added flush `HW` heel-width segment & tag in `imageProcessingService.ts`, `appendDimensionsSummaryPage` / `generateDimensionsReportPdf` in `reportPdfService.ts` + `PodoLoadReport.tsx`, identical `flex: 'none'` viewport heights in `PodoLoadProcess.tsx`, and per-row `rowBgLums` + `preferredAspect` (`wMm / hMm`) in `impressionDetectionService.ts` + `PodoLoadCapture.tsx`.
+
+### 97.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **149/149** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Version**: Tagged and committed `v1.0.122`.
+
 
 
 

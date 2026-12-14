@@ -425,6 +425,10 @@ The system includes an automated clinical verification battery covering all test
 * **Scanning & Cropping**: Uniform `"Scan in progress"` status, `"Stop Scanning"` abort button, uniform `0.65` impression crop ratio, and `0.80` processed viewport ratio with foot-outline-first rendering.
 * **3D, White Report & Dimensions**: Last-seen 3D config + Left/Right/Bilateral 3D views in Page 5/PDF, `#ffffff` white report backgrounds, Heel Width on Page 1, dedicated `Dimensions Report (L/W/Heel)`, saved-report overlay persistence/reconstruction, re-process cache invalidation, and unclipped Page 4 table width.
 
+### 61. Heel Width Line, Dimensions PDF, Viewport Height Match & Local-Row Crop (v1.0.122)
+* **Heel Width & Process Alignment**: Draws flush `HW` heel-width blue line on processed images (`imageProcessingService.ts`) and locks both Left & Right `3 Process` viewport boxes to identical `flex: 'none'` height.
+* **Dimensions PDF & Capture Crop**: Includes the Dimensions Summary page in PDF exports (`generateDimensionsReportPdf` / `includeDimensionsInPdf`) and uses per-row `rowBgLums` + `preferredAspect` (`wMm / hMm`) in `impressionDetectionService.ts`.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Patient, AnalysisCase, SystemSettings, ManualFootMeasurements } from '../../types';
-import { generateBilateralClubbedReportPdf, generateClinicalReportPdf } from '../../services/reportPdfService';
+import { generateBilateralClubbedReportPdf, generateClinicalReportPdf, generateDimensionsReportPdf } from '../../services/reportPdfService';
 import { computeComprehensiveReportData } from '../../services/reportMetricsService';
 import { PodoLoadReportPages } from './PodoLoadReportPages';
 import { computeSha256 } from '../../services/storageUtils';
@@ -592,7 +592,18 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         left3DSnapshot: lSnap,
         right3DSnapshot: rSnap,
         bilateral3DSnapshot: bSnap,
+        includeDimensionsInPdf: true,
       };
+
+      if (activeReportPage === 'dimensions') {
+        const dimDoc = await generateDimensionsReportPdf(
+          hasLeftData ? leftCaseForPdf : null,
+          hasRightData ? rightCaseForPdf : null,
+          selectedPatient
+        );
+        dimDoc.save(`PodoPress-Dimensions-Report-${selectedPatient.mrn || '00000'}.pdf`);
+        return;
+      }
 
       let doc;
       if (hasLeftData && hasRightData) {

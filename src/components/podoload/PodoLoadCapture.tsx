@@ -294,8 +294,10 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
         lightingGood = avgLum > 30 && avgLum < 245;
       }
 
-      // Autodetect impression pixel-by-pixel
-      const cropResult = await detectAndCropImpression(rawUrl);
+      // Autodetect impression pixel-by-pixel matched to configured capture bed aspect ratio
+      const wMmNum = Math.max(40, parseFloat(customWidthMm) || 150);
+      const hMmNum = Math.max(40, parseFloat(customHeightMm) || 297);
+      const cropResult = await detectAndCropImpression(rawUrl, 18, wMmNum / hMmNum);
       const activeUrl = cropResult.hasImpression ? cropResult.croppedDataUrl : rawUrl;
       const displayW = cropResult.hasImpression ? cropResult.bounds.width : wPx;
       const displayH = cropResult.hasImpression ? cropResult.bounds.height : hPx;

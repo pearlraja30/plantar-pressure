@@ -24,6 +24,20 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.122] — 2026-12-14
+#### Heel Width Line Overlay, Dimensions PDF Export, Process Viewport Height Parity & Local-Row Impression Crop (`imageProcessingService.ts`, `reportPdfService.ts`, `PodoLoadProcess.tsx`, `impressionDetectionService.ts`)
+
+#### 1. End-to-End Fixes Implemented
+1. **Heel Width Line & Tag in Processed Image (`imageProcessingService.ts`)**: Added flush transverse heel-width slice (`14%–22%` of foot length from `heelVertex`), drew `drawBlueSegment(heelP1, heelP2)`, and rendered `HW: ${heelWidthMm} mm` tag.
+2. **Dimensions Report in PDF Export (`reportPdfService.ts`, `PodoLoadReport.tsx`)**: Added `appendDimensionsSummaryPage` (`includeDimensionsInPdf: true`) and `generateDimensionsReportPdf` so saving PDFs includes the Foot Dimensions Measurement Report page (and exports standalone 1-page Dimensions PDF when viewing the Dimensions tab).
+3. **Process Window Height Match (`PodoLoadProcess.tsx`)**: Changed both Left and Right `.podoload-process-viewport-box` containers to `flex: 'none'` with identical `height: 'clamp(280px, calc(100vh - 330px), 410px)'` and matched card footer heights so both black viewports align pixel-for-pixel.
+4. **Full Impression Crop & Uniform Bed Ratio (`impressionDetectionService.ts`, `PodoLoadCapture.tsx`)**: Replaced single global `bgLum` with per-row 85th-percentile local baseline (`rowBgLums`) and `8.5%` contrast delta (`min 16`) ignoring 6px scanner borders, and matched `preferredAspect` to the configured capture bed ratio (`wMm / hMm`).
+
+#### 2. Verification
+- Verified with `npm test` (`15/15` validation scenarios + `149/149` unit tests), `npm run build`, and `node_modules/.bin/jiti scripts/e2e_functional_validation.ts` (`25/25` checks).
+
+---
+
 ### [v1.0.121] — 2026-12-08
 #### 12-Point Clinical Capture, 3D Multi-View, White Report, Dimensions Report & Re-Process Fixes
 

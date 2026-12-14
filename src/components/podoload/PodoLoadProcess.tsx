@@ -352,10 +352,8 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
               className="podoload-process-viewport-box"
               style={{
                 width: '100%',
-                flex: 1,
-                height: 'calc(100vh - 290px)',
-                minHeight: '260px',
-                maxHeight: '430px',
+                flex: 'none',
+                height: 'clamp(280px, calc(100vh - 330px), 410px)',
                 borderStyle: 'solid',
                 borderWidth: '1px',
                 borderRadius: '8px',
@@ -512,10 +510,8 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
               className="podoload-process-viewport-box"
               style={{
                 width: '100%',
-                flex: 1,
-                height: 'calc(100vh - 290px)',
-                minHeight: '260px',
-                maxHeight: '430px',
+                flex: 'none',
+                height: 'clamp(280px, calc(100vh - 330px), 410px)',
                 borderStyle: 'solid',
                 borderWidth: '1px',
                 borderRadius: '8px',
@@ -557,9 +553,11 @@ export const PodoLoadProcess: React.FC<PodoLoadProcessProps> = ({
                 <div style={{ color: '#0ea5e9', fontSize: '0.74rem', fontWeight: 600 }}>Processing Heatmap...</div>
               )}
             </div>
-            <span style={{ fontSize: '0.62rem', color: '#657e84', marginTop: '0.2rem', fontWeight: 600, textAlign: 'center' }}>
-              Blue: Max Height & Width · Yellow: Max Peak Drop
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', width: '100%', marginTop: '0.2rem', minHeight: '28px' }}>
+              <span style={{ fontSize: '0.62rem', color: '#657e84', fontWeight: 600 }}>
+                Blue: Max Height, Ball Width &amp; Heel Width · Yellow: Max Peak Drop
+              </span>
+            </div>
           </div>
         </div>
 

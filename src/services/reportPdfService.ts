@@ -98,6 +98,7 @@ export interface Report3DPrintOptions {
   left3DSnapshot?: string | null;
   right3DSnapshot?: string | null;
   bilateral3DSnapshot?: string | null;
+  includeDimensionsInPdf?: boolean;
 }
 
 const CAT_RGB: Record<ClinicalCategory, [number, number, number]> = {
@@ -209,6 +210,93 @@ function append3DSurfacePage(
   drawFooter(totalPages);
 }
 
+function appendDimensionsSummaryPage(
+  doc: jsPDF,
+  drawHeader: (pageNum: number, title: string) => void,
+  drawFooter: (pageNum: number) => void,
+  pageNum: number,
+  leftCase: AnalysisCase | null,
+  rightCase: AnalysisCase | null,
+  data: ReturnType<typeof computeComprehensiveReportData>
+) {
+  doc.addPage();
+  drawHeader(pageNum, 'FOOT DIMENSIONS MEASUREMENT REPORT');
+
+  const margin = 12;
+  const contentWidth = 210 - margin * 2;
+  let curY = 30;
+
+  doc.setFillColor(13, 148, 136);
+  doc.roundedRect(margin, curY, contentWidth, 6, 1, 1, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('BILATERAL FOOT DIMENSIONS SUMMARY (LENGTH / WIDTH / HEEL WIDTH)', margin + 3, curY + 4.2);
+  curY += 9;
+
+  const deltaStr = (l: number, r: number) => {
+    const d = r - l;
+    return `${d >= 0 ? '+' : ''}${d.toFixed(1)} mm`;
+  };
+
+  doc.setFillColor(11, 25, 44);
+  doc.rect(margin, curY, contentWidth, 5.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(255, 255, 255);
+  const cols = [margin + 3, margin + 58, margin + 92, margin + 126, margin + 154];
+  ['DIMENSION', 'LEFT FOOT', 'RIGHT FOOT', 'VARIANCE', 'METHOD'].forEach((h, i) => doc.text(h, cols[i], curY + 3.8));
+  curY += 5.5;
+
+  const dimRows = [
+    ['Foot Height (Length)', `${data.left.footLengthMm.toFixed(1)} mm`, `${data.right.footLengthMm.toFixed(1)} mm`, deltaStr(data.left.footLengthMm, data.right.footLengthMm), 'Heel-to-toe axis'],
+    ['Foot Width (Ball)', `${data.left.forefootWidthMm.toFixed(1)} mm`, `${data.right.forefootWidthMm.toFixed(1)} mm`, deltaStr(data.left.forefootWidthMm, data.right.forefootWidthMm), 'Transverse ball span'],
+    ['Heel Width (Calcaneal)', `${data.left.heelWidthMm.toFixed(1)} mm`, `${data.right.heelWidthMm.toFixed(1)} mm`, deltaStr(data.left.heelWidthMm, data.right.heelWidthMm), 'Widest heel row'],
+    ['Midfoot Min Width', `${data.left.midfootMinWidthMm.toFixed(1)} mm`, `${data.right.midfootMinWidthMm.toFixed(1)} mm`, deltaStr(data.left.midfootMinWidthMm, data.right.midfootMinWidthMm), 'Minimum midfoot'],
+    ['High Pressure Peak', `${data.left.peakRegion} (${data.left.peakCategory})`, `${data.right.peakRegion} (${data.right.peakCategory})`, '—', 'Max plantar peak'],
+  ];
+
+  dimRows.forEach((row, idx) => {
+    if (idx % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin, curY, contentWidth, 6, 'F');
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(15, 23, 42);
+    doc.text(row[0], cols[0], curY + 4.1);
+    doc.text(row[1], cols[1], curY + 4.1);
+    doc.text(row[2], cols[2], curY + 4.1);
+    doc.setFont('helvetica', 'normal');
+    doc.text(row[3], cols[3], curY + 4.1);
+    doc.text(row[4], cols[4], curY + 4.1);
+    curY += 6;
+  });
+
+  curY += 6;
+  const imgBoxW = (contentWidth - 8) / 2;
+  const imgBoxH = 128;
+  const lImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
+  const rImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
+
+  [
+    ['LEFT FOOT · OUTLINE & DIMENSIONS', lImg, margin],
+    ['RIGHT FOOT · OUTLINE & DIMENSIONS', rImg, margin + imgBoxW + 8],
+  ].forEach(([label, src, xPos]) => {
+    const bx = xPos as number;
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(bx, curY, imgBoxW, imgBoxH, 2, 2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(label as string, bx + imgBoxW / 2, curY + 6, { align: 'center' });
+    if (src) safeAddImageToDoc(doc, src as string, bx + 6, curY + 10, imgBoxW - 12, imgBoxH - 14);
+  });
+
+  drawFooter(pageNum);
+}
+
 async function buildComprehensive4PagePdf(
   leftCase: AnalysisCase | null,
   rightCase: AnalysisCase | null,
@@ -223,9 +311,10 @@ async function buildComprehensive4PagePdf(
 
   const primaryCase = leftCase || rightCase!;
   const has3D = Boolean(
-    options?.include3dInPrint && (options.left3DSnapshot || options.right3DSnapshot)
+    options?.include3dInPrint && (options.left3DSnapshot || options.right3DSnapshot || options.bilateral3DSnapshot)
   );
-  const totalPages = has3D ? 5 : 4;
+  const hasDim = Boolean(options?.includeDimensionsInPdf);
+  const totalPages = 4 + (has3D ? 1 : 0) + (hasDim ? 1 : 0);
 
   const data = computeComprehensiveReportData(
     leftCase ? { regionalAnalysis: leftCase.regionalAnalysis, orthoticMeasurements: leftCase.orthoticMeasurements, qcResult: leftCase.qcResult } : null,
@@ -991,9 +1080,32 @@ async function buildComprehensive4PagePdf(
   drawFooter(4);
 
   // ==================== OPTIONAL PAGE 5: 3D SURFACE ====================
-  append3DSurfacePage(doc, drawHeader, drawFooter, totalPages, options);
+  const threeDPageNum = 5;
+  append3DSurfacePage(doc, drawHeader, drawFooter, has3D ? threeDPageNum : totalPages, options);
+
+  // ==================== OPTIONAL DIMENSIONS REPORT PAGE ====================
+  if (hasDim) {
+    appendDimensionsSummaryPage(doc, drawHeader, drawFooter, totalPages, leftCase, rightCase, data);
+  }
 
   return doc;
+}
+
+/**
+ * Generates a standalone 1-page Foot Dimensions Measurement Report PDF (Height, Width & Heel Width)
+ */
+export async function generateDimensionsReportPdf(
+  leftCase: AnalysisCase | null,
+  rightCase: AnalysisCase | null,
+  patient: Patient
+): Promise<jsPDF> {
+  const fullDoc = await buildComprehensive4PagePdf(leftCase, rightCase, patient, { includeDimensionsInPdf: true });
+  const total = fullDoc.getNumberOfPages();
+  // Remove pages 1..4 so only the Dimensions page remains
+  for (let p = total - 1; p >= 1; p--) {
+    fullDoc.deletePage(p);
+  }
+  return fullDoc;
 }
 
 /**

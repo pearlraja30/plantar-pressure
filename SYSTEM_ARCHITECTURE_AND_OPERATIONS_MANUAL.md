@@ -878,6 +878,11 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
 2. **3D & Reporting**: Last-seen 3D state + Left/Right/Bilateral 3D views in Page 5 & PDF, `#ffffff` white report backgrounds, Page 1 Heel Width strip, dedicated `Dimensions Report (L/W/Heel)`, saved-report overlay reconstruction, and unclipped Page 4 table layout.
 3. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.121`).
 
+### 16.52 Heel Width Line, Dimensions PDF, Viewport Height Match & Local-Row Crop (v1.0.122)
+1. **Heel Width & Process Alignment**: Rendered flush `HW` heel-width segment (`14%–22%` slice) in `imageProcessingService.ts` and locked Left/Right `3 Process` viewport boxes to identical `flex: 'none'` height.
+2. **Dimensions PDF & Capture Crop**: Added `appendDimensionsSummaryPage` & `generateDimensionsReportPdf` in `reportPdfService.ts` and per-row `rowBgLums` + `preferredAspect` in `impressionDetectionService.ts`.
+3. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.122`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 

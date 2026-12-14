@@ -26,7 +26,8 @@ export interface ImpressionCropResult {
  */
 export async function detectAndCropImpression(
   sourceUrl: string,
-  paddingPx = 16
+  paddingPx = 16,
+  preferredAspect?: number
 ): Promise<ImpressionCropResult> {
   return new Promise((resolve) => {
     if (!sourceUrl || typeof window === 'undefined') {
@@ -115,48 +116,56 @@ export async function detectAndCropImpression(
         }
       }
 
-      // Threshold: pixels with significant darkness or chroma contrast against paper
-      const deltaThresh = Math.max(22, bgLum * 0.12);
+      // Local row-baseline threshold: tolerates uneven top/bottom shadows while catching faint toe tips & heels
+      const borderX = w > 40 ? 6 : 0;
+      const borderY = h > 40 ? 6 : 0;
+      const rowBgLums = new Float32Array(h);
+      for (let y = borderY; y < h - borderY; y++) {
+        const rowOffset = y * w * 4;
+        const rowSamples: number[] = [];
+        for (let x = borderX; x < w - borderX; x += Math.max(1, Math.floor(w / 80))) {
+          const idx = rowOffset + x * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          rowSamples.push(lum);
+        }
+        rowSamples.sort((a, b) => a - b);
+        const p85 = rowSamples.length > 0 ? rowSamples[Math.floor(rowSamples.length * 0.85)] : bgLum;
+        rowBgLums[y] = Math.min(255, Math.max(bgLum - 40, Math.min(bgLum + 20, p85)));
+      }
 
-      // 2. Build row & column occupancy profiles
+      // 2. Build row & column occupancy profiles (ignoring 6px outer scanner lid border)
       const rowCounts = new Int32Array(h);
       const colCounts = new Int32Array(w);
 
-      // Scan rows, rejecting full-width perimeter lines (scanner lid borders / shadows)
-      for (let y = 0; y < h; y++) {
+      for (let y = borderY; y < h - borderY; y++) {
         const rowOffset = y * w * 4;
+        const localBg = rowBgLums[y] || bgLum;
+        const localThresh = Math.max(16, localBg * 0.085);
         let rowDark = 0;
-        for (let x = 0; x < w; x++) {
+        for (let x = borderX; x < w - borderX; x++) {
           const idx = rowOffset + x * 4;
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          if (bgLum - lum > deltaThresh) {
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (localBg - lum > localThresh) {
             rowDark++;
           }
         }
-        // Reject full-width scanner frame lines (> 75% dark)
-        if (rowDark < w * 0.75) {
+        if (rowDark < (w - borderX * 2) * 0.72) {
           rowCounts[y] = rowDark;
         }
       }
 
-      // Scan columns, rejecting full-height perimeter lines
-      for (let x = 0; x < w; x++) {
+      for (let x = borderX; x < w - borderX; x++) {
         let colDark = 0;
-        for (let y = 0; y < h; y++) {
+        for (let y = borderY; y < h - borderY; y++) {
           const idx = (y * w + x) * 4;
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          if (bgLum - lum > deltaThresh) {
+          const localBg = rowBgLums[y] || bgLum;
+          const localThresh = Math.max(16, localBg * 0.085);
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (localBg - lum > localThresh) {
             colDark++;
           }
         }
-        // Reject full-height scanner frame lines (> 75% dark)
-        if (colDark < h * 0.75) {
+        if (colDark < (h - borderY * 2) * 0.72) {
           colCounts[x] = colDark;
         }
       }
@@ -260,7 +269,7 @@ export async function detectAndCropImpression(
       const rawCropW = Math.max(1, rawCropX1 - rawCropX);
       const rawCropH = Math.max(1, rawCropY1 - rawCropY);
 
-      const targetAspect = 0.65;
+      const targetAspect = preferredAspect && preferredAspect > 0.25 && preferredAspect < 2.0 ? preferredAspect : 0.65;
       const cropW = Math.max(rawCropW, Math.round(rawCropH * targetAspect));
       const cropH = Math.max(rawCropH, Math.round(cropW / targetAspect));
       const dstX = Math.round((cropW - rawCropW) / 2);

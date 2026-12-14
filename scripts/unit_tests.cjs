@@ -6746,7 +6746,7 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('peakPoint')).toBe(true);
   expect(imgProcSource.includes('drawBlueSegment(heelVertex, toeVertex)')).toBe(true);
   expect(imgProcSource.includes('drawBlueSegment(ballP1, ballP2)')).toBe(true);
-  expect(imgProcSource.includes('drawBlueSegment(heelP1, heelP2)')).toBe(false);
+  expect(imgProcSource.includes('drawBlueSegment(heelP1, heelP2)')).toBe(true);
   expect(imgProcSource.includes('flushPts')).toBe(true);
   expect(imgProcSource.includes('HIGH IMPRESSION (${peakCat}')).toBe(true);
   expect(imgProcSource.includes('footPerpDir')).toBe(true);
@@ -6975,7 +6975,7 @@ it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, unifo
   expect(pdfSource.includes('BILATERAL (LEFT & RIGHT) · 3D VIEW')).toBe(true);
 
   // 3 & 5 & 7. Uniform crop ratio, uniform 4:5 processed ratio, outline first
-  expect(impDetSource.includes('const targetAspect = 0.65;')).toBe(true);
+  expect(impDetSource.includes('preferredAspect?: number')).toBe(true);
   expect(imgProcSource.includes('const targetRatio = 0.80;')).toBe(true);
   expect(imgProcSource.includes('Draw clean traced foot outline first')).toBe(true);
 
@@ -6991,6 +6991,13 @@ it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, unifo
 
   // 11. Re-process clears stale cache
   expect(processSource.includes('lastProcessedRawRef')).toBe(true);
+
+  // 12. Heel width line + Dimensions PDF + Process viewport height match + Local row baseline crop
+  expect(imgProcSource.includes('HW: ${heelWidthMm} mm')).toBe(true);
+  expect(pdfSource.includes('generateDimensionsReportPdf')).toBe(true);
+  expect(reportSource.includes('includeDimensionsInPdf: true')).toBe(true);
+  expect(processSource.includes("flex: 'none'")).toBe(true);
+  expect(impDetSource.includes('rowBgLums')).toBe(true);
 });
 
 console.log("\n======================================================================");
