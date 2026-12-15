@@ -2783,6 +2783,25 @@ When testing the scanner workflow on both the Windows Desktop EXE and web statio
 - **Capacitor Synchronization**: Synced Android and iOS targets.
 - **Release Version**: Tagged and committed `v1.0.124`.
 
+---
+
+## 100. ACTIVITY: SMOOTH FOOT OUTLINE, TOE PRESERVATION, PAGE 1 PDF LAYOUT, WINANSI SANITIZATION & CLEAN 3D SURFACE (v1.0.125 – v1.0.129)
+- **Date**: 2026-12-14 to 2026-12-15
+- **Versions**: `1.0.125`, `1.0.126`, `1.0.127`, `1.0.128`, `1.0.129`
+- **Scope**:
+  - `v1.0.125`: Added `morphologicalCloseDisk` and `smoothClosedPolygon` in `src/services/podoIMatProcessing.ts` and `inAnatomicalEnvelope` toe island preservation (`>= 10 px`) in `src/services/imageProcessingService.ts`; updated Section 58 in `scripts/unit_tests.cjs`.
+  - `v1.0.126`: Preserved natural foot image aspect ratios in `safeAddImageToDoc` (`src/services/reportPdfService.ts`), expanded Page 1 bilateral foot showcase (`mapH = 136 mm` PDF / `268 px` UI in `src/components/podoload/PodoLoadReportPages.tsx`), and removed `C1`–`C6` prefixes from the pressure intensity legend.
+  - `v1.0.127`: Added `sanitizePdfText` in `src/services/reportPdfService.ts` to replace non-WinAnsi Unicode glyphs (`≈`, `≥`, `≤`, `Δ`, `→`, `←`, `✓`) across all PDF pages.
+  - `v1.0.128`–`v1.0.129`: Passed clean unannotated heatmaps (`leftAnalysis?.heatmapDataUrl` / `rightAnalysis?.heatmapDataUrl`) to `PodoLoad3DView` in `src/components/podoload/PodoLoadApp.tsx` and applied `isDarkBanner` filtering across both alpha and opaque paths in `src/services/heatmap3DService.ts`.
+
+### 100.1 Quality Verification & Conformance
+- **Unit Test Battery**: All **149/149** Unit Tests in `scripts/unit_tests.cjs` (`npm test`) — 100% PASSED.
+- **Clinical Validation Battery**: All **15/15** Clinical Validation Scenarios in `scripts/validate_system.cjs` — 100% PASSED.
+- **E2E Runtime Validation**: All **25/25** runtime checks in `scripts/e2e_functional_validation.ts` — 100% PASSED.
+- **TypeScript & Vite Build**: `tsc -b && vite build` compiled cleanly with 0 errors.
+- **Capacitor Synchronization**: Synced Android and iOS targets.
+- **Release Versions**: Tagged and committed `v1.0.125`, `v1.0.126`, `v1.0.127`, `v1.0.128`, and `v1.0.129`.
+
 
 
 

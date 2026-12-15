@@ -435,6 +435,18 @@ The system includes an automated clinical verification battery covering all test
 ### 63. Original-Sheet Physical Scale Calibration (v1.0.124)
 * **Crop-Invariant `mm/px` Scale (`PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`, `imageProcessingService.ts`)**: Propagates `originalSheetHeightPx` into `processHarrisMatScan` so `Impression` crops and `Full Sheet` scans yield identical millimeter measurements, with a minimum-span guard on the `HW` heel-width overlay.
 
+### 64. Smooth Anatomical Foot Outline & Fragmented Toe Preservation (v1.0.125)
+* **Circular Closing & Chaikin Contour Smoothing (`podoIMatProcessing.ts`, `imageProcessingService.ts`)**: Replaced the square closing kernel with `morphologicalCloseDisk` + `smoothClosedPolygon` so outlines hug rounded heel and toe contours smoothly, and preserved light-pressure toe islands (`>= 10 px`) inside `inAnatomicalEnvelope`.
+
+### 65. Page 1 Report Aspect Ratio, Enlarged Showcase & Clean Scale Legend (v1.0.126)
+* **Proportional Scaling & Larger Clinician Map (`reportPdfService.ts`, `PodoLoadReportPages.tsx`)**: Updated `safeAddImageToDoc` to preserve natural aspect ratios via `doc.getImageProperties`, expanded the Page 1 bilateral foot showcase (`mapH = 136 mm` PDF / `268 px` UI), and removed `C1`–`C6` tags from the intensity scale legend.
+
+### 66. WinAnsi PDF Text Sanitization (v1.0.127)
+* **Zero Glyph Corruption or Stretched Spacing (`reportPdfService.ts`)**: Added `sanitizePdfText` in `drawSafeCellText` and `splitTextToSize` to map non-WinAnsi Unicode symbols (`≈`, `≥`, `≤`, `Δ`, `→`) to ASCII-safe equivalents across all PDF pages.
+
+### 67. Clean 3D Surface Without Extruded Overlay Bars (v1.0.128 – v1.0.129)
+* **Unannotated 3D Input & Saved-Case Banner Guard (`PodoLoadApp.tsx`, `heatmap3DService.ts`)**: Passed clean unannotated heatmaps (`leftAnalysis?.heatmapDataUrl` / `rightAnalysis?.heatmapDataUrl`) to `PodoLoad3DView` and filtered dark-slate overlay pill pixels (`isDarkBanner`) in both alpha and opaque branches of `extract3DIntensityGrid`.
+
 ---
 
 ## 📚 Enterprise Documentation & Architectural Roadmaps

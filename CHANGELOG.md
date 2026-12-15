@@ -24,6 +24,82 @@ To ensure total traceability, regulatory audit readiness, and engineering clarit
 
 ---
 
+### [v1.0.129] — 2026-12-15
+#### Saved-Case 3D Overlay Banner Safeguard (`heatmap3DService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- When a previously saved case was reopened from local/cloud history into `4 3D View`, `leftAnalysis?.heatmapDataUrl` is absent and `processedHeatMapDataUrl` (transparent PNG with embedded annotation pills) could pass `hasAlphaBg = true`, bypassing `isDarkBanner`.
+
+#### 2. End-to-End Architectural Solution
+- Unified `isDarkBanner` filtering (`r < 65 && g < 65 && b < 80 && max - min < 35`) across both the `hasAlphaBg` and opaque branches in `extract3DIntensityGrid` (`src/services/heatmap3DService.ts`), ensuring dark slate overlay pills are excluded for both live and saved transparent-background scans.
+
+#### 3. Verification
+- **Test Battery**: `15/15` clinical scenarios, `149/149` unit tests, `25/25` E2E checks, `tsc -b && vite build`, and `npx cap sync` passed cleanly.
+
+---
+
+### [v1.0.128] — 2026-12-14
+#### Clean Unannotated Heatmap Input for 3D Surface & Report Snapshots (`PodoLoadApp.tsx`, `heatmap3DService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- Left, Right, and Bilateral 3D views extruded horizontal blue bars sticking out of the heel and midfoot because annotated 2D heatmaps (containing `HIGH IMPRESSION`, `L:`, and `W:` pill banners) were passed into `extract3DIntensityGrid`.
+
+#### 2. End-to-End Architectural Solution
+- Updated `<PodoLoad3DView />` in `src/components/podoload/PodoLoadApp.tsx` to receive `leftAnalysis?.heatmapDataUrl || leftHeatmapUrl` and `rightAnalysis?.heatmapDataUrl || rightHeatmapUrl` (clean unannotated heatmaps).
+- Added `isDarkBanner` filtering in `src/services/heatmap3DService.ts` to reject dark-slate overlay pill pixels.
+
+#### 3. Verification
+- **Test Battery**: `15/15` clinical scenarios, `149/149` unit tests, `25/25` E2E checks, `tsc -b && vite build`, and `npx cap sync` passed cleanly.
+
+---
+
+### [v1.0.127] — 2026-12-14
+#### WinAnsi PDF Text Sanitization Across All Report Pages (`reportPdfService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- In `jsPDF`, non-WinAnsi Unicode symbols (`≈` in `Balanced (L ≈ R)`, `≥` in `Normal ≥ 42°`, `Δ` in `Δ (R-L)`) triggered UTF-16 encoding fallback in `Helvetica`, producing garbled glyphs (`(l "H r)`) and stretched character spacing across entire lines.
+
+#### 2. End-to-End Architectural Solution
+- Added `sanitizePdfText(text)` in `src/services/reportPdfService.ts` mapping non-WinAnsi symbols (`≈`→`~`, `≥`→`>=`, `≤`→`<=`, `Δ`→`Diff`, `→`→`->`, `←`→`<-`, `✓`→`OK`) and stripping unsupported >`0xFF` glyphs.
+- Applied `sanitizePdfText` inside `drawSafeCellText`, `doc.splitTextToSize` (doctor comments/recommendations), and Page 2 headers (`Normal >= 42°`, `Diff (R-L)`).
+
+#### 3. Verification
+- **Test Battery**: `15/15` clinical scenarios, `149/149` unit tests, `25/25` E2E checks, `tsc -b && vite build`, and `npx cap sync` passed cleanly.
+
+---
+
+### [v1.0.126] — 2026-12-14
+#### Page 1 Foot Image Aspect Ratio Preservation, Enlarged Showcase & Clean Scale Legend (`reportPdfService.ts`, `PodoLoadReportPages.tsx`)
+
+#### 1. Clinical & Operational Problem Statement
+- Page 1 bilateral foot heatmaps were stretched vertically by fixed `44 × 76 mm` `jsPDF.addImage` dimensions, the showcase left unused vertical space at the bottom of Page 1, and the pressure bar displayed `C1`–`C6` prefix tags.
+
+#### 2. End-to-End Architectural Solution
+- Updated `safeAddImageToDoc` in `src/services/reportPdfService.ts` to read natural dimensions via `doc.getImageProperties(dataUrl)` and scale proportionally (`Math.min(w / props.width, h / props.height)`), centered in the target box.
+- Expanded Page 1 PDF showcase (`mapH` `104 → 136 mm`, foot boxes `44×76 → 60×108 mm`) and Page 1 UI preview (`195 → 268 px` height with `width: 'auto', height: 'auto', objectFit: 'contain'`).
+- Removed `C1`–`C6` prefixes from the intensity legend in both `reportPdfService.ts` and `PodoLoadReportPages.tsx` (`Very high`, `High`, `Elevated`, `Moderate`, `Low`, `Minimal`).
+
+#### 3. Verification
+- **Test Battery**: `15/15` clinical scenarios, `149/149` unit tests, `25/25` E2E checks, `tsc -b && vite build`, and `npx cap sync` passed cleanly.
+
+---
+
+### [v1.0.125] — 2026-12-14
+#### Smooth Anatomical Foot Outline & Fragmented Toe Preservation (`podoIMatProcessing.ts`, `imageProcessingService.ts`)
+
+#### 1. Clinical & Operational Problem Statement
+- A large square `morphologicalClose` kernel (`~25 px`) squared off rounded heel and toe contours into rectangular boxes, while `minCompArea` (`0.8%` of `largestCompLen`) dropped light-pressure fragmented toe clusters inside the forefoot.
+
+#### 2. End-to-End Architectural Solution
+- Added `morphologicalCloseDisk` (Euclidean circular disk closing) and `smoothClosedPolygon` (2-pass Chaikin corner-cutting) in `src/services/podoIMatProcessing.ts`.
+- Switched `tracedOutlines` in `src/services/imageProcessingService.ts` to `morphologicalCloseDisk` (`r = 3..8 px`) + `smoothClosedPolygon(poly, 2)` and preserved anatomical toe/metatarsal islands (`>= 10 px` and `!isThinLine`) inside `inAnatomicalEnvelope`.
+- Updated Section 58 in `scripts/unit_tests.cjs` to assert `morphologicalCloseDisk`, `smoothClosedPolygon`, and `inAnatomicalEnvelope`.
+
+#### 3. Verification
+- **Test Battery**: `15/15` clinical scenarios, `149/149` unit tests, `25/25` E2E checks, `tsc -b && vite build`, and `npx cap sync` passed cleanly.
+
+---
+
 ### [v1.0.124] — 2026-12-14
 #### Original-Sheet Physical Scale Calibration (`originalSheetHeightPx`) & Heel Line Guard (`imageProcessingService.ts`, `PodoLoadCapture.tsx`, `PodoLoadProcess.tsx`)
 

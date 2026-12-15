@@ -891,6 +891,19 @@ When a fresh PC runs `plantar-pressure-setup.exe`:
 1. **Crop-Invariant Scale (`originalSheetHeightPx`)**: Propagated `originalHeightPx` from `PodoLoadCapture.tsx` through `PodoLoadProcess.tsx` into `processHarrisMatScan` so `mmPerPixel` remains anchored to the true `297 mm` full sheet even after `Impression` auto-cropping, and guarded `HW` heel-line rendering (`>= 8 px`).
 2. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.124`).
 
+### 16.55 Smooth Anatomical Foot Outline & Fragmented Toe Preservation (v1.0.125)
+1. **Circular Morphological Closing & Chaikin Smoothing**: Added `morphologicalCloseDisk` and `smoothClosedPolygon` in `podoIMatProcessing.ts` and retained light-pressure toe islands (`>= 10 px`) within `inAnatomicalEnvelope` in `imageProcessingService.ts`.
+2. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.125`).
+
+### 16.56 Page 1 Aspect Ratio, Enlarged Showcase & WinAnsi PDF Sanitization (v1.0.126 – v1.0.127)
+1. **Page 1 Bilateral Map**: Preserved natural image aspect ratio in `safeAddImageToDoc` (`doc.getImageProperties`), expanded Page 1 showcase (`mapH = 136 mm` PDF / `268 px` UI), and removed `C1`–`C6` tags from the color scale.
+2. **PDF Text Sanitization**: Added `sanitizePdfText` in `reportPdfService.ts` (`drawSafeCellText`, `splitTextToSize`, and Page 2 headers) to prevent `jsPDF` UTF-16 glyph/spacing corruption.
+3. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.126`–`v1.0.127`).
+
+### 16.57 Clean 3D Surface Generation Without Overlay Bars (v1.0.128 – v1.0.129)
+1. **Unannotated Heatmap Pipeline**: Wired `PodoLoad3DView` to `leftAnalysis?.heatmapDataUrl` / `rightAnalysis?.heatmapDataUrl` in `PodoLoadApp.tsx` and applied `isDarkBanner` filtering across both alpha and opaque masks in `heatmap3DService.ts`.
+2. **Verification**: **149/149** unit tests, **15/15** clinical scenarios, and **25/25** E2E runtime checks passed (`v1.0.128`–`v1.0.129`).
+
 ---
 *Maintained by Technomind Healthcare Systems & Antigravity AI Engineering. Technical File: `PPA-SW-TF-001`.*
 
