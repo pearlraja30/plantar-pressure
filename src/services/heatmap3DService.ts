@@ -159,15 +159,15 @@ export async function extract3DIntensityGrid(
 
   for (let i = 0; i < w * h; i++) {
     const idx = i * 4;
+    const r = imgData[idx];
+    const g = imgData[idx + 1];
+    const b = imgData[idx + 2];
+    const isDarkBanner = r < 65 && g < 65 && b < 80 && Math.max(r, g, b) - Math.min(r, g, b) < 35;
     if (hasAlphaBg) {
-      rawMask[i] = imgData[idx + 3] > 200 ? 1 : 0;
+      rawMask[i] = imgData[idx + 3] > 200 && !isDarkBanner ? 1 : 0;
     } else {
-      const r = imgData[idx];
-      const g = imgData[idx + 1];
-      const b = imgData[idx + 2];
       const isWhite = r > 245 && g > 245 && b > 245;
       const isBlack = r < 10 && g < 10 && b < 10;
-      const isDarkBanner = r < 65 && g < 65 && b < 80 && Math.max(r, g, b) - Math.min(r, g, b) < 35;
       rawMask[i] = !isWhite && !isBlack && !isDarkBanner ? 1 : 0;
     }
   }
