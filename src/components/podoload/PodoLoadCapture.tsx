@@ -23,6 +23,7 @@ import {
   DiscoveredScanner,
 } from '../../services/hardwareScannerService';
 import { detectAndCropImpression } from '../../services/impressionDetectionService';
+import { getScanLearningProfile, trainScanPattern } from '../../services/scanLearningService';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { SystemSettings } from '../../types';
 
@@ -118,6 +119,28 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
   );
   const [showCalibrationGuide, setShowCalibrationGuide] = useState<boolean>(false);
   const [showCaptureOutline, setShowCaptureOutline] = useState<boolean>(true);
+  const [learningSamples, setLearningSamples] = useState<number>(() => getScanLearningProfile().samplesCount);
+
+  const handleTrainPattern = async (feedback: 'trim-noise' | 'include-toes') => {
+    const updated = trainScanPattern(feedback);
+    setLearningSamples(updated.samplesCount);
+    const wMmNum = Math.max(40, parseFloat(customWidthMm) || 150);
+    const hMmNum = Math.max(40, parseFloat(customHeightMm) || 297);
+    const reprocessSide = async (foot: FootCaptureData | null, updateFn: (d: FootCaptureData | null) => void) => {
+      if (!foot?.originalFullUrl) return;
+      const cropResult = await detectAndCropImpression(foot.originalFullUrl, 18, wMmNum / hMmNum);
+      const nextUrl = cropResult.hasImpression ? cropResult.croppedDataUrl : foot.originalFullUrl;
+      updateFn({
+        ...foot,
+        rawDataUrl: foot.isShowingImpressionOnly ? nextUrl : foot.originalFullUrl,
+        croppedImpressionUrl: cropResult.hasImpression ? cropResult.croppedDataUrl : undefined,
+        impressionBounds: cropResult.hasImpression ? cropResult.bounds : undefined,
+        outlinePolygons: cropResult.hasImpression ? cropResult.outlinePolygons : undefined,
+      });
+    };
+    await Promise.all([reprocessSide(leftFoot, onUpdateLeftFoot), reprocessSide(rightFoot, onUpdateRightFoot)]);
+    setLearningSamples(getScanLearningProfile().samplesCount);
+  };
 
   const handleSwapLeftRight = () => {
     if (!leftFoot && !rightFoot) return;
@@ -310,6 +333,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
       const wMmNum = Math.max(40, parseFloat(customWidthMm) || 150);
       const hMmNum = Math.max(40, parseFloat(customHeightMm) || 297);
       const cropResult = await detectAndCropImpression(rawUrl, 18, wMmNum / hMmNum);
+      setLearningSamples(getScanLearningProfile().samplesCount);
       const activeUrl = cropResult.hasImpression ? cropResult.croppedDataUrl : rawUrl;
       const displayW = cropResult.hasImpression ? cropResult.bounds.width : wPx;
       const displayH = cropResult.hasImpression ? cropResult.bounds.height : hPx;
@@ -2162,6 +2186,31 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
             <ArrowLeftRight className="w-3.5 h-3.5" />
             <span>Swap Left ↔ Right</span>
           </button>
+          {(leftFoot || rightFoot) && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.25rem' }}>
+              <button
+                type="button"
+                className="podoload-btn-secondary"
+                onClick={() => handleTrainPattern('trim-noise')}
+                title="Train algorithm to reject extra noise on current & future scans"
+                style={{ fontSize: '0.72rem', padding: '0.35rem 0.55rem' }}
+              >
+                - Trim Noise
+              </button>
+              <button
+                type="button"
+                className="podoload-btn-secondary"
+                onClick={() => handleTrainPattern('include-toes')}
+                title="Train algorithm to capture lighter toe marks on current & future scans"
+                style={{ fontSize: '0.72rem', padding: '0.35rem 0.55rem' }}
+              >
+                + Include Toes
+              </button>
+              <span style={{ fontSize: '0.68rem', color: '#0f766e', fontWeight: 700, padding: '0 0.25rem' }}>
+                Trained ({learningSamples})
+              </span>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>

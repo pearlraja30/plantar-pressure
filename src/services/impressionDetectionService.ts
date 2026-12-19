@@ -8,6 +8,7 @@
 
 import { detectFootBoundsFromImageData } from './imageProcessingService';
 import { morphologicalCloseDisk, morphologicalOpenDisk, smoothClosedPolygon, traceAllOutlines } from './podoIMatProcessing';
+import { getScanLearningProfile, recordScanPattern } from './scanLearningService';
 
 export interface ImpressionCropResult {
   hasImpression: boolean;
@@ -189,9 +190,10 @@ export async function detectAndCropImpression(
           // Pass borderMarginPx=0 so cropped toe tips near the top edge are never clipped
           const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10, 0);
           if (oRes.found && oRes.mask) {
-            // Use oRes.mask only as an ROI gate; threshold actual ink luminance (including lighter toe tips)
+            const learned = getScanLearningProfile();
+            // Use oRes.mask only as an ROI gate; threshold actual ink luminance using learned scanner profile
             const inkBin = new Uint8Array(ow * oh);
-            const inkThresh = Math.max(40, bgVal - 16);
+            const inkThresh = Math.max(40, bgVal - learned.learnedInkDelta);
             for (let i = 0; i < ow * oh; i++) {
               if (oRes.mask[i] <= 0.5) continue;
               const p = i * 4;
@@ -200,21 +202,50 @@ export async function detectAndCropImpression(
                 inkBin[i] = 1;
               }
             }
+            // 0. Strip thin 1-2px horizontal paper/scanner lines (even touching the bottom of the heel) before closing
+            for (let y = 2; y < oh - 2; y++) {
+              const row = y * ow;
+              let runStart = -1;
+              for (let x = 0; x <= ow; x++) {
+                const active = x < ow && inkBin[row + x] === 1;
+                if (active && runStart === -1) {
+                  runStart = x;
+                } else if (!active && runStart !== -1) {
+                  const runLen = x - runStart;
+                  if (runLen >= 18) {
+                    let supportedAboveOrBelow = 0;
+                    for (let rx = runStart; rx < x; rx++) {
+                      if (inkBin[(y - 2) * ow + rx] === 1 || inkBin[(y + 2) * ow + rx] === 1) {
+                        supportedAboveOrBelow++;
+                      }
+                    }
+                    if (supportedAboveOrBelow < runLen * 0.25) {
+                      for (let rx = runStart; rx < x; rx++) {
+                        inkBin[row + rx] = 0;
+                        if (inkBin[(y - 1) * ow + rx] === 1 && inkBin[(y - 2) * ow + rx] === 0) inkBin[(y - 1) * ow + rx] = 0;
+                        if (inkBin[(y + 1) * ow + rx] === 1 && inkBin[(y + 2) * ow + rx] === 0) inkBin[(y + 1) * ow + rx] = 0;
+                      }
+                    }
+                  }
+                  runStart = -1;
+                }
+              }
+            }
             // 1. Bridge sparse grid-mesh lines at toe tips (r = 3)
             const baseClosed = morphologicalCloseDisk(inkBin, ow, oh, 3);
-            // 2. Strip thin lines/specks: r=1 in upper 52% (preserves 100% of toe tips), r=2 in lower 48% (strips touching heel lines)
+            // 2. Strip thin lines/specks: r=1 in upper 38% (toe zone), learnedNoiseOpenRadius in lower 62% (midfoot & heel)
             const openedToes = morphologicalOpenDisk(baseClosed, ow, oh, 1);
-            const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, 2);
-            const toeCutY = Math.round(oRes.minY + 0.52 * Math.max(1, oRes.maxY - oRes.minY));
+            const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, learned.learnedNoiseOpenRadius);
+            const toeCutY = Math.round(oRes.minY + 0.38 * Math.max(1, oRes.maxY - oRes.minY));
             for (let y = 0; y <= toeCutY && y < oh; y++) {
               const row = y * ow;
               for (let x = 0; x < ow; x++) {
                 cleaned[row + x] = openedToes[row + x];
               }
             }
-            // 3. In the upper 52% (toes & forefoot), close inter-toe sulcus gaps (r ~ 4.5% of oh, ~14px)
-            // so all 5 toes + forefoot + arch + heel always form ONE single continuous outline
-            const toeBridgeR = Math.max(10, Math.round(oh * 0.045));
+            const preBridgePolys = traceAllOutlines(cleaned, ow, oh);
+            // 3. In the upper 38% (toes & inter-toe sulcus only), close sulcus gaps so all 5 toes + foot form ONE contour
+            const toeBridgeR = Math.max(10, Math.round(oh * learned.learnedToeBridgeRatio));
             const toeClosed = morphologicalCloseDisk(cleaned, ow, oh, toeBridgeR);
             for (let y = 0; y <= toeCutY && y < oh; y++) {
               const row = y * ow;
@@ -231,12 +262,13 @@ export async function detectAndCropImpression(
             }
             if (largestPoly.length >= 20) {
               outlinePolygons = [
-                smoothClosedPolygon(largestPoly, 2).map((pt) => ({
+                smoothClosedPolygon(largestPoly, 3).map((pt) => ({
                   x: Number(((pt.x / ow) * 100).toFixed(2)),
                   y: Number(((pt.y / oh) * 100).toFixed(2)),
                 })),
               ];
             }
+            recordScanPattern(bgVal, preBridgePolys.length > 1);
           }
         }
       } catch {
