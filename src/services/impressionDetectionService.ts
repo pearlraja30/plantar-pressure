@@ -186,7 +186,8 @@ export async function detectAndCropImpression(
         if (oCtx) {
           oCtx.drawImage(cropCanvas, 0, 0, ow, oh);
           const oData = oCtx.getImageData(0, 0, ow, oh).data;
-          const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10);
+          // Pass borderMarginPx=0 so cropped toe tips near the top edge are never clipped
+          const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10, 0);
           if (oRes.found && oRes.mask) {
             // Use oRes.mask only as an ROI gate; threshold actual ink luminance (including lighter toe tips)
             const inkBin = new Uint8Array(ow * oh);
@@ -201,13 +202,20 @@ export async function detectAndCropImpression(
             }
             // 1. Bridge sparse grid-mesh lines at toe tips (r = 3)
             const baseClosed = morphologicalCloseDisk(inkBin, ow, oh, 3);
-            // 2. Strip thin 1-2px horizontal/vertical paper/scanner lines (even touching the heel) & stray specks
+            // 2. Strip thin lines/specks: r=1 in upper 52% (preserves 100% of toe tips), r=2 in lower 48% (strips touching heel lines)
+            const openedToes = morphologicalOpenDisk(baseClosed, ow, oh, 1);
             const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, 2);
+            const toeCutY = Math.round(oRes.minY + 0.52 * Math.max(1, oRes.maxY - oRes.minY));
+            for (let y = 0; y <= toeCutY && y < oh; y++) {
+              const row = y * ow;
+              for (let x = 0; x < ow; x++) {
+                cleaned[row + x] = openedToes[row + x];
+              }
+            }
             // 3. In the upper 52% (toes & forefoot), close inter-toe sulcus gaps (r ~ 4.5% of oh, ~14px)
             // so all 5 toes + forefoot + arch + heel always form ONE single continuous outline
             const toeBridgeR = Math.max(10, Math.round(oh * 0.045));
             const toeClosed = morphologicalCloseDisk(cleaned, ow, oh, toeBridgeR);
-            const toeCutY = Math.round(oRes.minY + 0.52 * Math.max(1, oRes.maxY - oRes.minY));
             for (let y = 0; y <= toeCutY && y < oh; y++) {
               const row = y * ow;
               for (let x = 0; x < ow; x++) {

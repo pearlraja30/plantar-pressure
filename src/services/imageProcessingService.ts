@@ -943,7 +943,8 @@ export function detectFootBoundsFromImageData(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  threshold = 0.12
+  threshold = 0.12,
+  borderMarginPx = 6
 ): { found: boolean; minX: number; maxX: number; minY: number; maxY: number; mask?: Float32Array } {
   const rawDark = new Float32Array(w * h);
   let minDark = 1.0;
@@ -951,7 +952,12 @@ export function detectFootBoundsFromImageData(
 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (x <= 6 || x >= w - 7 || y <= 6 || y >= h - 7) continue;
+      if (
+        borderMarginPx > 0 &&
+        (x <= borderMarginPx || x >= w - 1 - borderMarginPx || y <= borderMarginPx || y >= h - 1 - borderMarginPx)
+      ) {
+        continue;
+      }
       const idx = (y * w + x) * 4;
       if (data[idx + 3] < 128) continue;
       const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
@@ -1004,9 +1010,13 @@ export function detectFootBoundsFromImageData(
     for (let i = 0; i < w * h; i++) {
       darkNorm[i] = Math.max(0, darkNorm[i] - smoothPaper[i]);
     }
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (x <= 6 || x >= w - 7 || y <= 6 || y >= h - 7) darkNorm[y * w + x] = 0;
+    if (borderMarginPx > 0) {
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (x <= borderMarginPx || x >= w - 1 - borderMarginPx || y <= borderMarginPx || y >= h - 1 - borderMarginPx) {
+            darkNorm[y * w + x] = 0;
+          }
+        }
       }
     }
   }
