@@ -1,7 +1,58 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '../../services/reportMetricsService';
+import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
 import { dbService } from '../../services/dbService';
 import { ClinicalCategory } from '../../types';
+
+const CAT_LABEL: Record<ClinicalCategory, string> = {
+  C1: 'Minimal',
+  C2: 'Low',
+  C3: 'Moderate',
+  C4: 'Elevated',
+  C5: 'High',
+  C6: 'Very high',
+};
+
+const stripCategoryCodes = (text: string): string =>
+  text
+    .replace(/\s*\(C[1-6]\)/g, '')
+    .replace(/\bC1\b/g, 'Minimal')
+    .replace(/\bC2\b/g, 'Low')
+    .replace(/\bC3\b/g, 'Moderate')
+    .replace(/\bC4\b/g, 'Elevated')
+    .replace(/\bC5\b/g, 'High')
+    .replace(/\bC6\b/g, 'Very high');
+
+const CroppedZoneImage: React.FC<{
+  src?: string | null;
+  zone: 'toe' | 'arch' | 'heel';
+  alt: string;
+  height: string;
+}> = ({ src, zone, alt, height }) => {
+  const [cropped, setCropped] = useState<string>(src || '');
+  useEffect(() => {
+    let active = true;
+    if (!src) {
+      setCropped('');
+      return;
+    }
+    cropFootZoneDataUrl(src, zone).then((res) => {
+      if (active) setCropped(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [src, zone]);
+
+  if (!cropped) return null;
+  return (
+    <img
+      src={cropped}
+      alt={alt}
+      style={{ width: '100%', height, objectFit: 'contain', borderRadius: '2px', backgroundColor: '#ffffff' }}
+    />
+  );
+};
 
 export interface ReportPagesProps {
   data: ComprehensiveReportData;
@@ -68,14 +119,14 @@ const CategoryPill: React.FC<{ cat: ClinicalCategory }> = ({ cat }) => (
       display: 'inline-block',
       backgroundColor: CAT_COLOR[cat],
       color: '#ffffff',
-      fontSize: '0.56rem',
+      fontSize: '0.62rem',
       fontWeight: 800,
       padding: '1px 6px',
       borderRadius: '999px',
       lineHeight: 1.35,
     }}
   >
-    {cat}
+    {CAT_LABEL[cat]}
   </span>
 );
 
@@ -303,7 +354,7 @@ const ArchIndexScaleBar: React.FC<{ value: number; compact?: boolean }> = ({ val
       <div style={{ textAlign: 'center', fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>
         ▼ {value.toFixed(3)}
       </div>
-      <div style={{ position: 'relative', height: compact ? '12px' : '14px', borderRadius: '2px', overflow: 'hidden', display: 'flex', fontSize: '0.64rem', fontWeight: 700, color: '#fff' }}>
+      <div style={{ position: 'relative', height: compact ? '12px' : '14px', borderRadius: '2px', overflow: 'hidden', display: 'flex', fontSize: compact ? '0.52rem' : '0.60rem', fontWeight: 700, color: '#fff' }}>
         <div style={{ width: '32%', backgroundColor: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>HIGH</div>
         <div style={{ width: '23%', backgroundColor: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>NORM</div>
         <div style={{ width: '45%', background: 'linear-gradient(90deg, #f59e0b 0%, #dc2626 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>FLAT</div>
@@ -634,7 +685,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               <div style={{ border: '1px solid #cbd5e1', borderLeft: '3px solid #dc2626', borderRadius: '4px', padding: '0.35rem 0.45rem' }}>
                 <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b' }}>HIGHEST PRESSURE</div>
                 <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>{data.highestFoot[0]} · {data.highestRegion}</div>
-                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>Category {data.highestCategory} · focal peak</div>
+                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{CAT_LABEL[data.highestCategory]} · focal peak</div>
               </div>
               <div style={{ border: '1px solid #cbd5e1', borderLeft: '3px solid #0d9488', borderRadius: '4px', padding: '0.35rem 0.45rem' }}>
                 <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b' }}>LOAD PATTERN</div>
@@ -650,7 +701,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 {data.keyFindings.map((f, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: f.tone === 'red' ? '#dc2626' : f.tone === 'amber' ? '#f59e0b' : f.tone === 'teal' ? '#0d9488' : '#64748b', flexShrink: 0 }} />
-                    <span>{f.text}</span>
+                    <span>{stripCategoryCodes(f.text)}</span>
                   </div>
                 ))}
               </div>
@@ -885,37 +936,37 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* HALLUX ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="HALLUX (BIG TOE) ANALYSIS" />
-              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '145px 1fr 195px', gap: '0.5rem', alignItems: 'center' }}>
+              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 172px', gap: '0.45rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
-                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '108px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
-                      {url && (
-                        <img src={url as string} alt={`${lbl} Hallux`} style={{ width: '100%', height: '86px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '2px' }} />
-                      )}
+                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '98px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
+                      <CroppedZoneImage src={url as string} zone="toe" alt={`${lbl} Toe`} height="76px" />
                     </div>
                   ))}
                 </div>
 
-                <table className="podoload-report-table">
-                  <thead>
-                    <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr><td><strong>{data.left.toeType}</strong></td><td style={{ color: '#64748b' }}>Toe type</td><td><strong>{data.right.toeType}</strong></td></tr>
-                    <tr><td><strong>{data.left.halluxAngleDeg.toFixed(1)}°</strong></td><td style={{ color: '#64748b' }}>Hallux angle</td><td><strong>{data.right.halluxAngleDeg.toFixed(1)}°</strong></td></tr>
-                    <tr><td><strong>{data.left.halluxGrade}</strong></td><td style={{ color: '#64748b' }}>Grade</td><td><strong>{data.right.halluxGrade}</strong></td></tr>
-                    <tr><td><strong>{data.left.metatarsal1AngleDeg.toFixed(1)}°</strong></td><td style={{ color: '#64748b' }}>1st metatarsal angle</td><td><strong>{data.right.metatarsal1AngleDeg.toFixed(1)}°</strong></td></tr>
-                  </tbody>
-                </table>
+                <div style={{ minWidth: 0 }}>
+                  <table className="podoload-report-table">
+                    <thead>
+                      <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><strong>{data.left.toeType}</strong></td><td style={{ color: '#64748b' }}>Toe type</td><td><strong>{data.right.toeType}</strong></td></tr>
+                      <tr><td><strong>{data.left.halluxAngleDeg.toFixed(1)}°</strong></td><td style={{ color: '#64748b' }}>Hallux angle</td><td><strong>{data.right.halluxAngleDeg.toFixed(1)}°</strong></td></tr>
+                      <tr><td><strong>{data.left.halluxGrade}</strong></td><td style={{ color: '#64748b' }}>Grade</td><td><strong>{data.right.halluxGrade}</strong></td></tr>
+                      <tr><td><strong>{data.left.metatarsal1AngleDeg.toFixed(1)}°</strong></td><td style={{ color: '#64748b' }}>1st metatarsal angle</td><td><strong>{data.right.metatarsal1AngleDeg.toFixed(1)}°</strong></td></tr>
+                    </tbody>
+                  </table>
+                </div>
 
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.72rem' }}>
+                <div style={{ minWidth: 0, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.3rem 0.4rem', fontSize: '0.66rem', overflowWrap: 'anywhere' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>EVALUATION CRITERIA (hallux angle)</div>
                   <div><span style={{ color: '#16a34a' }}>●</span> Normal: 0° – 10°</div>
                   <div><span style={{ color: '#eab308' }}>●</span> Mild: 10° – 20°</div>
                   <div><span style={{ color: '#f97316' }}>●</span> Moderate: 20° – 30°</div>
                   <div><span style={{ color: '#dc2626' }}>●</span> Severe: &gt; 30°</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px', fontSize: '0.66rem', fontWeight: 700, color: '#475569' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px', fontSize: '0.62rem', fontWeight: 700, color: '#475569' }}>
                     <span>Egyptian</span><span>Roman</span><span>Greek</span>
                   </div>
                 </div>
@@ -925,19 +976,17 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* ARCH ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="ARCH ANALYSIS" />
-              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '145px 1fr 195px', gap: '0.5rem', alignItems: 'center' }}>
+              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 172px', gap: '0.45rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
-                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '132px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
-                      {url && (
-                        <img src={url as string} alt={`${lbl} Arch`} style={{ width: '100%', height: '112px', objectFit: 'contain' }} />
-                      )}
+                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '108px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
+                      <CroppedZoneImage src={url as string} zone="arch" alt={`${lbl} Arch`} height="86px" />
                     </div>
                   ))}
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   <table className="podoload-report-table">
                     <thead>
                       <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
@@ -952,24 +1001,24 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </table>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
                     <div>
-                      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#334155' }}>Left foot - arch index scale</div>
+                      <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#334155' }}>Left foot - arch index scale</div>
                       <ArchIndexScaleBar value={data.left.archIndex} compact />
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#334155' }}>Right foot - arch index scale</div>
+                      <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#334155' }}>Right foot - arch index scale</div>
                       <ArchIndexScaleBar value={data.right.archIndex} compact />
                     </div>
                   </div>
                 </div>
 
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.72rem' }}>
+                <div style={{ minWidth: 0, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.3rem 0.4rem', fontSize: '0.66rem', overflowWrap: 'anywhere' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>EVALUATION CRITERIA (arch index)</div>
                   <div><span style={{ color: '#0284c7' }}>●</span> High arch: &lt; 0.21</div>
                   <div><span style={{ color: '#16a34a' }}>●</span> Normal arch: 0.21 – 0.26</div>
                   <div><span style={{ color: '#eab308' }}>●</span> Mild flat foot: 0.26 – 0.28</div>
                   <div><span style={{ color: '#f97316' }}>●</span> Moderate flat foot: 0.28 – 0.30</div>
                   <div><span style={{ color: '#dc2626' }}>●</span> Severe flat foot: &gt; 0.30</div>
-                  <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '4px' }}>
                     Arch (navicular) height needs a side view: see H01 on page 4.
                   </div>
                 </div>
@@ -979,31 +1028,31 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* HEEL ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="HEEL ANALYSIS" />
-              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '145px 1fr 195px', gap: '0.5rem', alignItems: 'center' }}>
+              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 172px', gap: '0.45rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
-                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '96px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
-                      {url && (
-                        <img src={url as string} alt={`${lbl} Heel`} style={{ width: '100%', height: '76px', objectFit: 'cover', objectPosition: 'bottom center', borderRadius: '2px' }} />
-                      )}
+                    <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '94px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
+                      <CroppedZoneImage src={url as string} zone="heel" alt={`${lbl} Heel`} height="72px" />
                     </div>
                   ))}
                 </div>
 
-                <table className="podoload-report-table">
-                  <thead>
-                    <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr><td><strong>{data.left.heelWidthMm.toFixed(1)} mm</strong></td><td style={{ color: '#64748b' }}>Heel width</td><td><strong>{data.right.heelWidthMm.toFixed(1)} mm</strong></td></tr>
-                    <tr><td><strong>{data.left.hindfootPct.toFixed(1)} %</strong></td><td style={{ color: '#64748b' }}>Heel share of contact</td><td><strong>{data.right.hindfootPct.toFixed(1)} %</strong></td></tr>
-                    <tr><td><strong>{data.left.heelMedialPct} / {data.left.heelLateralPct} %</strong></td><td style={{ color: '#64748b' }}>Medial / lateral heel load</td><td><strong>{data.right.heelMedialPct} / {data.right.heelLateralPct} %</strong></td></tr>
-                    <tr><td><strong>{data.left.angles.A03 !== null ? `${data.left.angles.A03}°` : 'Manual'}</strong></td><td style={{ color: '#64748b' }}>Heel slant angle (manual)</td><td><strong>{data.right.angles.A03 !== null ? `${data.right.angles.A03}°` : 'Manual'}</strong></td></tr>
-                  </tbody>
-                </table>
+                <div style={{ minWidth: 0 }}>
+                  <table className="podoload-report-table">
+                    <thead>
+                      <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><strong>{data.left.heelWidthMm.toFixed(1)} mm</strong></td><td style={{ color: '#64748b' }}>Heel width</td><td><strong>{data.right.heelWidthMm.toFixed(1)} mm</strong></td></tr>
+                      <tr><td><strong>{data.left.hindfootPct.toFixed(1)} %</strong></td><td style={{ color: '#64748b' }}>Heel share of contact</td><td><strong>{data.right.hindfootPct.toFixed(1)} %</strong></td></tr>
+                      <tr><td><strong>{data.left.heelMedialPct} / {data.left.heelLateralPct} %</strong></td><td style={{ color: '#64748b' }}>Medial / lateral heel load</td><td><strong>{data.right.heelMedialPct} / {data.right.heelLateralPct} %</strong></td></tr>
+                      <tr><td><strong>{data.left.angles.A03 !== null ? `${data.left.angles.A03}°` : 'Manual'}</strong></td><td style={{ color: '#64748b' }}>Heel slant angle (manual)</td><td><strong>{data.right.angles.A03 !== null ? `${data.right.angles.A03}°` : 'Manual'}</strong></td></tr>
+                    </tbody>
+                  </table>
+                </div>
 
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.72rem' }}>
+                <div style={{ minWidth: 0, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.3rem 0.4rem', fontSize: '0.66rem', overflowWrap: 'anywhere' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>EVALUATION CRITERIA (heel slant)</div>
                   <div><span style={{ color: '#16a34a' }}>●</span> Normal: 0° – 4°</div>
                   <div><span style={{ color: '#eab308' }}>●</span> Mild: 4° – 8°</div>
@@ -1022,7 +1071,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   ['Left arch', '#16a34a', data.interpretation.leftArch],
                   ['Right arch', '#f59e0b', data.interpretation.rightArch],
                   ['Hallux', '#eab308', data.interpretation.hallux],
-                  ['High-pressure regions', '#dc2626', data.interpretation.highPressureRegions],
+                  ['High-pressure regions', '#dc2626', stripCategoryCodes(data.interpretation.highPressureRegions)],
                   ['Symmetry', '#d97706', data.interpretation.symmetry],
                 ].map(([lbl, col, val]) => (
                   <div key={lbl} style={{ display: 'grid', gridTemplateColumns: '115px 1fr', gap: '0.4rem', borderLeft: `3px solid ${col}`, paddingLeft: '0.4rem' }}>
@@ -1298,8 +1347,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 </tr>
                 <tr>
                   <td><strong>High Pressure Peak</strong></td>
-                  <td>{data.left.peakRegion} ({data.left.peakCategory})</td>
-                  <td>{data.right.peakRegion} ({data.right.peakCategory})</td>
+                  <td>{data.left.peakRegion} ({CAT_LABEL[data.left.peakCategory]})</td>
+                  <td>{data.right.peakRegion} ({CAT_LABEL[data.right.peakCategory]})</td>
                   <td>—</td>
                   <td>Maximum plantar intensity</td>
                 </tr>

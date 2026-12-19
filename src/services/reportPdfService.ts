@@ -2,7 +2,27 @@
 import jsPDF from 'jspdf';
 import { AnalysisCase, ClinicalCategory, Patient } from '../types';
 import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMetricsService';
+import { cropFootZoneDataUrl } from './imageProcessingService';
 import { dbService } from './dbService';
+
+const CAT_LABEL: Record<ClinicalCategory, string> = {
+  C1: 'Minimal',
+  C2: 'Low',
+  C3: 'Moderate',
+  C4: 'Elevated',
+  C5: 'High',
+  C6: 'Very high',
+};
+
+const stripCategoryCodes = (text: string): string =>
+  text
+    .replace(/\s*\(C[1-6]\)/g, '')
+    .replace(/\bC1\b/g, 'Minimal')
+    .replace(/\bC2\b/g, 'Low')
+    .replace(/\bC3\b/g, 'Moderate')
+    .replace(/\bC4\b/g, 'Elevated')
+    .replace(/\bC5\b/g, 'High')
+    .replace(/\bC6\b/g, 'Very high');
 
 /**
  * Safely adds an image to jsPDF document with automatic format inference (PNG/JPEG/WEBP)
@@ -156,11 +176,11 @@ function drawSourcePill(doc: jsPDF, source: MeasurementSourceTag, x: number, y: 
 
 function drawCategoryPill(doc: jsPDF, cat: ClinicalCategory, x: number, y: number) {
   doc.setFillColor(...CAT_RGB[cat]);
-  doc.roundedRect(x, y - 3.2, 8.5, 4.2, 1.5, 1.5, 'F');
+  doc.roundedRect(x, y - 3.2, 13.5, 4.2, 1.5, 1.5, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(5.8);
+  doc.setFontSize(5.5);
   doc.setTextColor(255, 255, 255);
-  doc.text(cat, x + 4.25, y - 0.3, { align: 'center' });
+  doc.text(CAT_LABEL[cat], x + 6.75, y - 0.3, { align: 'center' });
 }
 
 function append3DSurfacePage(
@@ -286,7 +306,7 @@ function appendDimensionsSummaryPage(
     ['Foot Width (Ball)', `${data.left.forefootWidthMm.toFixed(1)} mm`, `${data.right.forefootWidthMm.toFixed(1)} mm`, deltaStr(data.left.forefootWidthMm, data.right.forefootWidthMm), 'Transverse ball span'],
     ['Heel Width (Calcaneal)', `${data.left.heelWidthMm.toFixed(1)} mm`, `${data.right.heelWidthMm.toFixed(1)} mm`, deltaStr(data.left.heelWidthMm, data.right.heelWidthMm), 'Widest heel row'],
     ['Midfoot Min Width', `${data.left.midfootMinWidthMm.toFixed(1)} mm`, `${data.right.midfootMinWidthMm.toFixed(1)} mm`, deltaStr(data.left.midfootMinWidthMm, data.right.midfootMinWidthMm), 'Minimum midfoot'],
-    ['High Pressure Peak', `${data.left.peakRegion} (${data.left.peakCategory})`, `${data.right.peakRegion} (${data.right.peakCategory})`, '—', 'Max plantar peak'],
+    ['High Pressure Peak', `${data.left.peakRegion} (${CAT_LABEL[data.left.peakCategory]})`, `${data.right.peakRegion} (${CAT_LABEL[data.right.peakCategory]})`, '—', 'Max plantar peak'],
   ];
 
   dimRows.forEach((row, idx) => {
@@ -628,7 +648,7 @@ async function buildComprehensive4PagePdf(
   const kpis = [
     ['CONTACT AREA ASYMMETRY', `${data.asymmetryPct}%`, data.asymmetrySide, [245, 158, 11]],
     ['ARCH CLASSIFICATION', `L: ${data.left.archLabel.split(' ')[0]} · R: ${data.right.archLabel.split(' ')[0]}`, `Cavanagh ${data.left.archIndex.toFixed(2)} / ${data.right.archIndex.toFixed(2)}`, [249, 115, 22]],
-    ['HIGHEST PRESSURE', `${data.highestFoot[0]} · ${data.highestRegion}`, `Category ${data.highestCategory} · focal peak`, [220, 38, 38]],
+    ['HIGHEST PRESSURE', `${data.highestFoot[0]} · ${data.highestRegion}`, `${CAT_LABEL[data.highestCategory]} · focal peak`, [220, 38, 38]],
     ['LOAD PATTERN', data.loadPatternTitle, data.loadPatternSubtitle, [13, 148, 136]],
   ] as const;
 
@@ -664,7 +684,7 @@ async function buildComprehensive4PagePdf(
   doc.setFontSize(7.7);
   doc.setTextColor(30, 41, 59);
   data.keyFindings.forEach((f, idx) => {
-    drawSafeCellText(doc, `• ${f.text}`, margin + 3, y + 10.5 + idx * 5, contentWidth - 6);
+    drawSafeCellText(doc, `• ${stripCategoryCodes(f.text)}`, margin + 3, y + 10.5 + idx * 5, contentWidth - 6);
   });
 
   drawFooter(1);
@@ -869,20 +889,31 @@ async function buildComprehensive4PagePdf(
   drawHeader(3, 'PLANTAR PRESSURE & FOOT ANALYSIS REPORT');
   y = drawPatientStrip(25.5, false);
 
+  const [leftToeImg, rightToeImg, leftArchImg, rightArchImg, leftHeelImg, rightHeelImg] = await Promise.all([
+    leftImg ? cropFootZoneDataUrl(leftImg, 'toe') : Promise.resolve(''),
+    rightImg ? cropFootZoneDataUrl(rightImg, 'toe') : Promise.resolve(''),
+    leftImg ? cropFootZoneDataUrl(leftImg, 'arch') : Promise.resolve(''),
+    rightImg ? cropFootZoneDataUrl(rightImg, 'arch') : Promise.resolve(''),
+    leftImg ? cropFootZoneDataUrl(leftImg, 'heel') : Promise.resolve(''),
+    rightImg ? cropFootZoneDataUrl(rightImg, 'heel') : Promise.resolve(''),
+  ]);
+
   const drawPage3Block = (
     title: string,
     rows: [string, string, string][],
     criteriaTitle: string,
-    criteriaLines: string[]
+    criteriaLines: string[],
+    lZoneImg: string,
+    rZoneImg: string
   ) => {
     y = drawSectionBar(y, title, undefined, true);
     const blockH = rows.length * 5.2 + 8;
     doc.setDrawColor(203, 213, 225);
     doc.rect(margin, y - 1.5, contentWidth, blockH);
 
-    // Mini Left & Right thumbnails
-    if (leftImg) safeAddImageToDoc(doc, leftImg, margin + 2, y, 16, blockH - 4);
-    if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 20, y, 16, blockH - 4);
+    // Cropped Left & Right zone thumbnails (Toe / Arch / Heel)
+    if (lZoneImg) safeAddImageToDoc(doc, lZoneImg, margin + 2, y, 16, blockH - 4);
+    if (rZoneImg) safeAddImageToDoc(doc, rZoneImg, margin + 20, y, 16, blockH - 4);
 
     // Center table
     const tx = margin + 40;
@@ -938,7 +969,9 @@ async function buildComprehensive4PagePdf(
       [`${data.left.metatarsal1AngleDeg.toFixed(1)}°`, '1st metatarsal angle', `${data.right.metatarsal1AngleDeg.toFixed(1)}°`],
     ],
     'EVALUATION CRITERIA (hallux angle)',
-    ['• Normal: 0° – 10°', '• Mild: 10° – 20°', '• Moderate: 20° – 30°', '• Severe: > 30°']
+    ['• Normal: 0° – 10°', '• Mild: 10° – 20°', '• Moderate: 20° – 30°', '• Severe: > 30°'],
+    leftToeImg,
+    rightToeImg
   );
 
   drawPage3Block(
@@ -951,7 +984,9 @@ async function buildComprehensive4PagePdf(
       [data.left.staheliIndex.toFixed(2), 'Staheli index', data.right.staheliIndex.toFixed(2)],
     ],
     'EVALUATION CRITERIA (arch index)',
-    ['• High arch: < 0.21', '• Normal arch: 0.21 – 0.26', '• Mild flat foot: 0.26 – 0.28', '• Moderate flat foot: 0.28 – 0.30', '• Severe flat foot: > 0.30']
+    ['• High arch: < 0.21', '• Normal arch: 0.21 – 0.26', '• Mild flat foot: 0.26 – 0.28', '• Moderate flat foot: 0.28 – 0.30', '• Severe flat foot: > 0.30'],
+    leftArchImg,
+    rightArchImg
   );
 
   drawPage3Block(
@@ -963,7 +998,9 @@ async function buildComprehensive4PagePdf(
       [data.left.angles.A03 !== null ? `${data.left.angles.A03}°` : 'Manual', 'Heel slant angle', data.right.angles.A03 !== null ? `${data.right.angles.A03}°` : 'Manual'],
     ],
     'EVALUATION CRITERIA (heel slant)',
-    ['• Normal: 0° – 4°', '• Mild: 4° – 8°', '• Moderate: 8° – 15°', '• Severe: > 15°']
+    ['• Normal: 0° – 4°', '• Mild: 4° – 8°', '• Moderate: 8° – 15°', '• Severe: > 15°'],
+    leftHeelImg,
+    rightHeelImg
   );
 
   y = drawSectionBar(y, 'AUTOMATIC INTERPRETATION & RECOMMENDATION', undefined, true);
@@ -974,7 +1011,7 @@ async function buildComprehensive4PagePdf(
     ['Left arch', data.interpretation.leftArch],
     ['Right arch', data.interpretation.rightArch],
     ['Hallux', data.interpretation.hallux],
-    ['High-pressure regions', data.interpretation.highPressureRegions],
+    ['High-pressure regions', stripCategoryCodes(data.interpretation.highPressureRegions)],
     ['Symmetry', data.interpretation.symmetry],
   ];
   p3Interp.forEach(([k, v], idx) => {

@@ -2147,6 +2147,56 @@ export async function processHarrisMatScan(
   };
 }
 
+/**
+ * Crops a processed foot heatmap data URL strictly to the requested anatomical band:
+ * - 'toe': upper 34% (Hallux & lesser toes)
+ * - 'arch': middle 30%–68% (Midfoot / longitudinal arch)
+ * - 'heel': lower 34% (Hindfoot / calcaneus)
+ */
+export async function cropFootZoneDataUrl(
+  dataUrl: string,
+  zone: 'toe' | 'arch' | 'heel'
+): Promise<string> {
+  if (!dataUrl || typeof document === 'undefined' || typeof Image === 'undefined') {
+    return dataUrl;
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (!w || !h) return resolve(dataUrl);
+      let sy = 0;
+      let sh = h;
+      if (zone === 'toe') {
+        sy = 0;
+        sh = Math.max(1, Math.round(h * 0.34));
+      } else if (zone === 'arch') {
+        sy = Math.round(h * 0.30);
+        sh = Math.max(1, Math.round(h * 0.38));
+      } else {
+        sy = Math.round(h * 0.66);
+        sh = Math.max(1, h - sy);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = sh;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(dataUrl);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, sh);
+      ctx.drawImage(img, 0, sy, w, sh, 0, 0, w, sh);
+      try {
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 // Re-export Podo I Mat clinical image processing suite (Steps 01 - 39)
 export { processPodoIMatScan } from './podoIMatProcessing';
 export type { PodoIMatScanResult, PodoIMatFootResult, Point2D, Segment2D } from './podoIMatProcessing';
