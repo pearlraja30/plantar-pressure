@@ -183,6 +183,33 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   const [logoPosition, setLogoPosition] = useState<'Left' | 'Centre' | 'Right'>(
     activeHospital?.logoPosition || savedSettings.clinical?.logoPosition || 'Left'
   );
+  const [reportHeaderFont, setReportHeaderFont] = useState<'helvetica' | 'times' | 'courier'>(
+    savedSettings.clinical?.reportHeaderFont || 'helvetica'
+  );
+  const [reportHeaderFontSizePt, setReportHeaderFontSizePt] = useState<number>(
+    savedSettings.clinical?.reportHeaderFontSizePt || 11
+  );
+  const [reportHeaderFontStyle, setReportHeaderFontStyle] = useState<'bold' | 'normal' | 'italic' | 'bolditalic'>(
+    savedSettings.clinical?.reportHeaderFontStyle || 'bold'
+  );
+  const [headerStyleSavedToast, setHeaderStyleSavedToast] = useState<boolean>(false);
+
+  const handleSaveReportHeaderStyle = async () => {
+    const curr = dbService.getSettingsSync();
+    const updated: SystemSettings = {
+      ...curr,
+      clinical: {
+        ...curr.clinical,
+        reportHeaderFont,
+        reportHeaderFontSizePt,
+        reportHeaderFontStyle,
+      },
+    };
+    await dbService.saveSettings(updated);
+    setSavedSettings(updated);
+    setHeaderStyleSavedToast(true);
+    setTimeout(() => setHeaderStyleSavedToast(false), 2000);
+  };
   const [customFooter, setCustomFooter] = useState(
     activeHospital?.footerText || savedSettings.clinical?.clinicFooterText || ''
   );
@@ -1028,6 +1055,62 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
                 Unsaved edits — click Save Comments to include in Print / PDF.
               </div>
             )}
+          </div>
+
+          {/* Card 1B: Report Header Font, Size & Style */}
+          <div className="podoload-card" style={{ padding: '0.65rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: 0 }}>
+            <h4 className="podoload-card-title" style={{ marginBottom: '0.1rem', fontSize: '0.74rem' }}>
+              REPORT HEADER STYLE
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              <select
+                className="podoload-input"
+                style={{ fontSize: '0.72rem', padding: '0.28rem 0.45rem' }}
+                value={reportHeaderFont}
+                onChange={(e) => setReportHeaderFont(e.target.value as 'helvetica' | 'times' | 'courier')}
+                aria-label="Report Header Font"
+              >
+                <option value="helvetica">Font: Sans-serif (Helvetica)</option>
+                <option value="times">Font: Serif (Times)</option>
+                <option value="courier">Font: Monospace (Courier)</option>
+              </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.3rem' }}>
+                <select
+                  className="podoload-input"
+                  style={{ fontSize: '0.72rem', padding: '0.28rem 0.4rem' }}
+                  value={reportHeaderFontSizePt}
+                  onChange={(e) => setReportHeaderFontSizePt(Number(e.target.value))}
+                  aria-label="Report Header Size"
+                >
+                  <option value={10}>10 pt</option>
+                  <option value={11}>11 pt</option>
+                  <option value={12}>12 pt</option>
+                  <option value={13}>13 pt</option>
+                  <option value={14}>14 pt</option>
+                </select>
+                <select
+                  className="podoload-input"
+                  style={{ fontSize: '0.72rem', padding: '0.28rem 0.4rem' }}
+                  value={reportHeaderFontStyle}
+                  onChange={(e) => setReportHeaderFontStyle(e.target.value as 'bold' | 'normal' | 'italic' | 'bolditalic')}
+                  aria-label="Report Header Style"
+                >
+                  <option value="bold">Bold</option>
+                  <option value="normal">Regular</option>
+                  <option value="italic">Italic</option>
+                  <option value="bolditalic">Bold Italic</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                className="podoload-btn-secondary"
+                style={{ width: '100%', padding: '0.3rem 0.5rem', fontSize: '0.72rem', justifyContent: 'center' }}
+                onClick={handleSaveReportHeaderStyle}
+              >
+                <Save style={{ width: '13px', height: '13px' }} />
+                <span>{headerStyleSavedToast ? '✓ Header Style Saved' : 'Save Header Style'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Card 2: Output & Database Archive Options */}
