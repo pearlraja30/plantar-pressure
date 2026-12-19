@@ -1693,7 +1693,7 @@ export async function processHarrisMatScan(
     const envMinX = largestComp ? largestComp.minX - mainW * 0.30 : 0;
     const envMaxX = largestComp ? largestComp.maxX + mainW * 0.30 : width;
     const envMinY = largestComp ? largestComp.minY - mainH * 0.42 : 0;
-    const envMaxY = largestComp ? largestComp.maxY + mainH * 0.05 : height;
+    const envMaxY = largestComp ? largestComp.minY + mainH * 0.45 : height;
     let cleanBoxInit = false;
     for (const comp of components) {
       const cW = comp.maxX - comp.minX + 1;
@@ -1867,28 +1867,34 @@ export async function processHarrisMatScan(
   const clampedUpNeg = clampUprightDir({ x: -rawUpDir.x, y: -rawUpDir.y });
   const upDir = { x: -clampedUpNeg.x, y: -clampedUpNeg.y };
 
-  // Refine heelP1 -> heelP2 as a flush transverse slice on active heel pixels (14%-22% of foot length from heelVertex)
+  // Refine heelP1 -> heelP2 as a flush contiguous transverse slice on active heel pixels (14%-22% from heelVertex)
   let bestHeelSpan = 0;
   for (let t = 0.14; t <= 0.22; t += 0.015) {
     const targetDist = t * footLenPxGeo;
-    let minPerp = Infinity;
-    let maxPerp = -Infinity;
-    let hMinPt: Point2D | null = null;
-    let hMaxPt: Point2D | null = null;
+    const slicePts: { perp: number; pt: Point2D }[] = [];
     for (const pt of flushPts) {
       const along = (pt.x - heelVertex.x) * upDir.x + (pt.y - heelVertex.y) * upDir.y;
       if (Math.abs(along - targetDist) <= 3.0) {
-        const perp = (pt.x - heelVertex.x) * heelPerpDir.x + (pt.y - heelVertex.y) * heelPerpDir.y;
-        if (perp < minPerp) { minPerp = perp; hMinPt = pt; }
-        if (perp > maxPerp) { maxPerp = perp; hMaxPt = pt; }
+        const perp = (pt.x - heelVertex.x) * footPerpDir.x + (pt.y - heelVertex.y) * footPerpDir.y;
+        slicePts.push({ perp, pt });
       }
     }
-    if (hMinPt && hMaxPt) {
-      const span = Math.hypot(hMaxPt.x - hMinPt.x, hMaxPt.y - hMinPt.y);
-      if (span > bestHeelSpan) {
-        bestHeelSpan = span;
-        heelP1 = hMinPt;
-        heelP2 = hMaxPt;
+    if (slicePts.length >= 2) {
+      slicePts.sort((a, b) => a.perp - b.perp);
+      let runStart = 0;
+      for (let i = 1; i <= slicePts.length; i++) {
+        const isBreak = i === slicePts.length || slicePts[i].perp - slicePts[i - 1].perp > 8.0;
+        if (isBreak) {
+          const hMinPt = slicePts[runStart].pt;
+          const hMaxPt = slicePts[i - 1].pt;
+          const span = Math.hypot(hMaxPt.x - hMinPt.x, hMaxPt.y - hMinPt.y);
+          if (span > bestHeelSpan) {
+            bestHeelSpan = span;
+            heelP1 = hMinPt;
+            heelP2 = hMaxPt;
+          }
+          runStart = i;
+        }
       }
     }
   }
