@@ -893,6 +893,58 @@ export function morphologicalCloseDisk(src: Uint8Array, w: number, h: number, r:
 }
 
 /**
+ * Circular (Euclidean disk) Morphological Opening (Erosion followed by Dilation)
+ * to strip thin horizontal/vertical scanner lines and stray specks even when touching the foot.
+ */
+export function morphologicalOpenDisk(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  const offsets: [number, number][] = [];
+  const rSq = r * r;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy <= rSq) {
+        offsets.push([dx, dy]);
+      }
+    }
+  }
+
+  const erod = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (src[y * w + x] === 0) continue;
+      let allSet = true;
+      for (let k = 0; k < offsets.length; k++) {
+        const nx = x + offsets[k][0];
+        const ny = y + offsets[k][1];
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h || src[ny * w + nx] === 0) {
+          allSet = false;
+          break;
+        }
+      }
+      if (allSet) erod[y * w + x] = 1;
+    }
+  }
+
+  const opened = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (erod[y * w + x] === 1) {
+        opened[y * w + x] = 1;
+        continue;
+      }
+      for (let k = 0; k < offsets.length; k++) {
+        const nx = x + offsets[k][0];
+        const ny = y + offsets[k][1];
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h && erod[ny * w + nx] === 1) {
+          opened[y * w + x] = 1;
+          break;
+        }
+      }
+    }
+  }
+  return opened;
+}
+
+/**
  * Chaikin corner-cutting smoothing for closed anatomical contour polygons.
  */
 export function smoothClosedPolygon(poly: Point2D[], iterations = 2): Point2D[] {

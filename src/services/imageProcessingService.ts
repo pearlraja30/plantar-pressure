@@ -13,6 +13,7 @@ import {
   findPolygonIntersections,
   traceAllOutlines,
   morphologicalCloseDisk,
+  morphologicalOpenDisk,
   smoothClosedPolygon,
   Point2D,
 } from './podoIMatProcessing';
@@ -1729,9 +1730,10 @@ export async function processHarrisMatScan(
     return { x: oriented.x / len, y: oriented.y / len };
   };
 
-  // Circular morphological closing with compact radius to bridge grid dots while hugging smooth heel and toe contours
+  // Circular morphological closing + opening to bridge grid dots while stripping thin edge/heel noise lines
   const outlineCloseR = Math.max(3, Math.min(8, Math.round(Math.min(width, height) * 0.018)));
-  const maskBin = morphologicalCloseDisk(cleanMaskBin, width, height, outlineCloseR);
+  const closedMaskBin = morphologicalCloseDisk(cleanMaskBin, width, height, outlineCloseR);
+  const maskBin = morphologicalOpenDisk(closedMaskBin, width, height, 2);
   const rawTracedOutlines = traceAllOutlines(maskBin, width, height);
   const tracedOutlines = rawTracedOutlines.map((poly) =>
     poly.length >= 15 ? smoothClosedPolygon(poly, 2) : poly
