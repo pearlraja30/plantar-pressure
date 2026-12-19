@@ -193,57 +193,57 @@ const PatientStrip: React.FC<{
   referredBy,
   reportNumber,
 }) => (
-  <div
-    style={{
-      backgroundColor: '#f8fafc',
-      border: '1px solid #cbd5e1',
-      borderRadius: '4px',
-      padding: '0.4rem 0.65rem',
-      display: 'grid',
-      gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-      gap: '0.35rem 0.65rem',
-    }}
-  >
-    <div>
-      <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient Name</div>
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{patientName}</div>
-    </div>
-    <div>
-      <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient ID / MRN</div>
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{patientId}</div>
-    </div>
-    <div>
-      <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Age / Sex</div>
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a', textTransform: 'capitalize' }}>
-        {patientAge} / {patientGender}
+    <div
+      style={{
+        backgroundColor: '#f8fafc',
+        border: '1px solid #cbd5e1',
+        borderRadius: '4px',
+        padding: '0.4rem 0.65rem',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+        gap: '0.35rem 0.65rem',
+      }}
+    >
+      <div>
+        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient Name</div>
+        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{patientName}</div>
       </div>
+      <div>
+        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient ID / MRN</div>
+        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{patientId}</div>
+      </div>
+      <div>
+        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Age / Sex</div>
+        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a', textTransform: 'capitalize' }}>
+          {patientAge} / {patientGender}
+        </div>
+      </div>
+      <div>
+        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Exam Date</div>
+        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{examDate}</div>
+      </div>
+      {extended && (
+        <>
+          <div>
+            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Height / Weight</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{heightWeight || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>BMI</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{bmi || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Referred By</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{referredBy || 'Attending Physician'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Report No.</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{reportNumber}</div>
+          </div>
+        </>
+      )}
     </div>
-    <div>
-      <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Exam Date</div>
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{examDate}</div>
-    </div>
-    {extended && (
-      <>
-        <div>
-          <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Height / Weight</div>
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{heightWeight || '—'}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>BMI</div>
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{bmi || '—'}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Referred By</div>
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{referredBy || 'Attending Physician'}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Report No.</div>
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{reportNumber}</div>
-        </div>
-      </>
-    )}
-  </div>
-);
+  );
 
 const TealSectionBar: React.FC<{ title: string; rightNote?: string }> = ({ title, rightNote }) => (
   <div
@@ -359,19 +359,19 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     source: MeasurementSourceTag;
     ref: string;
   }[] = [
-    { param: 'Foot length (heel - longest toe)', left: `${data.left.footLengthMm.toFixed(1)} mm`, right: `${data.right.footLengthMm.toFixed(1)} mm`, diff: delta(data.left.footLengthMm, data.right.footLengthMm), method: 'Longest-toe to heel, image scale', source: 'Measured', ref: '—' },
-    { param: 'Forefoot (ball) width', left: `${data.left.forefootWidthMm.toFixed(1)} mm`, right: `${data.right.forefootWidthMm.toFixed(1)} mm`, diff: delta(data.left.forefootWidthMm, data.right.forefootWidthMm), method: 'Widest row, metatarsal zone', source: 'Measured', ref: '—' },
-    { param: 'Midfoot minimum width', left: `${data.left.midfootMinWidthMm.toFixed(1)} mm`, right: `${data.right.midfootMinWidthMm.toFixed(1)} mm`, diff: delta(data.left.midfootMinWidthMm, data.right.midfootMinWidthMm), method: 'Narrowest row, midfoot zone', source: 'Measured', ref: '—' },
-    { param: 'Heel width', left: `${data.left.heelWidthMm.toFixed(1)} mm`, right: `${data.right.heelWidthMm.toFixed(1)} mm`, diff: delta(data.left.heelWidthMm, data.right.heelWidthMm), method: 'Widest row, heel zone', source: 'Measured', ref: '—' },
-    { param: 'Ball girth', left: `${data.left.ballGirthMm} mm`, right: `${data.right.ballGirthMm} mm`, diff: delta(data.left.ballGirthMm, data.right.ballGirthMm), method: '≈ 2.45 × forefoot width', source: 'Estimated', ref: '—' },
-    { param: 'Instep / dorsal height', left: data.left.heights.H05 ? `${data.left.heights.H05} mm` : '— mm', right: data.right.heights.H05 ? `${data.right.heights.H05} mm` : '— mm', diff: data.left.heights.H05 && data.right.heights.H05 ? delta(data.left.heights.H05, data.right.heights.H05) : '—', method: 'Not visible in plantar image', source: 'Manual', ref: 'Enter by clinician' },
-    { param: 'Arch (navicular) height', left: data.left.heights.H01 ? `${data.left.heights.H01} mm` : '— mm', right: data.right.heights.H01 ? `${data.right.heights.H01} mm` : '— mm', diff: data.left.heights.H01 && data.right.heights.H01 ? delta(data.left.heights.H01, data.right.heights.H01) : '—', method: 'Not visible in plantar image', source: 'Manual', ref: 'Enter by clinician' },
-    { param: "Clarke's arch angle", left: `${data.left.clarkeAngleDeg}°`, right: `${data.right.clarkeAngleDeg}°`, diff: `${delta(data.left.clarkeAngleDeg, data.right.clarkeAngleDeg, 0)}°`, method: 'Footprint tangent angle', source: 'Measured', ref: 'Normal ≥ 42°' },
-    { param: 'Hallux (toe) angle', left: `${data.left.halluxAngleDeg}°`, right: `${data.right.halluxAngleDeg}°`, diff: `${delta(data.left.halluxAngleDeg, data.right.halluxAngleDeg)}°`, method: 'From toe-zone axis', source: 'Estimated', ref: 'Normal < 15°' },
-    { param: 'Cavanagh arch index (AI)', left: data.left.archIndex.toFixed(3), right: data.right.archIndex.toFixed(3), diff: delta(data.left.archIndex, data.right.archIndex, 3), method: 'Midfoot ÷ (heel+mid+MT)', source: 'Measured', ref: 'Normal 0.21 - 0.26' },
-    { param: 'Chippaux-Smirak index (CSI)', left: `${data.left.csiPct.toFixed(1)} %`, right: `${data.right.csiPct.toFixed(1)} %`, diff: `${delta(data.left.csiPct, data.right.csiPct)}%`, method: 'Midfoot min ÷ forefoot max', source: 'Measured', ref: 'Normal 25 - 45 %' },
-    { param: 'Staheli index', left: data.left.staheliIndex.toFixed(2), right: data.right.staheliIndex.toFixed(2), diff: delta(data.left.staheliIndex, data.right.staheliIndex, 2), method: 'Midfoot min ÷ heel width', source: 'Measured', ref: '—' },
-  ];
+      { param: 'Foot length (heel - longest toe)', left: `${data.left.footLengthMm.toFixed(1)} mm`, right: `${data.right.footLengthMm.toFixed(1)} mm`, diff: delta(data.left.footLengthMm, data.right.footLengthMm), method: 'Longest-toe to heel, image scale', source: 'Measured', ref: '—' },
+      { param: 'Forefoot (ball) width', left: `${data.left.forefootWidthMm.toFixed(1)} mm`, right: `${data.right.forefootWidthMm.toFixed(1)} mm`, diff: delta(data.left.forefootWidthMm, data.right.forefootWidthMm), method: 'Widest row, metatarsal zone', source: 'Measured', ref: '—' },
+      { param: 'Midfoot minimum width', left: `${data.left.midfootMinWidthMm.toFixed(1)} mm`, right: `${data.right.midfootMinWidthMm.toFixed(1)} mm`, diff: delta(data.left.midfootMinWidthMm, data.right.midfootMinWidthMm), method: 'Narrowest row, midfoot zone', source: 'Measured', ref: '—' },
+      { param: 'Heel width', left: `${data.left.heelWidthMm.toFixed(1)} mm`, right: `${data.right.heelWidthMm.toFixed(1)} mm`, diff: delta(data.left.heelWidthMm, data.right.heelWidthMm), method: 'Widest row, heel zone', source: 'Measured', ref: '—' },
+      { param: 'Ball girth', left: `${data.left.ballGirthMm} mm`, right: `${data.right.ballGirthMm} mm`, diff: delta(data.left.ballGirthMm, data.right.ballGirthMm), method: '≈ 2.45 × forefoot width', source: 'Estimated', ref: '—' },
+      { param: 'Instep / dorsal height', left: data.left.heights.H05 ? `${data.left.heights.H05} mm` : '— mm', right: data.right.heights.H05 ? `${data.right.heights.H05} mm` : '— mm', diff: data.left.heights.H05 && data.right.heights.H05 ? delta(data.left.heights.H05, data.right.heights.H05) : '—', method: 'Not visible in plantar image', source: 'Manual', ref: 'Enter by clinician' },
+      { param: 'Arch (navicular) height', left: data.left.heights.H01 ? `${data.left.heights.H01} mm` : '— mm', right: data.right.heights.H01 ? `${data.right.heights.H01} mm` : '— mm', diff: data.left.heights.H01 && data.right.heights.H01 ? delta(data.left.heights.H01, data.right.heights.H01) : '—', method: 'Not visible in plantar image', source: 'Manual', ref: 'Enter by clinician' },
+      { param: "Clarke's arch angle", left: `${data.left.clarkeAngleDeg}°`, right: `${data.right.clarkeAngleDeg}°`, diff: `${delta(data.left.clarkeAngleDeg, data.right.clarkeAngleDeg, 0)}°`, method: 'Footprint tangent angle', source: 'Measured', ref: 'Normal ≥ 42°' },
+      { param: 'Hallux (toe) angle', left: `${data.left.halluxAngleDeg}°`, right: `${data.right.halluxAngleDeg}°`, diff: `${delta(data.left.halluxAngleDeg, data.right.halluxAngleDeg)}°`, method: 'From toe-zone axis', source: 'Estimated', ref: 'Normal < 15°' },
+      { param: 'Cavanagh arch index (AI)', left: data.left.archIndex.toFixed(3), right: data.right.archIndex.toFixed(3), diff: delta(data.left.archIndex, data.right.archIndex, 3), method: 'Midfoot ÷ (heel+mid+MT)', source: 'Measured', ref: 'Normal 0.21 - 0.26' },
+      { param: 'Chippaux-Smirak index (CSI)', left: `${data.left.csiPct.toFixed(1)} %`, right: `${data.right.csiPct.toFixed(1)} %`, diff: `${delta(data.left.csiPct, data.right.csiPct)}%`, method: 'Midfoot min ÷ forefoot max', source: 'Measured', ref: 'Normal 25 - 45 %' },
+      { param: 'Staheli index', left: data.left.staheliIndex.toFixed(2), right: data.right.staheliIndex.toFixed(2), diff: delta(data.left.staheliIndex, data.right.staheliIndex, 2), method: 'Midfoot min ÷ heel width', source: 'Measured', ref: '—' },
+    ];
 
   const lengthRows: [string, string, keyof FootSideMetrics['lengths'], MeasurementSourceTag][] = [
     ['L01', 'Foot length (heel - longest toe)', 'L01', 'Measured'],

@@ -520,11 +520,20 @@ async function buildComprehensive4PagePdf(
   if (leftImg) safeAddImageToDoc(doc, leftImg, margin + 25, y + 9, 60, 108, '[Left Scan]');
   if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 91, y + 9, 60, 108, '[Right Scan]');
 
-  // Peak badges
-  doc.setFontSize(5.8);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Peak: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 55, y + 121, { align: 'center' });
-  doc.text(`Peak: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 121, y + 121, { align: 'center' });
+  // Peak / High Impression circle callout badges
+  doc.setFillColor(254, 249, 195);
+  doc.setDrawColor(234, 179, 8);
+  doc.roundedRect(margin + 27, y + 117.2, 56, 5.2, 1, 1, 'FD');
+  doc.roundedRect(margin + 93, y + 117.2, 56, 5.2, 1, 1, 'FD');
+  doc.setDrawColor(202, 138, 4);
+  doc.setFillColor(255, 255, 255);
+  doc.circle(margin + 30.2, y + 119.8, 1.3, 'FD');
+  doc.circle(margin + 96.2, y + 119.8, 1.3, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.4);
+  doc.setTextColor(133, 77, 14);
+  doc.text(`HIGH IMPRESSION: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 33, y + 120.7);
+  doc.text(`HIGH IMPRESSION: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 99, y + 120.7);
 
   // Pressure intensity bar (clean intensity labels without C1-C6 tags)
   const barX = pageWidth - margin - 26;

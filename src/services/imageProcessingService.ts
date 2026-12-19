@@ -1958,12 +1958,13 @@ export async function processHarrisMatScan(
     const srcY1 = Math.min(height - 1, effMaxY + 4);
     const footBoxW = Math.max(1, srcX1 - srcX0 + 1);
     const footBoxH = Math.max(1, srcY1 - srcY0 + 1);
-    const padY = Math.max(20, Math.round(footBoxH * 0.08));
+    // Tight vertical framing (~2.5% top/bottom pad) so the foot fills the full image height without blank space
+    const padY = Math.max(8, Math.round(footBoxH * 0.025));
+    const padX = Math.max(10, Math.round(footBoxW * 0.05));
     const baseH = footBoxH + padY * 2;
-    const baseW = footBoxW + padY * 2;
-    const targetRatio = 0.80;
-    cropW = Math.max(baseW, Math.round(baseH * targetRatio));
-    cropH = Math.max(baseH, Math.round(cropW / targetRatio));
+    const baseW = footBoxW + padX * 2;
+    cropH = baseH;
+    cropW = Math.max(baseW, Math.round(baseH * 0.58));
     const dstX = Math.round((cropW - footBoxW) / 2);
     const dstY = Math.round((cropH - footBoxH) / 2);
     cropX0 = srcX0 - dstX;
@@ -2062,53 +2063,26 @@ export async function processHarrisMatScan(
         }
 
         if (drawPeak) {
-          // 4. Highest Impression Peak Target + Line Drop Callout
+          // 4. Highest Impression Peak Target Circle ONLY (text callout moved to report legend)
           const pkX = maxPeakX - cropX0;
           const pkY = maxPeakY - cropY0;
-          const ringR = Math.max(7, Math.min(cropW, cropH) * 0.034);
+          const ringR = Math.max(7, Math.min(cropW, cropH) * 0.036);
+          actx.beginPath();
+          actx.arc(pkX, pkY, ringR + lw * 0.6, 0, Math.PI * 2);
+          actx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+          actx.lineWidth = lw * 1.1;
+          actx.stroke();
+
           actx.beginPath();
           actx.arc(pkX, pkY, ringR, 0, Math.PI * 2);
           actx.strokeStyle = '#facc15';
-          actx.lineWidth = lw * 1.4;
+          actx.lineWidth = lw * 1.5;
           actx.stroke();
 
           actx.beginPath();
           actx.arc(pkX, pkY, ringR * 0.35, 0, Math.PI * 2);
           actx.fillStyle = '#ffffff';
           actx.fill();
-
-          // Line drop from highest impression to callout badge (avoid overlapping W: width tag)
-          const wTagY = (ballP1.y + ballP2.y) / 2 - cropY0 - 12;
-          const dropToRight = pkX < cropW * 0.55;
-          const elbowX = dropToRight ? Math.min(cropW - 8, pkX + ringR * 2.5) : Math.max(8, pkX - ringR * 2.5);
-          let elbowY = Math.max(18, pkY - ringR * 2.1);
-          if (drawLines && Math.abs(elbowY - wTagY) < 22) {
-            elbowY = elbowY <= wTagY ? Math.max(16, wTagY - 24) : Math.min(cropH - 16, wTagY + 24);
-          }
-          actx.beginPath();
-          actx.moveTo(pkX, pkY);
-          actx.lineTo(elbowX, elbowY);
-          actx.lineTo(dropToRight ? Math.min(cropW - 4, elbowX + 16) : Math.max(4, elbowX - 16), elbowY);
-          actx.strokeStyle = '#facc15';
-          actx.lineWidth = lw * 1.15;
-          actx.stroke();
-
-          const label = `HIGH IMPRESSION (${peakCat} · ${Math.round(maxPeakVal * 100)}%)`;
-          const fontSize = Math.max(9, Math.round(cropW * 0.036));
-          actx.font = `bold ${fontSize}px sans-serif`;
-          const tw = actx.measureText(label).width;
-          const boxW = tw + 10;
-          const boxH = fontSize + 8;
-          const boxX = dropToRight ? Math.min(cropW - boxW - 2, elbowX + 16) : Math.max(2, elbowX - 16 - boxW);
-          const boxY = Math.max(2, elbowY - boxH / 2);
-
-          actx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-          actx.fillRect(boxX, boxY, boxW, boxH);
-          actx.strokeStyle = '#facc15';
-          actx.lineWidth = 1.3;
-          actx.strokeRect(boxX, boxY, boxW, boxH);
-          actx.fillStyle = '#fef08a';
-          actx.fillText(label, boxX + 5, boxY + fontSize + 2);
         }
 
         return annCanvas.toDataURL('image/png');

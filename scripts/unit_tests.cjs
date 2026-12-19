@@ -6748,7 +6748,7 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   expect(imgProcSource.includes('drawBlueSegment(ballP1, ballP2)')).toBe(true);
   expect(imgProcSource.includes('drawBlueSegment(heelP1, heelP2)')).toBe(true);
   expect(imgProcSource.includes('flushPts')).toBe(true);
-  expect(imgProcSource.includes('HIGH IMPRESSION (${peakCat}')).toBe(true);
+  expect(imgProcSource.includes('Highest Impression Peak Target Circle ONLY')).toBe(true);
   expect(imgProcSource.includes('footPerpDir')).toBe(true);
   expect(imgProcSource.includes('morphologicalCloseDisk(cleanMaskBin')).toBe(true);
   expect(imgProcSource.includes('smoothClosedPolygon(')).toBe(true);
@@ -6978,7 +6978,7 @@ it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, unifo
 
   // 3 & 5 & 7. Uniform crop ratio, uniform 4:5 processed ratio, outline first
   expect(impDetSource.includes('preferredAspect?: number')).toBe(true);
-  expect(imgProcSource.includes('const targetRatio = 0.80;')).toBe(true);
+  expect(imgProcSource.includes('cropH = baseH;')).toBe(true);
   expect(imgProcSource.includes('Draw clean traced foot & toe outline first')).toBe(true);
   expect(captureSource.includes('handleSwapLeftRight')).toBe(true);
   expect(impDetSource.includes('outlinePolygons')).toBe(true);
