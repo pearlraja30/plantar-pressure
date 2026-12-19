@@ -173,12 +173,12 @@ export async function detectAndCropImpression(
 
       const croppedDataUrl = cropCanvas.toDataURL('image/png');
 
-      // Extract clean foot + toe outline polygons (normalized 0..100) for Capture bed preview
+      // Extract tight foot + toe outline polygons (normalized 0..100) hugging actual ink pixels
       let outlinePolygons: Array<Array<{ x: number; y: number }>> = [];
       try {
-        const oScale = Math.min(1, 220 / Math.max(cropW, cropH));
-        const ow = Math.max(32, Math.round(cropW * oScale));
-        const oh = Math.max(32, Math.round(cropH * oScale));
+        const oScale = Math.min(1, 320 / Math.max(cropW, cropH));
+        const ow = Math.max(40, Math.round(cropW * oScale));
+        const oh = Math.max(40, Math.round(cropH * oScale));
         const oCanvas = document.createElement('canvas');
         oCanvas.width = ow;
         oCanvas.height = oh;
@@ -188,11 +188,19 @@ export async function detectAndCropImpression(
           const oData = oCtx.getImageData(0, 0, ow, oh).data;
           const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10);
           if (oRes.found && oRes.mask) {
-            const bin = new Uint8Array(ow * oh);
+            // Use oRes.mask only as an ROI gate; threshold actual ink luminance so there is no dilation halo
+            const inkBin = new Uint8Array(ow * oh);
+            const inkThresh = Math.max(40, bgVal - 24);
             for (let i = 0; i < ow * oh; i++) {
-              bin[i] = oRes.mask[i] > 0.5 ? 1 : 0;
+              if (oRes.mask[i] <= 0.5) continue;
+              const p = i * 4;
+              const lum = 0.299 * oData[p] + 0.587 * oData[p + 1] + 0.114 * oData[p + 2];
+              if (lum < inkThresh) {
+                inkBin[i] = 1;
+              }
             }
-            const closed = morphologicalCloseDisk(bin, ow, oh, 3);
+            // Bridge grid-mesh lines tightly (r = 2) so outline hugs big toe, lesser toes, arch & heel
+            const closed = morphologicalCloseDisk(inkBin, ow, oh, 2);
             const rawPolys = traceAllOutlines(closed, ow, oh);
             outlinePolygons = rawPolys
               .filter((poly) => poly.length >= 16)
