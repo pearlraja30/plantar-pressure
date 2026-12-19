@@ -528,7 +528,7 @@ async function renderFootMeshesSnapshot(
   const fovRad = THREE.MathUtils.degToRad(camera.fov);
   const fovH = 2 * Math.atan(Math.tan(fovRad / 2) * (renderW / renderH));
   const minFov = Math.min(fovRad, fovH);
-  const dist = options.dist ?? (radius / Math.sin(minFov / 2)) * 1.14;
+  const dist = options.dist ?? (radius / Math.sin(minFov / 2)) * 0.88;
   const targetY = center.y * 0.72;
 
   camera.position.set(
@@ -539,7 +539,53 @@ async function renderFootMeshesSnapshot(
   camera.lookAt(center.x, targetY, center.z);
   renderer.render(scene, camera);
 
-  const dataUrl = canvas.toDataURL('image/png');
+  // Auto-crop excess empty background margin around the rendered 3D foot mesh
+  let dataUrl = canvas.toDataURL('image/png');
+  try {
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = renderW;
+    tmpCanvas.height = renderH;
+    const tCtx = tmpCanvas.getContext('2d', { willReadFrequently: true });
+    if (tCtx) {
+      tCtx.drawImage(canvas, 0, 0);
+      const px = tCtx.getImageData(0, 0, renderW, renderH).data;
+      let minX = renderW, maxX = -1, minY = renderH, maxY = -1;
+      for (let y = 0; y < renderH; y++) {
+        const row = y * renderW * 4;
+        for (let x = 0; x < renderW; x++) {
+          const i = row + x * 4;
+          if (px[i + 3] > 10 && (px[i] < 248 || px[i + 1] < 248 || px[i + 2] < 248)) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX > minX && maxY > minY) {
+        const pad = Math.max(4, Math.round(Math.max(maxX - minX, maxY - minY) * 0.025));
+        const cx0 = Math.max(0, minX - pad);
+        const cy0 = Math.max(0, minY - pad);
+        const cx1 = Math.min(renderW - 1, maxX + pad);
+        const cy1 = Math.min(renderH - 1, maxY + pad);
+        const cw = Math.max(1, cx1 - cx0 + 1);
+        const ch = Math.max(1, cy1 - cy0 + 1);
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = cw;
+        cropCanvas.height = ch;
+        const cCtx = cropCanvas.getContext('2d');
+        if (cCtx) {
+          cCtx.fillStyle = options.background || '#ffffff';
+          cCtx.fillRect(0, 0, cw, ch);
+          cCtx.drawImage(tmpCanvas, cx0, cy0, cw, ch, 0, 0, cw, ch);
+          dataUrl = cropCanvas.toDataURL('image/png');
+        }
+      }
+    }
+  } catch {
+    // Non-fatal fallback to uncropped 3D snapshot
+  }
+
   geometries.forEach((g) => g.dispose());
   materials.forEach((m) => m.dispose());
   renderer.dispose();
