@@ -881,7 +881,8 @@ export function morphologicalCloseDisk(src: Uint8Array, w: number, h: number, r:
       for (let k = 0; k < offsets.length; k++) {
         const nx = x + offsets[k][0];
         const ny = y + offsets[k][1];
-        if (nx < 0 || nx >= w || ny < 0 || ny >= h || dil[ny * w + nx] === 0) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        if (dil[ny * w + nx] === 0) {
           allSet = false;
           break;
         }
@@ -915,7 +916,8 @@ export function morphologicalOpenDisk(src: Uint8Array, w: number, h: number, r: 
       for (let k = 0; k < offsets.length; k++) {
         const nx = x + offsets[k][0];
         const ny = y + offsets[k][1];
-        if (nx < 0 || nx >= w || ny < 0 || ny >= h || src[ny * w + nx] === 0) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        if (src[ny * w + nx] === 0) {
           allSet = false;
           break;
         }
