@@ -6979,7 +6979,9 @@ it("Verifies all 12 fixes: Scan in progress, Stop Scanning, 3D multi-view, unifo
   // 3 & 5 & 7. Uniform crop ratio, uniform 4:5 processed ratio, outline first
   expect(impDetSource.includes('preferredAspect?: number')).toBe(true);
   expect(imgProcSource.includes('const targetRatio = 0.80;')).toBe(true);
-  expect(imgProcSource.includes('Draw clean traced foot outline first')).toBe(true);
+  expect(imgProcSource.includes('Draw clean traced foot & toe outline first')).toBe(true);
+  expect(captureSource.includes('handleSwapLeftRight')).toBe(true);
+  expect(impDetSource.includes('outlinePolygons')).toBe(true);
 
   // 6, 8, 9, 10, 12. Heel width, white bg, Dimensions Report, saved overlays, Page 4 width
   expect(pagesSource.includes('HEEL WIDTH')).toBe(true);

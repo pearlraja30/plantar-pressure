@@ -7,6 +7,7 @@
  */
 
 import { detectFootBoundsFromImageData } from './imageProcessingService';
+import { morphologicalCloseDisk, smoothClosedPolygon, traceAllOutlines } from './podoIMatProcessing';
 
 export interface ImpressionCropResult {
   hasImpression: boolean;
@@ -20,6 +21,7 @@ export interface ImpressionCropResult {
   };
   croppedDataUrl: string;
   originalDataUrl: string;
+  outlinePolygons?: Array<Array<{ x: number; y: number }>>;
 }
 
 /**
@@ -171,6 +173,41 @@ export async function detectAndCropImpression(
 
       const croppedDataUrl = cropCanvas.toDataURL('image/png');
 
+      // Extract clean foot + toe outline polygons (normalized 0..100) for Capture bed preview
+      let outlinePolygons: Array<Array<{ x: number; y: number }>> = [];
+      try {
+        const oScale = Math.min(1, 220 / Math.max(cropW, cropH));
+        const ow = Math.max(32, Math.round(cropW * oScale));
+        const oh = Math.max(32, Math.round(cropH * oScale));
+        const oCanvas = document.createElement('canvas');
+        oCanvas.width = ow;
+        oCanvas.height = oh;
+        const oCtx = oCanvas.getContext('2d', { willReadFrequently: true });
+        if (oCtx) {
+          oCtx.drawImage(cropCanvas, 0, 0, ow, oh);
+          const oData = oCtx.getImageData(0, 0, ow, oh).data;
+          const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10);
+          if (oRes.found && oRes.mask) {
+            const bin = new Uint8Array(ow * oh);
+            for (let i = 0; i < ow * oh; i++) {
+              bin[i] = oRes.mask[i] > 0.5 ? 1 : 0;
+            }
+            const closed = morphologicalCloseDisk(bin, ow, oh, 3);
+            const rawPolys = traceAllOutlines(closed, ow, oh);
+            outlinePolygons = rawPolys
+              .filter((poly) => poly.length >= 16)
+              .map((poly) =>
+                smoothClosedPolygon(poly, 2).map((pt) => ({
+                  x: Number(((pt.x / ow) * 100).toFixed(2)),
+                  y: Number(((pt.y / oh) * 100).toFixed(2)),
+                }))
+              );
+          }
+        }
+      } catch {
+        // Non-fatal: capture preview works without outline overlay
+      }
+
       resolve({
         hasImpression: true,
         originalWidth: w,
@@ -178,6 +215,7 @@ export async function detectAndCropImpression(
         bounds: { x: rawCropX, y: rawCropY, width: cropW, height: cropH },
         croppedDataUrl,
         originalDataUrl: sourceUrl,
+        outlinePolygons,
       });
     };
 

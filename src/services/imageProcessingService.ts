@@ -943,7 +943,7 @@ export function detectFootBoundsFromImageData(
   w: number,
   h: number,
   threshold = 0.12
-): { found: boolean; minX: number; maxX: number; minY: number; maxY: number } {
+): { found: boolean; minX: number; maxX: number; minY: number; maxY: number; mask?: Float32Array } {
   const rawDark = new Float32Array(w * h);
   let minDark = 1.0;
   let maxDark = 0.0;
@@ -1010,11 +1010,11 @@ export function detectFootBoundsFromImageData(
     }
   }
 
-  const { minX, maxX, minY, maxY } = segmentPlantarFootAndToes(darkNorm, w, h, threshold);
+  const { mask, minX, maxX, minY, maxY } = segmentPlantarFootAndToes(darkNorm, w, h, threshold);
   if (minX >= maxX || minY >= maxY || maxX - minX < 25 || maxY - minY < 40) {
     return { found: false, minX: 0, maxX: w - 1, minY: 0, maxY: h - 1 };
   }
-  return { found: true, minX, maxX, minY, maxY };
+  return { found: true, minX, maxX, minY, maxY, mask };
 }
 
 /**
@@ -1679,15 +1679,18 @@ export async function processHarrisMatScan(
     const minCompArea = Math.max(45, Math.floor(largestCompLen * 0.008));
     const mainW = largestComp ? Math.max(1, largestComp.maxX - largestComp.minX + 1) : width;
     const mainH = largestComp ? Math.max(1, largestComp.maxY - largestComp.minY + 1) : height;
-    const envMinX = largestComp ? largestComp.minX - mainW * 0.25 : 0;
-    const envMaxX = largestComp ? largestComp.maxX + mainW * 0.25 : width;
-    const envMinY = largestComp ? largestComp.minY - mainH * 0.35 : 0;
+    const envMinX = largestComp ? largestComp.minX - mainW * 0.30 : 0;
+    const envMaxX = largestComp ? largestComp.maxX + mainW * 0.30 : width;
+    const envMinY = largestComp ? largestComp.minY - mainH * 0.42 : 0;
     const envMaxY = largestComp ? largestComp.maxY + mainH * 0.05 : height;
     let cleanBoxInit = false;
     for (const comp of components) {
       const cW = comp.maxX - comp.minX + 1;
       const cH = comp.maxY - comp.minY + 1;
-      const isThinLine = (cW > 18 && cH <= 5) || (cH > 18 && cW <= 5);
+      const isThinLine =
+        comp !== largestComp &&
+        ((cW > 18 && cH <= 8 && cW / Math.max(1, cH) >= 3.5) ||
+          (cH > 18 && cW <= 8 && cH / Math.max(1, cW) >= 3.5));
       const inAnatomicalEnvelope =
         comp.minX >= envMinX &&
         comp.maxX <= envMaxX &&
@@ -1973,17 +1976,17 @@ export async function processHarrisMatScan(
         const dotR = lw * 1.8;
 
         if (drawLines) {
-          // Draw clean traced foot outline first so measurements are visibly anchored inside the foot boundary
+          // Draw clean traced foot & toe outline first so measurements are visibly anchored inside the foot boundary
           for (const poly of tracedOutlines) {
-            if (poly.length < 15) continue;
+            if (poly.length < 22) continue;
             actx.beginPath();
             actx.moveTo(poly[0].x - cropX0, poly[0].y - cropY0);
             for (let pi = 1; pi < poly.length; pi++) {
               actx.lineTo(poly[pi].x - cropX0, poly[pi].y - cropY0);
             }
             actx.closePath();
-            actx.strokeStyle = 'rgba(248, 113, 113, 0.72)';
-            actx.lineWidth = Math.max(1.1, lw * 0.65);
+            actx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
+            actx.lineWidth = Math.max(1.25, lw * 0.75);
             actx.stroke();
           }
           // Draw ONLY the single Maximum Height (Length) line and single Maximum Width line with dark-mode contrast casing

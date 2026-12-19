@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -45,6 +46,7 @@ export interface FootCaptureData {
     width: number;
     height: number;
   };
+  outlinePolygons?: Array<Array<{ x: number; y: number }>>;
 }
 
 interface PodoLoadCaptureProps {
@@ -115,6 +117,15 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
     initialSettings.scanner?.autoCropSheet ?? true
   );
   const [showCalibrationGuide, setShowCalibrationGuide] = useState<boolean>(false);
+  const [showCaptureOutline, setShowCaptureOutline] = useState<boolean>(true);
+
+  const handleSwapLeftRight = () => {
+    if (!leftFoot && !rightFoot) return;
+    const prevLeft = leftFoot;
+    const prevRight = rightFoot;
+    onUpdateLeftFoot(prevRight);
+    onUpdateRightFoot(prevLeft);
+  };
 
   const applySystemSettingsToCapture = (s: SystemSettings) => {
     if (s.scanner) {
@@ -310,6 +321,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
         isShowingImpressionOnly: cropResult.hasImpression,
         originalHeightPx: cropResult.originalHeight || hPx,
         impressionBounds: cropResult.hasImpression ? cropResult.bounds : undefined,
+        outlinePolygons: cropResult.hasImpression ? cropResult.outlinePolygons : undefined,
         capturedAt: new Date().toTimeString().slice(0, 8),
         sizePx: cropResult.hasImpression
           ? `${displayW} × ${displayH} px (Impression)`
@@ -1044,19 +1056,84 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                     Left Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})
                   </span>
                   {leftFoot && (
-                    <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
-                      {leftFoot.isShowingImpressionOnly ? '1:1 Fit' : 'Full Sheet'}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      {leftFoot.isShowingImpressionOnly && leftFoot.outlinePolygons && leftFoot.outlinePolygons.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCaptureOutline((v) => !v)}
+                          title="Toggle detected foot & toe outline preview"
+                          style={{
+                            fontSize: '0.56rem',
+                            fontWeight: 700,
+                            padding: '1px 5px',
+                            borderRadius: '4px',
+                            border: '1px solid',
+                            borderColor: showCaptureOutline ? '#0d9488' : '#cbd5e1',
+                            backgroundColor: showCaptureOutline ? '#f0fdfa' : '#f8fafc',
+                            color: showCaptureOutline ? '#0f766e' : '#64748b',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {showCaptureOutline ? '✓ Outline' : 'Outline'}
+                        </button>
+                      )}
+                      <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
+                        {leftFoot.isShowingImpressionOnly ? '1:1 Fit' : 'Full Sheet'}
+                      </span>
+                    </div>
                   )}
                 </div>
 
                 {leftFoot ? (
                   <div className="podoload-captured-preview-wrapper">
-                    <img
-                      src={leftFoot.rawDataUrl}
-                      alt="Left Foot Impression"
-                      className="podoload-captured-img"
-                    />
+                    <div
+                      style={{
+                        position: 'relative',
+                        aspectRatio:
+                          leftFoot.isShowingImpressionOnly && leftFoot.impressionBounds
+                            ? `${leftFoot.impressionBounds.width} / ${leftFoot.impressionBounds.height}`
+                            : undefined,
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        height: leftFoot.isShowingImpressionOnly && leftFoot.impressionBounds ? '100%' : '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <img
+                        src={leftFoot.rawDataUrl}
+                        alt="Left Foot Impression"
+                        className="podoload-captured-img"
+                      />
+                      {leftFoot.isShowingImpressionOnly &&
+                        showCaptureOutline &&
+                        leftFoot.outlinePolygons &&
+                        leftFoot.outlinePolygons.length > 0 && (
+                          <svg
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              width: '100%',
+                              height: '100%',
+                              pointerEvents: 'none',
+                            }}
+                          >
+                            {leftFoot.outlinePolygons.map((poly, pi) => (
+                              <polygon
+                                key={pi}
+                                points={poly.map((p) => `${p.x},${p.y}`).join(' ')}
+                                fill="rgba(13, 148, 136, 0.04)"
+                                stroke="#0d9488"
+                                strokeWidth="0.6"
+                                strokeLinejoin="round"
+                              />
+                            ))}
+                          </svg>
+                        )}
+                    </div>
                     {leftFoot.croppedImpressionUrl && (
                       <div className="podoload-view-toggle-group">
                         <button
@@ -1482,19 +1559,84 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                     Right Foot Bed ({customWidthMm} × {customHeightMm} {measurementUnit})
                   </span>
                   {rightFoot && (
-                    <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
-                      {rightFoot.isShowingImpressionOnly ? '1:1 Fit' : 'Full Sheet'}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      {rightFoot.isShowingImpressionOnly && rightFoot.outlinePolygons && rightFoot.outlinePolygons.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCaptureOutline((v) => !v)}
+                          title="Toggle detected foot & toe outline preview"
+                          style={{
+                            fontSize: '0.56rem',
+                            fontWeight: 700,
+                            padding: '1px 5px',
+                            borderRadius: '4px',
+                            border: '1px solid',
+                            borderColor: showCaptureOutline ? '#0d9488' : '#cbd5e1',
+                            backgroundColor: showCaptureOutline ? '#f0fdfa' : '#f8fafc',
+                            color: showCaptureOutline ? '#0f766e' : '#64748b',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {showCaptureOutline ? '✓ Outline' : 'Outline'}
+                        </button>
+                      )}
+                      <span className="podo-badge podo-badge-green" style={{ fontSize: '0.58rem', padding: '1px 5px' }}>
+                        {rightFoot.isShowingImpressionOnly ? '1:1 Fit' : 'Full Sheet'}
+                      </span>
+                    </div>
                   )}
                 </div>
 
                 {rightFoot ? (
                   <div className="podoload-captured-preview-wrapper">
-                    <img
-                      src={rightFoot.rawDataUrl}
-                      alt="Right Foot Impression"
-                      className="podoload-captured-img"
-                    />
+                    <div
+                      style={{
+                        position: 'relative',
+                        aspectRatio:
+                          rightFoot.isShowingImpressionOnly && rightFoot.impressionBounds
+                            ? `${rightFoot.impressionBounds.width} / ${rightFoot.impressionBounds.height}`
+                            : undefined,
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        height: rightFoot.isShowingImpressionOnly && rightFoot.impressionBounds ? '100%' : '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <img
+                        src={rightFoot.rawDataUrl}
+                        alt="Right Foot Impression"
+                        className="podoload-captured-img"
+                      />
+                      {rightFoot.isShowingImpressionOnly &&
+                        showCaptureOutline &&
+                        rightFoot.outlinePolygons &&
+                        rightFoot.outlinePolygons.length > 0 && (
+                          <svg
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              width: '100%',
+                              height: '100%',
+                              pointerEvents: 'none',
+                            }}
+                          >
+                            {rightFoot.outlinePolygons.map((poly, pi) => (
+                              <polygon
+                                key={pi}
+                                points={poly.map((p) => `${p.x},${p.y}`).join(' ')}
+                                fill="rgba(13, 148, 136, 0.04)"
+                                stroke="#0d9488"
+                                strokeWidth="0.6"
+                                strokeLinejoin="round"
+                              />
+                            ))}
+                          </svg>
+                        )}
+                    </div>
                     {rightFoot.croppedImpressionUrl && (
                       <div className="podoload-view-toggle-group">
                         <button
@@ -1988,7 +2130,7 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
 
       {/* Bottom Action Footer */}
       <div className="podoload-bottom-actions-bar">
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button type="button" className="podoload-btn-secondary" onClick={onBack}>
             Back
           </button>
@@ -2002,6 +2144,24 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
               Cancel Examination
             </button>
           )}
+          <button
+            type="button"
+            className="podoload-btn-secondary"
+            onClick={handleSwapLeftRight}
+            disabled={!leftFoot && !rightFoot}
+            title="Swap scanned Left and Right foot images"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              color: '#0f766e',
+              borderColor: '#99f6e4',
+              backgroundColor: '#f0fdfa',
+            }}
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" />
+            <span>Swap Left ↔ Right</span>
+          </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
