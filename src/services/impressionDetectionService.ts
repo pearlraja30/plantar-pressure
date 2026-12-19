@@ -188,9 +188,9 @@ export async function detectAndCropImpression(
           const oData = oCtx.getImageData(0, 0, ow, oh).data;
           const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10);
           if (oRes.found && oRes.mask) {
-            // Use oRes.mask only as an ROI gate; threshold actual ink luminance so there is no dilation halo
+            // Use oRes.mask only as an ROI gate; threshold actual ink luminance (including lighter toe tips)
             const inkBin = new Uint8Array(ow * oh);
-            const inkThresh = Math.max(40, bgVal - 24);
+            const inkThresh = Math.max(40, bgVal - 16);
             for (let i = 0; i < ow * oh; i++) {
               if (oRes.mask[i] <= 0.5) continue;
               const p = i * 4;
@@ -199,9 +199,9 @@ export async function detectAndCropImpression(
                 inkBin[i] = 1;
               }
             }
-            // 1. Bridge grid-mesh lines tightly (r = 2)
-            const baseClosed = morphologicalCloseDisk(inkBin, ow, oh, 2);
-            // 2. Strip thin horizontal/vertical paper/scanner lines (even touching the heel) & stray specks
+            // 1. Bridge sparse grid-mesh lines at toe tips (r = 3)
+            const baseClosed = morphologicalCloseDisk(inkBin, ow, oh, 3);
+            // 2. Strip thin 1-2px horizontal/vertical paper/scanner lines (even touching the heel) & stray specks
             const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, 2);
             // 3. In the upper 52% (toes & forefoot), close inter-toe sulcus gaps (r ~ 4.5% of oh, ~14px)
             // so all 5 toes + forefoot + arch + heel always form ONE single continuous outline
