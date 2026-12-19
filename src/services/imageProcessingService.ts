@@ -1740,6 +1740,36 @@ export async function processHarrisMatScan(
     return { x: oriented.x / len, y: oriented.y / len };
   };
 
+  // Strip thin horizontal scanner/paper-edge lines (e.g. touching bottom of heel) from cleanMaskBin before geometry
+  for (let y = 2; y < height - 2; y++) {
+    const row = y * width;
+    let runStart = -1;
+    for (let x = 0; x <= width; x++) {
+      const active = x < width && cleanMaskBin[row + x] === 1;
+      if (active && runStart === -1) {
+        runStart = x;
+      } else if (!active && runStart !== -1) {
+        const runLen = x - runStart;
+        if (runLen >= 18) {
+          let supported = 0;
+          for (let rx = runStart; rx < x; rx++) {
+            if (cleanMaskBin[(y - 2) * width + rx] === 1 || cleanMaskBin[(y + 2) * width + rx] === 1) {
+              supported++;
+            }
+          }
+          if (supported < runLen * 0.25) {
+            for (let rx = runStart; rx < x; rx++) {
+              cleanMaskBin[row + rx] = 0;
+              if (cleanMaskBin[(y - 1) * width + rx] === 1 && cleanMaskBin[(y - 2) * width + rx] === 0) cleanMaskBin[(y - 1) * width + rx] = 0;
+              if (cleanMaskBin[(y + 1) * width + rx] === 1 && cleanMaskBin[(y + 2) * width + rx] === 0) cleanMaskBin[(y + 1) * width + rx] = 0;
+            }
+          }
+        }
+        runStart = -1;
+      }
+    }
+  }
+
   // Circular morphological closing + opening to bridge grid dots while stripping thin edge/heel noise lines
   const outlineCloseR = Math.max(3, Math.min(8, Math.round(Math.min(width, height) * 0.018)));
   const closedMaskBin = morphologicalCloseDisk(cleanMaskBin, width, height, outlineCloseR);
@@ -1768,50 +1798,45 @@ export async function processHarrisMatScan(
   const heelPca = computePCA(heelPts.length >= 5 ? heelPts : silhouettePts);
   const heelAxisDir = clampUprightDir(heelPca.direction);
 
-  // Collect actual active plantar pixels from speck-filtered mask for flush height & width endpoints
+  // Collect actual active plantar pixels from noise-stripped mask for flush height & width endpoints
   const rawPts: Point2D[] = [];
   for (let py = 0; py < height; py++) {
     const rowOff = py * width;
     for (let px = 0; px < width; px++) {
-      if (cleanMaskBin[rowOff + px] === 1) {
+      if (cleanMaskBin[rowOff + px] === 1 && maskBin[rowOff + px] === 1) {
         rawPts.push({ x: px, y: py });
       }
     }
   }
   const flushPts = rawPts.length >= 20 ? rawPts : silhouettePts;
 
-  // Foot length segment: lowest heel pixel -> highest toe tip pixel along upright-clamped longitudinal axis
-  let heelVertex: Point2D = { x: heelPca.mean.x, y: outlineMaxY };
-  let maxHeelProj = -Infinity;
-  let toeVertex: Point2D = { x: heelPca.mean.x, y: outlineMinY };
-  let maxToeProj = -Infinity;
+  // Foot length segment: true bottom-center of heel -> highest toe tip pixel (minimum Y)
+  let minPtY = Infinity;
+  let maxPtY = -Infinity;
   for (const pt of flushPts) {
-    const projDown = (pt.x - heelPca.mean.x) * heelAxisDir.x + (pt.y - heelPca.mean.y) * heelAxisDir.y;
-    if (projDown > maxHeelProj) {
-      maxHeelProj = projDown;
-      heelVertex = pt;
-    }
-    const projUp = -projDown;
-    if (projUp > maxToeProj) {
-      maxToeProj = projUp;
-      toeVertex = pt;
-    }
+    if (pt.y < minPtY) minPtY = pt.y;
+    if (pt.y > maxPtY) maxPtY = pt.y;
   }
-  // Anchor heelVertex X near heel centreline at bottom-most heel band (within 3px of maxHeelProj)
-  let heelBandSumX = 0;
-  let heelBandSumY = 0;
-  let heelBandCount = 0;
+  let toeSumX = 0, toeSumY = 0, toeCount = 0;
+  let heelBandSumX = 0, heelBandSumY = 0, heelBandCount = 0;
   for (const pt of flushPts) {
-    const projDown = (pt.x - heelPca.mean.x) * heelAxisDir.x + (pt.y - heelPca.mean.y) * heelAxisDir.y;
-    if (maxHeelProj - projDown <= 3) {
+    if (pt.y - minPtY <= 2) {
+      toeSumX += pt.x;
+      toeSumY += pt.y;
+      toeCount++;
+    }
+    if (maxPtY - pt.y <= 3) {
       heelBandSumX += pt.x;
       heelBandSumY += pt.y;
       heelBandCount++;
     }
   }
-  if (heelBandCount > 0) {
-    heelVertex = { x: heelBandSumX / heelBandCount, y: heelBandSumY / heelBandCount };
-  }
+  const toeVertex: Point2D = toeCount > 0
+    ? { x: toeSumX / toeCount, y: toeSumY / toeCount }
+    : { x: heelPca.mean.x, y: outlineMinY };
+  const heelVertex: Point2D = heelBandCount > 0
+    ? { x: heelBandSumX / heelBandCount, y: heelBandSumY / heelBandCount }
+    : { x: heelPca.mean.x, y: outlineMaxY };
 
   // Heel breadth segment: perpendicular to heel axis at heel centre (Steps 30-33)
   const heelCentre: Point2D = {
@@ -1896,12 +1921,13 @@ export async function processHarrisMatScan(
     }
   };
 
-  for (let t = 0.52; t <= 0.72; t += 0.015) {
+  // Measure ball width strictly across metatarsal heads (54%-66% from heel) without touching toes
+  for (let t = 0.54; t <= 0.66; t += 0.015) {
     scanBallSlice(t);
   }
-  // If partial forefoot print (or empty primary band), widen transverse scan across 25%-75%
+  // If partial forefoot print (or empty primary band), widen transverse scan across 35%-65% (still below toes)
   if (bestBallSpan <= 0 || (maxX - minX) / Math.max(1, maxY - minY) > 0.68) {
-    for (let t = 0.25; t <= 0.75; t += 0.02) {
+    for (let t = 0.35; t <= 0.65; t += 0.02) {
       scanBallSlice(t);
     }
   }
@@ -1958,13 +1984,13 @@ export async function processHarrisMatScan(
     const srcY1 = Math.min(height - 1, effMaxY + 4);
     const footBoxW = Math.max(1, srcX1 - srcX0 + 1);
     const footBoxH = Math.max(1, srcY1 - srcY0 + 1);
-    // Tight vertical framing (~2.5% top/bottom pad) so the foot fills the full image height without blank space
-    const padY = Math.max(8, Math.round(footBoxH * 0.025));
-    const padX = Math.max(10, Math.round(footBoxW * 0.05));
+    // Ultra-tight vertical framing (~0.6% top/bottom pad) so the foot covers the complete image height
+    const padY = Math.max(2, Math.round(footBoxH * 0.006));
+    const padX = Math.max(6, Math.round(footBoxW * 0.03));
     const baseH = footBoxH + padY * 2;
     const baseW = footBoxW + padX * 2;
     cropH = baseH;
-    cropW = Math.max(baseW, Math.round(baseH * 0.58));
+    cropW = Math.max(baseW, Math.round(baseH * 0.52));
     const dstX = Math.round((cropW - footBoxW) / 2);
     const dstY = Math.round((cropH - footBoxH) / 2);
     cropX0 = srcX0 - dstX;

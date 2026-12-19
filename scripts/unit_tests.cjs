@@ -6767,9 +6767,9 @@ it("Verifies imageProcessingService computes length/width/CSI/SI strictly from i
   const impDetSource = fs.readFileSync(path.resolve(__dirname, '../src/services/impressionDetectionService.ts'), 'utf8');
   expect(impDetSource.includes('detectFootBoundsFromImageData')).toBe(true);
   expect(imgProcSource.includes('silhouettePts')).toBe(true);
-  expect(imgProcSource.includes('for (let t = 0.52; t <= 0.72; t += 0.015)')).toBe(true);
+  expect(imgProcSource.includes('for (let t = 0.54; t <= 0.66; t += 0.015)')).toBe(true);
   expect(imgProcSource.includes('validValues.length * 0.94')).toBe(true);
-  expect(imgProcSource.includes('maxToeProj')).toBe(true);
+  expect(imgProcSource.includes('minPtY')).toBe(true);
 
   // 3. Process and Results/Report support independent Length & Width and High Pressure toggles
   const reportSource = fs.readFileSync(path.resolve(__dirname, '../src/components/podoload/PodoLoadReport.tsx'), 'utf8');

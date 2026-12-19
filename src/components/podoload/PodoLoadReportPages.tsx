@@ -496,8 +496,9 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
-                    <div style={{ position: 'absolute', top: '4px', left: '6px', backgroundColor: 'rgba(255,255,255,0.92)', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 700 }}>
-                      Peak: {data.left.peakRegion} ({data.left.peakCategory})
+                    <div style={{ position: 'absolute', top: '4px', left: '6px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
+                      HIGH IMPRESSION: {data.left.peakRegion} ({data.left.peakCategory})
                     </div>
                   </div>
                 </div>
@@ -514,8 +515,9 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
-                    <div style={{ position: 'absolute', top: '4px', right: '6px', backgroundColor: 'rgba(255,255,255,0.92)', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 700 }}>
-                      Peak: {data.right.peakRegion} ({data.right.peakCategory})
+                    <div style={{ position: 'absolute', top: '4px', right: '6px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
+                      HIGH IMPRESSION: {data.right.peakRegion} ({data.right.peakCategory})
                     </div>
                   </div>
                 </div>
