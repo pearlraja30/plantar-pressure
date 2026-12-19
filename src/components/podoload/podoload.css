@@ -2336,7 +2336,7 @@
 .podoload-report-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.61rem;
+  font-size: 0.74rem;
   table-layout: auto;
 }
 
@@ -2345,9 +2345,9 @@
   color: #ffffff;
   font-weight: 700;
   text-transform: uppercase;
-  font-size: 0.55rem;
+  font-size: 0.68rem;
   letter-spacing: 0.02em;
-  padding: 0.24rem 0.28rem;
+  padding: 0.28rem 0.32rem;
   text-align: left;
   border-bottom: 1.5px solid #0d9488;
 }

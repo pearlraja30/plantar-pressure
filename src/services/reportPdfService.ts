@@ -413,7 +413,7 @@ async function buildComprehensive4PagePdf(
     doc.line(margin, footY - 8, pageWidth - margin, footY - 8);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.2);
+    doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text('Examined by', margin, footY - 4.5);
     doc.line(margin, footY - 1.5, margin + 35, footY - 1.5);
@@ -454,11 +454,11 @@ async function buildComprehensive4PagePdf(
       const cx = margin + col * colW + 2.5;
       const cy = startY + (row === 0 ? 3.8 : 12.2);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(5.5);
+      doc.setFontSize(6.9);
       doc.setTextColor(100, 116, 139);
       doc.text(label, cx, cy);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
+      doc.setFontSize(8.6);
       doc.setTextColor(15, 23, 42);
       drawSafeCellText(doc, val, cx, cy + 4.2, colW - 4);
     };
@@ -486,12 +486,12 @@ async function buildComprehensive4PagePdf(
     }
     doc.roundedRect(margin, y, contentWidth, 5.8, 1, 1, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.6);
     doc.setTextColor(255, 255, 255);
     doc.text(title, margin + 2.5, y + 4);
     if (rightText) {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6);
+      doc.setFontSize(7.4);
       doc.setTextColor(204, 251, 241);
       doc.text(rightText, pageWidth - margin - 2.5, y + 4, { align: 'right' });
     }
@@ -510,12 +510,12 @@ async function buildComprehensive4PagePdf(
   doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
+  doc.setFontSize(8.6);
   doc.setTextColor(15, 23, 42);
   doc.text('(L) LEFT FOOT', margin + 55, y + 6.5, { align: 'center' });
   doc.text('(R) RIGHT FOOT', margin + 121, y + 6.5, { align: 'center' });
 
-  doc.setFontSize(5.5);
+  doc.setFontSize(6.9);
   doc.setTextColor(71, 85, 105);
   ['TOES', 'METATARSALS', 'MIDFOOT', 'HINDFOOT'].forEach((z, idx) => {
     doc.text(z, margin + 3, y + 22 + idx * 28);
@@ -536,7 +536,7 @@ async function buildComprehensive4PagePdf(
   doc.circle(margin + 30.2, y + 119.8, 1.3, 'FD');
   doc.circle(margin + 96.2, y + 119.8, 1.3, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(5.4);
+  doc.setFontSize(6.8);
   doc.setTextColor(133, 77, 14);
   doc.text(`HIGH IMPRESSION: ${data.left.peakRegion}`, margin + 33, y + 120.7);
   doc.text(`HIGH IMPRESSION: ${data.right.peakRegion}`, margin + 99, y + 120.7);
@@ -554,7 +554,7 @@ async function buildComprehensive4PagePdf(
   cats.forEach(([c, lbl], idx) => {
     doc.setFillColor(...CAT_RGB[c]);
     doc.rect(barX, y + 13 + idx * 17, 4.5, 17, 'F');
-    doc.setFontSize(5.6);
+    doc.setFontSize(7.0);
     doc.setTextColor(51, 65, 85);
     doc.text(lbl, barX + 6, y + 23 + idx * 17);
   });
@@ -571,11 +571,11 @@ async function buildComprehensive4PagePdf(
   metaCols.forEach(([k, v], idx) => {
     const mx = margin + 4 + idx * (contentWidth / 4);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5);
+    doc.setFontSize(6.4);
     doc.setTextColor(100, 116, 139);
     doc.text(k, mx, y + 128.5);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6);
+    doc.setFontSize(7.4);
     doc.setTextColor(15, 23, 42);
     drawSafeCellText(doc, v, mx, y + 132.5, contentWidth / 4 - 4);
   });
@@ -588,7 +588,7 @@ async function buildComprehensive4PagePdf(
     const m = idx === 0 ? data.left : data.right;
     const by = y + idx * 8.5;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
+    doc.setFontSize(8.2);
     doc.setTextColor(15, 23, 42);
     doc.text(sideLbl, margin, by + 4);
 
@@ -606,18 +606,18 @@ async function buildComprehensive4PagePdf(
       doc.setFillColor(...rgb);
       doc.rect(sx, by + 0.5, w, 5, 'F');
       if (w > 8) {
-        doc.setFontSize(5.5);
+        doc.setFontSize(6.9);
         doc.setTextColor(255, 255, 255);
         doc.text(pct.toFixed(1), sx + w / 2, by + 4, { align: 'center' });
       }
       sx += w;
     });
 
-    doc.setFontSize(6.5);
+    doc.setFontSize(7.8);
     doc.setTextColor(15, 23, 42);
     doc.text(`Contact ${m.contactAreaCm2.toFixed(1)} cm²`, trackX + trackW + 4, by + 4);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.8);
+    doc.setFontSize(7.2);
     doc.setTextColor(100, 116, 139);
     doc.text(`Fore ${m.forefootPct.toFixed(1)}% · Rear ${m.hindfootPct.toFixed(1)}%`, pageWidth - margin, by + 4, { align: 'right' });
   });
@@ -640,14 +640,14 @@ async function buildComprehensive4PagePdf(
     doc.setFillColor(rgb[0], rgb[1], rgb[2]);
     doc.rect(kx, y, 1.3, 17, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.2);
+    doc.setFontSize(6.6);
     doc.setTextColor(100, 116, 139);
     drawSafeCellText(doc, t, kx + 3, y + 4.2, kpiW - 4);
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.6);
     doc.setTextColor(15, 23, 42);
     drawSafeCellText(doc, v, kx + 3, y + 9.5, kpiW - 4);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.5);
+    doc.setFontSize(6.9);
     doc.setTextColor(100, 116, 139);
     drawSafeCellText(doc, sub, kx + 3, y + 14.2, kpiW - 4);
   });
@@ -657,11 +657,11 @@ async function buildComprehensive4PagePdf(
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(margin, y, contentWidth, 30, 1.5, 1.5, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.5);
+  doc.setFontSize(7.8);
   doc.setTextColor(13, 148, 136);
   doc.text('KEY FINDINGS (AUTOMATIC SUMMARY)', margin + 3, y + 5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.4);
+  doc.setFontSize(7.7);
   doc.setTextColor(30, 41, 59);
   data.keyFindings.forEach((f, idx) => {
     drawSafeCellText(doc, `• ${f.text}`, margin + 3, y + 10.5 + idx * 5, contentWidth - 6);
@@ -694,7 +694,7 @@ async function buildComprehensive4PagePdf(
   doc.setFillColor(11, 25, 44);
   doc.rect(margin, y, contentWidth, 5.2, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(5.8);
+  doc.setFontSize(7.2);
   doc.setTextColor(255, 255, 255);
   const colsA = [margin + 2, margin + 52, margin + 70, margin + 88, margin + 104, margin + 138, margin + 158];
   ['PARAMETER', 'LEFT', 'RIGHT', 'Diff (R-L)', 'METHOD', 'SOURCE', 'REFERENCE'].forEach((h, i) => {
@@ -708,7 +708,7 @@ async function buildComprehensive4PagePdf(
       doc.rect(margin, y, contentWidth, 4.8, 'F');
     }
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6);
+    doc.setFontSize(7.4);
     doc.setTextColor(15, 23, 42);
     drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 48);
     doc.setFont('helvetica', 'normal');
@@ -733,7 +733,7 @@ async function buildComprehensive4PagePdf(
   doc.setFillColor(13, 148, 136);
   doc.roundedRect(margin, y, leftColW, 5.5, 1, 1, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(8.2);
   doc.setTextColor(255, 255, 255);
   doc.text('B FOOT DIAGRAM', margin + 2, y + 3.8);
   doc.setDrawColor(203, 213, 225);
@@ -742,7 +742,7 @@ async function buildComprehensive4PagePdf(
     safeAddImageToDoc(doc, rightImg || leftImg, margin + 6, y + 10, leftColW - 12, 62);
   }
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6);
+  doc.setFontSize(7.4);
   doc.setTextColor(15, 23, 42);
   doc.text(`LEN ${data.right.footLengthMm.toFixed(1)} mm`, margin + leftColW / 2, y + 77.5, { align: 'center' });
 
@@ -750,14 +750,14 @@ async function buildComprehensive4PagePdf(
   doc.setFillColor(13, 148, 136);
   doc.roundedRect(rightColX, y, rightColW, 5.5, 1, 1, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(8.2);
   doc.setTextColor(255, 255, 255);
   doc.text('C ZONE-WISE MEASUREMENT – FOREFOOT · MIDFOOT · HINDFOOT', rightColX + 2, y + 3.8);
 
   let cy = y + 6.5;
   doc.setFillColor(11, 25, 44);
   doc.rect(rightColX, cy, rightColW, 4.8, 'F');
-  doc.setFontSize(5.4);
+  doc.setFontSize(6.8);
   doc.setTextColor(255, 255, 255);
   const cCols = [rightColX + 2, rightColX + 34, rightColX + 46, rightColX + 62, rightColX + 78, rightColX + 94];
   ['ZONE', 'FOOT', 'LEN. mm', 'WIDTH mm', 'AREA cm²', 'SHARE %'].forEach((h, i) => doc.text(h, cCols[i], cy + 3.3));
@@ -776,7 +776,7 @@ async function buildComprehensive4PagePdf(
       doc.setFillColor(248, 250, 252);
       doc.rect(rightColX, cy, rightColW, 4.2, 'F');
     }
-    doc.setFontSize(5.8);
+    doc.setFontSize(7.2);
     doc.setTextColor(15, 23, 42);
     zr.forEach((val, i) => doc.text(String(val), cCols[i], cy + 3));
     cy += 4.2;
@@ -784,14 +784,14 @@ async function buildComprehensive4PagePdf(
 
   cy += 2;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(5.8);
+  doc.setFontSize(7.2);
   doc.setTextColor(13, 148, 136);
   doc.text('PLANTAR REGIONS (area, share of foot contact, peak category)', rightColX, cy + 2.5);
   cy += 3.5;
 
   doc.setFillColor(11, 25, 44);
   doc.rect(rightColX, cy, rightColW, 4.6, 'F');
-  doc.setFontSize(5.2);
+  doc.setFontSize(6.6);
   doc.setTextColor(255, 255, 255);
   const rCols = [rightColX + 2, rightColX + 44, rightColX + 58, rightColX + 72, rightColX + 86, rightColX + 100, rightColX + 114];
   ['REGION', 'L cm²', 'L %', 'L PEAK', 'R cm²', 'R %', 'R PEAK'].forEach((h, i) => doc.text(h, rCols[i], cy + 3.2));
@@ -804,7 +804,7 @@ async function buildComprehensive4PagePdf(
       doc.rect(rightColX, cy, rightColW, 4.5, 'F');
     }
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.6);
+    doc.setFontSize(7.0);
     doc.setTextColor(15, 23, 42);
     drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 40);
     doc.text(lr.areaCm2.toFixed(1), rCols[1], cy + 3.1);
@@ -826,14 +826,14 @@ async function buildComprehensive4PagePdf(
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(ax, y, archCardW, 18, 1, 1, 'D');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.5);
+    doc.setFontSize(6.9);
     doc.setTextColor(100, 116, 139);
     doc.text(lbl, ax + 3, y + 4);
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
     doc.text(s.archLabel, ax + 3, y + 9);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.8);
+    doc.setFontSize(7.2);
     doc.setTextColor(71, 85, 105);
     doc.text(`CSI ${s.csiPct.toFixed(1)}% · Staheli ${s.staheliIndex.toFixed(2)} · Clarke ${s.clarkeAngleDeg}°`, ax + 3, y + 13.5);
     doc.text(`Cavanagh AI: ${s.archIndex.toFixed(3)}`, ax + 3, y + 16.8);
@@ -854,11 +854,11 @@ async function buildComprehensive4PagePdf(
   interpRows.forEach(([k, v], idx) => {
     const iy = y + 4.5 + idx * 5.2;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.5);
+    doc.setFontSize(6.9);
     doc.setTextColor(13, 148, 136);
     doc.text(k, margin + 3, iy);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6);
+    doc.setFontSize(7.4);
     doc.setTextColor(30, 41, 59);
     drawSafeCellText(doc, v, margin + 42, iy, contentWidth - 45);
   });
@@ -890,7 +890,7 @@ async function buildComprehensive4PagePdf(
     doc.setFillColor(241, 245, 249);
     doc.rect(tx, y, tw, 4.5, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.5);
+    doc.setFontSize(6.9);
     doc.setTextColor(15, 23, 42);
     doc.text('LEFT FOOT', tx + 2, y + 3.2);
     doc.text('ITEM', tx + tw / 2, y + 3.2, { align: 'center' });
@@ -899,7 +899,7 @@ async function buildComprehensive4PagePdf(
     rows.forEach(([lv, item, rv], idx) => {
       const ry = y + 8 + idx * 5;
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.2);
+      doc.setFontSize(7.5);
       doc.setTextColor(15, 23, 42);
       doc.text(lv, tx + 2, ry);
       doc.setFont('helvetica', 'normal');
@@ -916,11 +916,11 @@ async function buildComprehensive4PagePdf(
     doc.setFillColor(248, 250, 252);
     doc.roundedRect(ex, y, ew, blockH - 3, 1, 1, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.8);
+    doc.setFontSize(7.2);
     doc.setTextColor(15, 23, 42);
     doc.text(criteriaTitle, ex + 2, y + 4);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.6);
+    doc.setFontSize(7.0);
     doc.setTextColor(71, 85, 105);
     criteriaLines.forEach((line, idx) => {
       doc.text(line, ex + 2, y + 8.5 + idx * 4.2);
@@ -980,7 +980,7 @@ async function buildComprehensive4PagePdf(
   p3Interp.forEach(([k, v], idx) => {
     const iy = y + 3.5 + idx * 5;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6);
+    doc.setFontSize(7.4);
     doc.setTextColor(15, 23, 42);
     doc.text(k, margin + 3, iy);
     doc.setFont('helvetica', 'normal');
@@ -991,11 +991,11 @@ async function buildComprehensive4PagePdf(
   doc.setDrawColor(13, 148, 136);
   doc.roundedRect(margin + 3, y + 33, contentWidth - 6, 13, 1, 1, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6);
+  doc.setFontSize(7.4);
   doc.setTextColor(13, 148, 136);
   doc.text('RECOMMENDATION', margin + 5, y + 37.5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6);
+  doc.setFontSize(7.4);
   doc.setTextColor(15, 23, 42);
   const recLines = doc.splitTextToSize(sanitizePdfText(primaryCase.signOff?.comments || data.interpretation.recommendation), contentWidth - 12);
   doc.text(recLines.slice(0, 2), margin + 5, y + 41.5);
@@ -1013,14 +1013,14 @@ async function buildComprehensive4PagePdf(
     tableW: number
   ) => {
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.6);
     doc.setTextColor(15, 23, 42);
     doc.text(heading, margin, y);
     y += 2;
 
     doc.setFillColor(11, 25, 44);
     doc.rect(margin, y, tableW, 4.5, 'F');
-    doc.setFontSize(5.4);
+    doc.setFontSize(6.8);
     doc.setTextColor(255, 255, 255);
     const tc = [margin + 2, margin + 12, margin + tableW - 44, margin + tableW - 30, margin + tableW - 18];
     ['ID', `PARAMETER (${unitSuffix})`, 'LEFT', 'RIGHT', 'SOURCE'].forEach((h, i) => doc.text(h, tc[i], y + 3.1));
@@ -1032,7 +1032,7 @@ async function buildComprehensive4PagePdf(
         doc.rect(margin, y, tableW, 4.1, 'F');
       }
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(5.6);
+      doc.setFontSize(7.0);
       doc.setTextColor(15, 23, 42);
       doc.text(id, tc[0], y + 2.9);
       doc.setFont('helvetica', 'normal');

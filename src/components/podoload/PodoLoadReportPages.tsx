@@ -160,7 +160,7 @@ const PageFooter: React.FC<{
       justifyContent: 'space-between',
       alignItems: 'flex-end',
       gap: '0.75rem',
-      fontSize: '0.56rem',
+      fontSize: '0.72rem',
       color: '#64748b',
       backgroundColor: '#ffffff',
     }}
@@ -220,40 +220,40 @@ const PatientStrip: React.FC<{
       }}
     >
       <div>
-        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient Name</div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{patientName}</div>
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient Name</div>
+        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>{patientName}</div>
       </div>
       <div>
-        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient ID / MRN</div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{patientId}</div>
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Patient ID / MRN</div>
+        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>{patientId}</div>
       </div>
       <div>
-        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Age / Sex</div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a', textTransform: 'capitalize' }}>
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Age / Sex</div>
+        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', textTransform: 'capitalize' }}>
           {patientAge} / {patientGender}
         </div>
       </div>
       <div>
-        <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Exam Date</div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>{examDate}</div>
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Exam Date</div>
+        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>{examDate}</div>
       </div>
       {extended && (
         <>
           <div>
-            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Height / Weight</div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{heightWeight || '—'}</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Height / Weight</div>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{heightWeight || '—'}</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>BMI</div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{bmi || '—'}</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>BMI</div>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{bmi || '—'}</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Referred By</div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{referredBy || 'Attending Physician'}</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Referred By</div>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{referredBy || 'Attending Physician'}</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Report No.</div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{reportNumber}</div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Report No.</div>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{reportNumber}</div>
           </div>
         </>
       )}
@@ -273,8 +273,8 @@ const TealSectionBar: React.FC<{ title: string; rightNote?: string }> = ({ title
       gap: '0.5rem',
     }}
   >
-    <span style={{ fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase' }}>{title}</span>
-    {rightNote && <span style={{ fontSize: '0.56rem', color: '#ccfbf1' }}>{rightNote}</span>}
+    <span style={{ fontSize: '0.82rem', fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase' }}>{title}</span>
+    {rightNote && <span style={{ fontSize: '0.72rem', color: '#ccfbf1' }}>{rightNote}</span>}
   </div>
 );
 
@@ -285,7 +285,7 @@ const NavySectionBar: React.FC<{ title: string }> = ({ title }) => (
       color: '#ffffff',
       padding: '0.28rem 0.6rem',
       borderRadius: '3px 3px 0 0',
-      fontSize: '0.68rem',
+      fontSize: '0.82rem',
       fontWeight: 800,
       letterSpacing: '0.02em',
       textTransform: 'uppercase',
@@ -300,10 +300,10 @@ const ArchIndexScaleBar: React.FC<{ value: number; compact?: boolean }> = ({ val
   const pct = ((clamped - 0.14) / (0.36 - 0.14)) * 100;
   return (
     <div style={{ width: '100%', paddingTop: '2px' }}>
-      <div style={{ textAlign: 'center', fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>
+      <div style={{ textAlign: 'center', fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>
         ▼ {value.toFixed(3)}
       </div>
-      <div style={{ position: 'relative', height: compact ? '12px' : '14px', borderRadius: '2px', overflow: 'hidden', display: 'flex', fontSize: '0.48rem', fontWeight: 700, color: '#fff' }}>
+      <div style={{ position: 'relative', height: compact ? '12px' : '14px', borderRadius: '2px', overflow: 'hidden', display: 'flex', fontSize: '0.64rem', fontWeight: 700, color: '#fff' }}>
         <div style={{ width: '32%', backgroundColor: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>HIGH</div>
         <div style={{ width: '23%', backgroundColor: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>NORM</div>
         <div style={{ width: '45%', background: 'linear-gradient(90deg, #f59e0b 0%, #dc2626 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>FLAT</div>
@@ -318,7 +318,7 @@ const ArchIndexScaleBar: React.FC<{ value: number; compact?: boolean }> = ({ val
           }}
         />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.5rem', color: '#64748b', marginTop: '1px', padding: '0 22%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.66rem', color: '#64748b', marginTop: '1px', padding: '0 22%' }}>
         <span>0.21</span>
         <span>0.26</span>
         {!compact && <span>0.30</span>}
@@ -492,7 +492,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             >
               <div style={{ display: 'grid', gridTemplateColumns: '48px 1fr 1fr 78px', gap: '0.4rem', alignItems: 'center' }}>
                 {/* Left zone labels */}
-                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '285px', fontSize: '0.52rem', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '285px', fontSize: '0.68rem', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
                   <span>TOES</span>
                   <span>METATARSALS</span>
                   <span>MIDFOOT</span>
@@ -501,18 +501,18 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
                 {/* Left Foot */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.64rem', fontWeight: 800, color: '#0f172a' }}>
-                    <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.56rem' }}>L</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.80rem', fontWeight: 800, color: '#0f172a' }}>
+                    <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem' }}>L</span>
                     LEFT FOOT
                   </div>
                   <div style={{ position: 'relative', height: '268px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
                     {leftHeatmapUrl ? (
                       <img src={leftHeatmapUrl} alt="Left Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     ) : (
-                      <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
+                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                     )}
                   </div>
-                  <div style={{ marginTop: '4px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 6px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ marginTop: '4px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 6px', fontSize: '0.70rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
                     HIGH IMPRESSION: {data.left.peakRegion}
                   </div>
@@ -520,18 +520,18 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
                 {/* Right Foot */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.64rem', fontWeight: 800, color: '#0f172a' }}>
-                    <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.56rem' }}>R</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem', fontSize: '0.80rem', fontWeight: 800, color: '#0f172a' }}>
+                    <span style={{ backgroundColor: '#0d9488', color: '#fff', borderRadius: '999px', width: '16px', height: '16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem' }}>R</span>
                     RIGHT FOOT
                   </div>
                   <div style={{ position: 'relative', height: '268px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
                     {rightHeatmapUrl ? (
                       <img src={rightHeatmapUrl} alt="Right Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     ) : (
-                      <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
+                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                     )}
                   </div>
-                  <div style={{ marginTop: '4px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 6px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ marginTop: '4px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 6px', fontSize: '0.70rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
                     HIGH IMPRESSION: {data.right.peakRegion}
                   </div>
@@ -547,7 +547,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                       background: 'linear-gradient(180deg, #b91c1c 0%, #ef4444 18%, #f59e0b 38%, #22c55e 56%, #06b6d4 75%, #1d4ed8 100%)',
                     }}
                   />
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '256px', fontSize: '0.54rem', fontWeight: 600, color: '#334155' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '256px', fontSize: '0.70rem', fontWeight: 600, color: '#334155' }}>
                     <div>Very high</div>
                     <div>High</div>
                     <div>Elevated</div>
@@ -567,7 +567,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
                   gap: '0.4rem',
-                  fontSize: '0.54rem',
+                  fontSize: '0.70rem',
                   color: '#0f172a',
                 }}
               >
@@ -588,7 +588,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   <div>L {leftConfidence ?? data.left.confidencePct}% · R {rightConfidence ?? data.right.confidencePct}%</div>
                 </div>
               </div>
-              <div style={{ fontSize: '0.48rem', color: '#64748b', marginTop: '0.2rem' }}>
+              <div style={{ fontSize: '0.64rem', color: '#64748b', marginTop: '0.2rem' }}>
                 Dashed lines / zones: hindfoot / midfoot / forefoot / toe boundaries (30 %, 58 %, 84 % of foot length from heel).
               </div>
             </div>
@@ -597,7 +597,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Stacked Bars */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', padding: '0.2rem 0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.58rem', color: '#475569' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.74rem', color: '#475569' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><span style={{ width: 8, height: 8, background: '#8b5cf6', borderRadius: 2 }} /> Toes</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><span style={{ width: 8, height: 8, background: '#f97316', borderRadius: 2 }} /> Metatarsals</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><span style={{ width: 8, height: 8, background: '#16a34a', borderRadius: 2 }} /> Midfoot</span>
@@ -605,16 +605,16 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </div>
 
               {([['LEFT', data.left], ['RIGHT', data.right]] as [string, FootSideMetrics][]).map(([label, m]) => (
-                <div key={label} style={{ display: 'grid', gridTemplateColumns: '48px 1fr 115px 100px', alignItems: 'center', gap: '0.45rem', fontSize: '0.62rem' }}>
+                <div key={label} style={{ display: 'grid', gridTemplateColumns: '48px 1fr 115px 100px', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem' }}>
                   <strong style={{ color: '#0f172a' }}>{label}</strong>
-                  <div style={{ display: 'flex', height: '16px', borderRadius: '3px', overflow: 'hidden', fontSize: '0.56rem', fontWeight: 700, color: '#fff' }}>
+                  <div style={{ display: 'flex', height: '16px', borderRadius: '3px', overflow: 'hidden', fontSize: '0.72rem', fontWeight: 700, color: '#fff' }}>
                     <div style={{ width: `${m.toesPct}%`, backgroundColor: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{m.toesPct.toFixed(1)}</div>
                     <div style={{ width: `${m.metatarsalsPct}%`, backgroundColor: '#f97316', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{m.metatarsalsPct.toFixed(1)}</div>
                     <div style={{ width: `${m.midfootPct}%`, backgroundColor: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{m.midfootPct.toFixed(1)}</div>
                     <div style={{ width: `${m.hindfootPct}%`, backgroundColor: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{m.hindfootPct.toFixed(1)}</div>
                   </div>
                   <div style={{ fontWeight: 700, color: '#0f172a' }}>Contact {m.contactAreaCm2.toFixed(1)} cm²</div>
-                  <div style={{ fontSize: '0.56rem', color: '#64748b', textAlign: 'right' }}>Fore {m.forefootPct.toFixed(1)}% · Rear {m.hindfootPct.toFixed(1)}%</div>
+                  <div style={{ fontSize: '0.72rem', color: '#64748b', textAlign: 'right' }}>Fore {m.forefootPct.toFixed(1)}% · Rear {m.hindfootPct.toFixed(1)}%</div>
                 </div>
               ))}
             </div>
@@ -622,31 +622,31 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* 4 KPI Cards */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.4rem' }}>
               <div style={{ border: '1px solid #cbd5e1', borderLeft: '3px solid #f59e0b', borderRadius: '4px', padding: '0.35rem 0.45rem' }}>
-                <div style={{ fontSize: '0.5rem', fontWeight: 700, color: '#64748b' }}>CONTACT AREA ASYMMETRY</div>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b' }}>CONTACT AREA ASYMMETRY</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>{data.asymmetryPct}%</div>
-                <div style={{ fontSize: '0.54rem', color: '#64748b' }}>{data.asymmetrySide}</div>
+                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{data.asymmetrySide}</div>
               </div>
               <div style={{ border: '1px solid #cbd5e1', borderLeft: '3px solid #f97316', borderRadius: '4px', padding: '0.35rem 0.45rem' }}>
-                <div style={{ fontSize: '0.5rem', fontWeight: 700, color: '#64748b' }}>ARCH CLASSIFICATION</div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>L: {data.left.archLabel.split(' ')[0]} · R: {data.right.archLabel.split(' ')[0]}</div>
-                <div style={{ fontSize: '0.54rem', color: '#64748b' }}>Cavanagh {data.left.archIndex.toFixed(2)} / {data.right.archIndex.toFixed(2)}</div>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b' }}>ARCH CLASSIFICATION</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>L: {data.left.archLabel.split(' ')[0]} · R: {data.right.archLabel.split(' ')[0]}</div>
+                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>Cavanagh {data.left.archIndex.toFixed(2)} / {data.right.archIndex.toFixed(2)}</div>
               </div>
               <div style={{ border: '1px solid #cbd5e1', borderLeft: '3px solid #dc2626', borderRadius: '4px', padding: '0.35rem 0.45rem' }}>
-                <div style={{ fontSize: '0.5rem', fontWeight: 700, color: '#64748b' }}>HIGHEST PRESSURE</div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>{data.highestFoot[0]} · {data.highestRegion}</div>
-                <div style={{ fontSize: '0.54rem', color: '#64748b' }}>Category {data.highestCategory} · focal peak</div>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b' }}>HIGHEST PRESSURE</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>{data.highestFoot[0]} · {data.highestRegion}</div>
+                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>Category {data.highestCategory} · focal peak</div>
               </div>
               <div style={{ border: '1px solid #cbd5e1', borderLeft: '3px solid #0d9488', borderRadius: '4px', padding: '0.35rem 0.45rem' }}>
-                <div style={{ fontSize: '0.5rem', fontWeight: 700, color: '#64748b' }}>LOAD PATTERN</div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>{data.loadPatternTitle}</div>
-                <div style={{ fontSize: '0.54rem', color: '#64748b' }}>{data.loadPatternSubtitle}</div>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b' }}>LOAD PATTERN</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>{data.loadPatternTitle}</div>
+                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{data.loadPatternSubtitle}</div>
               </div>
             </div>
 
             {/* Key Findings */}
             <div style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem 0.6rem' }}>
-              <div style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0d9488', marginBottom: '0.25rem' }}>KEY FINDINGS (AUTOMATIC SUMMARY)</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.18rem', fontSize: '0.6rem', color: '#1e293b' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0d9488', marginBottom: '0.25rem' }}>KEY FINDINGS (AUTOMATIC SUMMARY)</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.18rem', fontSize: '0.76rem', color: '#1e293b' }}>
                 {data.keyFindings.map((f, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: f.tone === 'red' ? '#dc2626' : f.tone === 'amber' ? '#f59e0b' : f.tone === 'teal' ? '#0d9488' : '#64748b', flexShrink: 0 }} />
@@ -718,18 +718,18 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <TealSectionBar title="B FOOT DIAGRAM" />
                 <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ fontSize: '0.54rem', color: '#475569', alignSelf: 'flex-start' }}>
+                  <div style={{ fontSize: '0.70rem', color: '#475569', alignSelf: 'flex-start' }}>
                     <strong>MEASUREMENT DIAGRAM</strong><br />Dimensions in mm
                   </div>
                   <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.25rem 0' }}>
                     {(rightHeatmapUrl || leftHeatmapUrl) && (
                       <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Foot Diagram" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                     )}
-                    <div style={{ position: 'absolute', left: '4px', top: '45%', fontSize: '0.54rem', fontWeight: 800, color: '#0f172a', background: 'rgba(255,255,255,0.85)', padding: '1px 3px', borderRadius: '2px' }}>
+                    <div style={{ position: 'absolute', left: '4px', top: '45%', fontSize: '0.70rem', fontWeight: 800, color: '#0f172a', background: 'rgba(255,255,255,0.85)', padding: '1px 3px', borderRadius: '2px' }}>
                       LEN {data.right.footLengthMm.toFixed(1)}
                     </div>
                   </div>
-                  <div style={{ width: '100%', fontSize: '0.5rem', color: '#64748b' }}>
+                  <div style={{ width: '100%', fontSize: '0.66rem', color: '#64748b' }}>
                     <div style={{ height: '6px', borderRadius: '2px', background: 'linear-gradient(90deg, #1d4ed8, #06b6d4, #22c55e, #f59e0b, #dc2626)' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2px' }}>
                       <span>Low pressure</span>
@@ -779,7 +779,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </tbody>
                 </table>
 
-                <div style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0d9488', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0d9488', textTransform: 'uppercase' }}>
                   PLANTAR REGIONS (area, share of foot contact, peak category)
                 </div>
                 <table className="podoload-report-table">
@@ -826,13 +826,13 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               {([['LEFT FOOT', data.left], ['RIGHT FOOT', data.right]] as [string, FootSideMetrics][]).map(([lbl, side]) => (
                 <div key={lbl} style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem 0.55rem', display: 'grid', gridTemplateColumns: '1fr 115px', gap: '0.4rem', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#64748b' }}>{lbl}</div>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b' }}>{lbl}</div>
                     <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a' }}>{side.archLabel}</div>
-                    <div style={{ fontSize: '0.56rem', color: '#475569' }}>CSI {side.csiPct.toFixed(1)}% · Staheli {side.staheliIndex.toFixed(2)}</div>
-                    <div style={{ fontSize: '0.56rem', color: '#475569' }}>Clarke&apos;s angle {side.clarkeAngleDeg}° · Hallux {side.halluxAngleDeg}°</div>
+                    <div style={{ fontSize: '0.72rem', color: '#475569' }}>CSI {side.csiPct.toFixed(1)}% · Staheli {side.staheliIndex.toFixed(2)}</div>
+                    <div style={{ fontSize: '0.72rem', color: '#475569' }}>Clarke&apos;s angle {side.clarkeAngleDeg}° · Hallux {side.halluxAngleDeg}°</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.54rem', fontWeight: 700, color: '#0f172a', textAlign: 'center' }}>Cavanagh arch index</div>
+                    <div style={{ fontSize: '0.70rem', fontWeight: 700, color: '#0f172a', textAlign: 'center' }}>Cavanagh arch index</div>
                     <ArchIndexScaleBar value={side.archIndex} compact />
                   </div>
                 </div>
@@ -840,7 +840,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </div>
 
             <TealSectionBar title="E AUTOMATIC INTERPRETATION" rightNote="Rule-based, generated from the measurements above" />
-            <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.22rem', fontSize: '0.6rem' }}>
+            <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.22rem', fontSize: '0.76rem' }}>
               {[
                 ['LOAD DISTRIBUTION', '#0d9488', data.interpretation.loadDistribution],
                 ['LEFT ARCH', '#16a34a', data.interpretation.leftArch],
@@ -850,7 +850,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 ['SUGGESTED CONSIDERATIONS', '#0d9488', comments?.trim() || data.interpretation.suggestedConsiderations],
               ].map(([tag, color, txt]) => (
                 <div key={tag} style={{ display: 'grid', gridTemplateColumns: '135px 1fr', gap: '0.4rem', borderLeft: `3px solid ${color}`, paddingLeft: '0.4rem' }}>
-                  <strong style={{ fontSize: '0.54rem', color }}>{tag}</strong>
+                  <strong style={{ fontSize: '0.70rem', color }}>{tag}</strong>
                   <span style={{ color: '#1e293b' }}>{txt}</span>
                 </div>
               ))}
@@ -889,7 +889,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
                     <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '108px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
                       {url && (
                         <img src={url as string} alt={`${lbl} Hallux`} style={{ width: '100%', height: '86px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '2px' }} />
                       )}
@@ -909,13 +909,13 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </tbody>
                 </table>
 
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.56rem' }}>
+                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.72rem' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>EVALUATION CRITERIA (hallux angle)</div>
                   <div><span style={{ color: '#16a34a' }}>●</span> Normal: 0° – 10°</div>
                   <div><span style={{ color: '#eab308' }}>●</span> Mild: 10° – 20°</div>
                   <div><span style={{ color: '#f97316' }}>●</span> Moderate: 20° – 30°</div>
                   <div><span style={{ color: '#dc2626' }}>●</span> Severe: &gt; 30°</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px', fontSize: '0.5rem', fontWeight: 700, color: '#475569' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px', fontSize: '0.66rem', fontWeight: 700, color: '#475569' }}>
                     <span>Egyptian</span><span>Roman</span><span>Greek</span>
                   </div>
                 </div>
@@ -929,7 +929,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
                     <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '132px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
                       {url && (
                         <img src={url as string} alt={`${lbl} Arch`} style={{ width: '100%', height: '112px', objectFit: 'contain' }} />
                       )}
@@ -952,24 +952,24 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </table>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
                     <div>
-                      <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#334155' }}>Left foot - arch index scale</div>
+                      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#334155' }}>Left foot - arch index scale</div>
                       <ArchIndexScaleBar value={data.left.archIndex} compact />
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.52rem', fontWeight: 700, color: '#334155' }}>Right foot - arch index scale</div>
+                      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#334155' }}>Right foot - arch index scale</div>
                       <ArchIndexScaleBar value={data.right.archIndex} compact />
                     </div>
                   </div>
                 </div>
 
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.56rem' }}>
+                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.72rem' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>EVALUATION CRITERIA (arch index)</div>
                   <div><span style={{ color: '#0284c7' }}>●</span> High arch: &lt; 0.21</div>
                   <div><span style={{ color: '#16a34a' }}>●</span> Normal arch: 0.21 – 0.26</div>
                   <div><span style={{ color: '#eab308' }}>●</span> Mild flat foot: 0.26 – 0.28</div>
                   <div><span style={{ color: '#f97316' }}>●</span> Moderate flat foot: 0.28 – 0.30</div>
                   <div><span style={{ color: '#dc2626' }}>●</span> Severe flat foot: &gt; 0.30</div>
-                  <div style={{ fontSize: '0.5rem', color: '#64748b', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px' }}>
                     Arch (navicular) height needs a side view: see H01 on page 4.
                   </div>
                 </div>
@@ -983,7 +983,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
                     <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '96px', display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.52rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f172a' }}>{lbl}</span>
                       {url && (
                         <img src={url as string} alt={`${lbl} Heel`} style={{ width: '100%', height: '76px', objectFit: 'cover', objectPosition: 'bottom center', borderRadius: '2px' }} />
                       )}
@@ -1003,7 +1003,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </tbody>
                 </table>
 
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.56rem' }}>
+                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem 0.45rem', fontSize: '0.72rem' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>EVALUATION CRITERIA (heel slant)</div>
                   <div><span style={{ color: '#16a34a' }}>●</span> Normal: 0° – 4°</div>
                   <div><span style={{ color: '#eab308' }}>●</span> Mild: 4° – 8°</div>
@@ -1016,7 +1016,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* AUTOMATIC INTERPRETATION & RECOMMENDATION */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="AUTOMATIC INTERPRETATION & RECOMMENDATION" />
-              <div style={{ padding: '0.45rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.58rem' }}>
+              <div style={{ padding: '0.45rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.74rem' }}>
                 {[
                   ['Load distribution', '#0d9488', data.interpretation.loadDistribution],
                   ['Left arch', '#16a34a', data.interpretation.leftArch],
@@ -1031,8 +1031,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </div>
                 ))}
                 <div style={{ marginTop: '0.25rem', backgroundColor: '#f0fdfa', border: '1px solid #0d9488', borderRadius: '4px', padding: '0.35rem 0.5rem' }}>
-                  <div style={{ fontSize: '0.56rem', fontWeight: 800, color: '#0d9488' }}>RECOMMENDATION</div>
-                  <div style={{ fontSize: '0.58rem', color: '#0f172a', marginTop: '1px' }}>{comments?.trim() || data.interpretation.recommendation}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0d9488' }}>RECOMMENDATION</div>
+                  <div style={{ fontSize: '0.74rem', color: '#0f172a', marginTop: '1px' }}>{comments?.trim() || data.interpretation.recommendation}</div>
                 </div>
               </div>
             </div>
@@ -1064,7 +1064,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             />
 
             {/* Length Measurement */}
-            <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 136px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
@@ -1088,12 +1088,12 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
                   )}
                 </div>
-                <div style={{ fontSize: '0.5rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>L01–L15 referenced to heel baseline</div>
+                <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>L01–L15 referenced to heel baseline</div>
               </div>
             </div>
 
             {/* Width Measurement */}
-            <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a' }}>Width measurement</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Width measurement</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 136px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
@@ -1117,14 +1117,14 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     <img src={leftHeatmapUrl || rightHeatmapUrl || ''} alt="Width Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
                   )}
                 </div>
-                <div style={{ fontSize: '0.5rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>W01–W09 transverse axis span</div>
+                <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>W01–W09 transverse axis span</div>
               </div>
             </div>
 
             {/* Height & Girth Measurements */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.45rem' }}>
               <div>
-                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>Height measurement</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>Height measurement</div>
                 <table className="podoload-report-table">
                   <thead>
                     <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1144,7 +1144,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </div>
 
               <div>
-                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>Girth & Angle measurements</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>Girth & Angle measurements</div>
                 <table className="podoload-report-table">
                   <thead>
                     <tr><th>ID</th><th>PARAMETER</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1173,7 +1173,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.56rem', color: '#475569' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.72rem', color: '#475569' }}>
               <strong>Source Legend:</strong>
               <SourceBadge source="Measured" />
               <SourceBadge source="Estimated" />
@@ -1208,20 +1208,20 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
               {left3DSnapshot && (
                 <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>LEFT FOOT · 3D VIEW</div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>LEFT FOOT · 3D VIEW</div>
                   <img src={left3DSnapshot} alt="Left 3D Surface" style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }} />
                 </div>
               )}
               {right3DSnapshot && (
                 <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>RIGHT FOOT · 3D VIEW</div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>RIGHT FOOT · 3D VIEW</div>
                   <img src={right3DSnapshot} alt="Right 3D Surface" style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }} />
                 </div>
               )}
             </div>
             {bilateral3DSnapshot && (
               <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>BILATERAL (LEFT &amp; RIGHT) · 3D VIEW</div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>BILATERAL (LEFT &amp; RIGHT) · 3D VIEW</div>
                 <img src={bilateral3DSnapshot} alt="Bilateral 3D Surface" style={{ width: '100%', maxHeight: '240px', objectFit: 'contain' }} />
               </div>
             )}
@@ -1308,19 +1308,19 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
               <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>LEFT FOOT · OUTLINE &amp; DIMENSIONS</div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>LEFT FOOT · OUTLINE &amp; DIMENSIONS</div>
                 {leftHeatmapUrl ? (
                   <img src={leftHeatmapUrl} alt="Left Foot Dimensions" style={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }} />
                 ) : (
-                  <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                 )}
               </div>
               <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>RIGHT FOOT · OUTLINE &amp; DIMENSIONS</div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>RIGHT FOOT · OUTLINE &amp; DIMENSIONS</div>
                 {rightHeatmapUrl ? (
                   <img src={rightHeatmapUrl} alt="Right Foot Dimensions" style={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }} />
                 ) : (
-                  <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                 )}
               </div>
             </div>
