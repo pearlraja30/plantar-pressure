@@ -1,5 +1,6 @@
 import React from 'react';
 import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '../../services/reportMetricsService';
+import { dbService } from '../../services/dbService';
 import { ClinicalCategory } from '../../types';
 
 export interface ReportPagesProps {
@@ -87,47 +88,61 @@ const PageHeader: React.FC<{
   reportNumber: string;
   pageNum: number;
   totalPages: number;
-}> = ({ title, subtitle, clinicName, clinicContact, logoUrl, reportNumber, pageNum, totalPages }) => (
-  <div
-    style={{
-      backgroundColor: '#0b192c',
-      color: '#ffffff',
-      padding: '0.55rem 0.85rem',
-      borderBottom: '3px solid #0d9488',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: '0.75rem',
-    }}
-  >
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
-      {logoUrl && (
-        <img
-          src={logoUrl}
-          alt="Clinic Logo"
-          style={{ maxHeight: '32px', maxWidth: '56px', objectFit: 'contain', background: '#fff', borderRadius: '4px', padding: '2px' }}
-        />
-      )}
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: '0.96rem', fontWeight: 800, letterSpacing: '0.02em', lineHeight: 1.15 }}>
-          {title}
+}> = ({ title, subtitle, clinicName, clinicContact, logoUrl, pageNum, totalPages }) => {
+  const clinicalCfg = dbService.getSettingsSync().clinical;
+  const hdrFont = clinicalCfg?.reportHeaderFont || 'helvetica';
+  const hdrSizePt = clinicalCfg?.reportHeaderFontSizePt || 11;
+  const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
+  const fontFamily =
+    hdrFont === 'times'
+      ? 'Georgia, "Times New Roman", serif'
+      : hdrFont === 'courier'
+        ? '"Courier New", monospace'
+        : 'system-ui, -apple-system, sans-serif';
+  const fontWeight = hdrStyle.includes('bold') ? 800 : 500;
+  const fontStyle = hdrStyle.includes('italic') ? 'italic' : 'normal';
+  return (
+    <div
+      style={{
+        backgroundColor: '#0b192c',
+        color: '#ffffff',
+        padding: '0.55rem 0.85rem',
+        borderBottom: '3px solid #0d9488',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: '0.75rem',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+        {logoUrl && (
+          <img
+            src={logoUrl}
+            alt="Clinic Logo"
+            style={{ maxHeight: '32px', maxWidth: '56px', objectFit: 'contain', background: '#fff', borderRadius: '4px', padding: '2px' }}
+          />
+        )}
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily, fontSize: `${(hdrSizePt / 13.5).toFixed(2)}rem`, fontWeight, fontStyle, letterSpacing: '0.02em', lineHeight: 1.15 }}>
+            {title}
+          </div>
+          <div style={{ fontSize: '0.6rem', color: '#94a3b8', marginTop: '2px' }}>{subtitle}</div>
         </div>
-        <div style={{ fontSize: '0.6rem', color: '#94a3b8', marginTop: '2px' }}>{subtitle}</div>
+      </div>
+      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff' }}>
+          {clinicName || 'Technomind Healthcare Systems'}
+        </div>
+        {clinicContact && (
+          <div style={{ fontSize: '0.56rem', color: '#94a3b8' }}>{clinicContact}</div>
+        )}
+        <div style={{ fontSize: '0.6rem', color: '#2dd4bf', fontWeight: 700, marginTop: '1px' }}>
+          Page {pageNum} of {totalPages}
+        </div>
       </div>
     </div>
-    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff' }}>
-        {clinicName || 'Technomind Healthcare Systems'}
-      </div>
-      {clinicContact && (
-        <div style={{ fontSize: '0.56rem', color: '#94a3b8' }}>{clinicContact}</div>
-      )}
-      <div style={{ fontSize: '0.6rem', color: '#2dd4bf', fontWeight: 700, marginTop: '1px' }}>
-        Report No. {reportNumber} · Page {pageNum} of {totalPages}
-      </div>
-    </div>
-  </div>
-);
+  );
+};
 
 const PageFooter: React.FC<{
   operatorName: string;
@@ -496,10 +511,10 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
-                    <div style={{ position: 'absolute', top: '4px', left: '6px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
-                      HIGH IMPRESSION: {data.left.peakRegion} ({data.left.peakCategory})
-                    </div>
+                  </div>
+                  <div style={{ marginTop: '4px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 6px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
+                    HIGH IMPRESSION: {data.left.peakRegion}
                   </div>
                 </div>
 
@@ -515,10 +530,10 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     ) : (
                       <span style={{ fontSize: '0.62rem', color: '#64748b' }}>Not Scanned</span>
                     )}
-                    <div style={{ position: 'absolute', top: '4px', right: '6px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 5px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
-                      HIGH IMPRESSION: {data.right.peakRegion} ({data.right.peakCategory})
-                    </div>
+                  </div>
+                  <div style={{ marginTop: '4px', backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #eab308', borderRadius: '3px', padding: '2px 6px', fontSize: '0.54rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '999px', border: '2px solid #eab308', backgroundColor: '#ffffff' }} />
+                    HIGH IMPRESSION: {data.right.peakRegion}
                   </div>
                 </div>
 

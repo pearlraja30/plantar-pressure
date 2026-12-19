@@ -5926,8 +5926,9 @@ it("Enforces Two-Tier Header Architecture, Clean Scanner Naming & Bounded Cell T
   // 1. Two-Tier Header Architecture Verification (Zero Y-Collision)
   // Dark Navy Header with Title & Subtitle on Left and Clinic Name & Report/Page on Right
   expect(pdfSource.includes("const drawHeader = (pageNum: number, title: string)")).toBe(true);
-  expect(pdfSource.includes("drawSafeCellText(doc, title, margin, 10, 118)")).toBe(true);
-  expect(pdfSource.includes("doc.text(`Report No. ${reportNumber} · Page ${pageNum} of ${totalPages}`")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, title, margin, 10, 128)")).toBe(true);
+  expect(pdfSource.includes("doc.text(`Page ${pageNum} of ${totalPages}`")).toBe(true);
+  expect(pdfSource.includes("reportHeaderFontSizePt")).toBe(true);
   expect(pdfSource.includes("buildComprehensive4PagePdf")).toBe(true);
 
   // 2. Scanner Hardware String Cleansing (cleanScannerModelName)

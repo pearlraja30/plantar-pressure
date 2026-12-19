@@ -300,6 +300,9 @@ export interface SystemSettings {
     defaultTechnician: string;
     hospitalId?: string;
     role?: 'admin' | 'doctor' | 'technician';
+    reportHeaderFont?: 'helvetica' | 'times' | 'courier';
+    reportHeaderFontSizePt?: number;
+    reportHeaderFontStyle?: 'bold' | 'normal' | 'italic' | 'bolditalic';
   };
   stationSecurity?: {
     allowStationAdminLogin?: boolean; // Default false on native kiosks (.exe, .apk, .ipa), true in browser

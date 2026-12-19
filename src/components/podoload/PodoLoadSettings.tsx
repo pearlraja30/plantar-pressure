@@ -129,6 +129,15 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
   const [hospitalFooter, setHospitalFooter] = useState(activeHospital?.footerText || '');
   const [defaultDoctor, setDefaultDoctor] = useState(activeHospital?.defaultDoctor || 'Dr. Specialist');
   const [defaultTechnician, setDefaultTechnician] = useState(activeHospital?.defaultTechnician || '');
+  const [reportHeaderFont, setReportHeaderFont] = useState<'helvetica' | 'times' | 'courier'>(
+    dbService.getSettingsSync().clinical?.reportHeaderFont || 'helvetica'
+  );
+  const [reportHeaderFontSizePt, setReportHeaderFontSizePt] = useState<number>(
+    dbService.getSettingsSync().clinical?.reportHeaderFontSizePt || 11
+  );
+  const [reportHeaderFontStyle, setReportHeaderFontStyle] = useState<'bold' | 'normal' | 'italic' | 'bolditalic'>(
+    dbService.getSettingsSync().clinical?.reportHeaderFontStyle || 'bold'
+  );
   const [brandingSaveSuccess, setBrandingSaveSuccess] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -173,6 +182,9 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
       clinicFooterText: hospitalFooter,
       defaultDoctor,
       defaultTechnician,
+      reportHeaderFont,
+      reportHeaderFontSizePt,
+      reportHeaderFontStyle,
     };
     await dbService.saveSettings(currSettings);
 
@@ -875,6 +887,47 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                         onChange={(e) => setDefaultTechnician(e.target.value)}
                         placeholder="Clinical Technician"
                       />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.5rem', marginTop: '0.6rem' }}>
+                    <div>
+                      <label className="podoload-label">Report Header Font</label>
+                      <select
+                        className="podoload-input"
+                        value={reportHeaderFont}
+                        onChange={(e) => setReportHeaderFont(e.target.value as 'helvetica' | 'times' | 'courier')}
+                      >
+                        <option value="helvetica">Sans-serif (Helvetica)</option>
+                        <option value="times">Serif (Times)</option>
+                        <option value="courier">Monospace (Courier)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="podoload-label">Header Font Size</label>
+                      <select
+                        className="podoload-input"
+                        value={reportHeaderFontSizePt}
+                        onChange={(e) => setReportHeaderFontSizePt(Number(e.target.value))}
+                      >
+                        <option value={10}>10 pt (Compact)</option>
+                        <option value={11}>11 pt (Default)</option>
+                        <option value={12}>12 pt (Medium)</option>
+                        <option value={13}>13 pt (Large)</option>
+                        <option value={14}>14 pt (Extra Large)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="podoload-label">Header Font Style</label>
+                      <select
+                        className="podoload-input"
+                        value={reportHeaderFontStyle}
+                        onChange={(e) => setReportHeaderFontStyle(e.target.value as 'bold' | 'normal' | 'italic' | 'bolditalic')}
+                      >
+                        <option value="bold">Bold</option>
+                        <option value="normal">Regular</option>
+                        <option value="italic">Italic</option>
+                        <option value="bolditalic">Bold Italic</option>
+                      </select>
                     </div>
                   </div>
                 </div>

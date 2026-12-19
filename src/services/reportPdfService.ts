@@ -2,6 +2,7 @@
 import jsPDF from 'jspdf';
 import { AnalysisCase, ClinicalCategory, Patient } from '../types';
 import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMetricsService';
+import { dbService } from './dbService';
 
 /**
  * Safely adds an image to jsPDF document with automatic format inference (PNG/JPEG/WEBP)
@@ -379,10 +380,15 @@ async function buildComprehensive4PagePdf(
     doc.setFillColor(13, 148, 136);
     doc.rect(0, 21, pageWidth, 1.4, 'F');
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
+    const clinicalCfg = dbService.getSettingsSync().clinical;
+    const hdrFont = clinicalCfg?.reportHeaderFont || 'helvetica';
+    const hdrSizePt = clinicalCfg?.reportHeaderFontSizePt || 11;
+    const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
+
+    doc.setFont(hdrFont, hdrStyle);
+    doc.setFontSize(hdrSizePt);
     doc.setTextColor(255, 255, 255);
-    drawSafeCellText(doc, title, margin, 10, 118);
+    drawSafeCellText(doc, title, margin, 10, 128);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
@@ -397,7 +403,7 @@ async function buildComprehensive4PagePdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(45, 212, 191);
-    doc.text(`Report No. ${reportNumber} · Page ${pageNum} of ${totalPages}`, pageWidth - margin, 15.5, { align: 'right' });
+    doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin, 15.5, { align: 'right' });
   };
 
   const drawFooter = (pageNum: number) => {
@@ -532,8 +538,8 @@ async function buildComprehensive4PagePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(5.4);
   doc.setTextColor(133, 77, 14);
-  doc.text(`HIGH IMPRESSION: ${data.left.peakRegion} (${data.left.peakCategory})`, margin + 33, y + 120.7);
-  doc.text(`HIGH IMPRESSION: ${data.right.peakRegion} (${data.right.peakCategory})`, margin + 99, y + 120.7);
+  doc.text(`HIGH IMPRESSION: ${data.left.peakRegion}`, margin + 33, y + 120.7);
+  doc.text(`HIGH IMPRESSION: ${data.right.peakRegion}`, margin + 99, y + 120.7);
 
   // Pressure intensity bar (clean intensity labels without C1-C6 tags)
   const barX = pageWidth - margin - 26;
