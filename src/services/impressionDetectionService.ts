@@ -244,16 +244,28 @@ export async function detectAndCropImpression(
               }
             }
             const preBridgePolys = traceAllOutlines(cleaned, ow, oh);
-            // 3. In the upper 38% (toes & inter-toe sulcus only), close sulcus gaps so all 5 toes + foot form ONE contour
+            // 3. Pad binary mask by (toeBridgeR + 2) zeros on all 4 sides so closing never clips or sticks to borders
             const toeBridgeR = Math.max(10, Math.round(oh * learned.learnedToeBridgeRatio));
-            const toeClosed = morphologicalCloseDisk(cleaned, ow, oh, toeBridgeR);
-            for (let y = 0; y <= toeCutY && y < oh; y++) {
-              const row = y * ow;
+            const mPad = toeBridgeR + 2;
+            const pw = ow + mPad * 2;
+            const ph = oh + mPad * 2;
+            const paddedClean = new Uint8Array(pw * ph);
+            for (let y = 0; y < oh; y++) {
+              const srcRow = y * ow;
+              const dstRow = (y + mPad) * pw + mPad;
               for (let x = 0; x < ow; x++) {
-                cleaned[row + x] = toeClosed[row + x];
+                paddedClean[dstRow + x] = cleaned[srcRow + x];
               }
             }
-            const rawPolys = traceAllOutlines(cleaned, ow, oh);
+            const toeClosedPadded = morphologicalCloseDisk(paddedClean, pw, ph, toeBridgeR);
+            const paddedToeCutY = toeCutY + mPad;
+            for (let y = 0; y <= paddedToeCutY && y < ph; y++) {
+              const row = y * pw;
+              for (let x = 0; x < pw; x++) {
+                paddedClean[row + x] = toeClosedPadded[row + x];
+              }
+            }
+            const rawPolys = traceAllOutlines(paddedClean, pw, ph);
             let largestPoly = rawPolys[0] || [];
             for (let pi = 1; pi < rawPolys.length; pi++) {
               if (rawPolys[pi].length > largestPoly.length) {
@@ -263,8 +275,8 @@ export async function detectAndCropImpression(
             if (largestPoly.length >= 20) {
               outlinePolygons = [
                 smoothClosedPolygon(largestPoly, 3).map((pt) => ({
-                  x: Number(((pt.x / ow) * 100).toFixed(2)),
-                  y: Number(((pt.y / oh) * 100).toFixed(2)),
+                  x: Number((Math.max(0, Math.min(100, ((pt.x - mPad) / ow) * 100))).toFixed(2)),
+                  y: Number((Math.max(0, Math.min(100, ((pt.y - mPad) / oh) * 100))).toFixed(2)),
                 })),
               ];
             }
