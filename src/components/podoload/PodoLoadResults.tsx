@@ -696,7 +696,7 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
               <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--podo-card-title)' }}>
                 PIXEL INTENSITY DISTRIBUTION
               </span>
-              <span style={{ fontSize: '0.65rem', color: '#657e84', fontWeight: 600 }}>C1 (Low) → C6 (Peak)</span>
+              <span style={{ fontSize: '0.65rem', color: '#657e84', fontWeight: 600 }}>Low → Peak</span>
             </div>
 
             {activeCategories.length > 0 ? (
@@ -727,11 +727,8 @@ export const PodoLoadResults: React.FC<PodoLoadResultsProps> = ({
                             borderRadius: '3px 3px 0 0',
                             transition: 'height 0.3s ease',
                           }}
-                          title={`${cat.category}: ${cat.percentage}% (${cat.areaMm2} mm²)`}
+                          title={`${cat.percentage}% (${cat.areaMm2} mm²)`}
                         />
-                        <span style={{ fontSize: '0.62rem', color: '#64748b', fontWeight: 700, marginTop: '3px' }}>
-                          {cat.category}
-                        </span>
                       </div>
                     );
                   })}
