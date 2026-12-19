@@ -203,9 +203,11 @@ export async function detectAndCropImpression(
             const baseClosed = morphologicalCloseDisk(inkBin, ow, oh, 2);
             // 2. Strip thin horizontal/vertical paper/scanner lines (even touching the heel) & stray specks
             const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, 2);
-            // 3. In the upper 48% (toes & forefoot), close inter-toe sulcus gaps (r = 7) so all 5 toes + foot form ONE unified outline
-            const toeClosed = morphologicalCloseDisk(cleaned, ow, oh, 7);
-            const toeCutY = Math.round(oRes.minY + 0.48 * Math.max(1, oRes.maxY - oRes.minY));
+            // 3. In the upper 52% (toes & forefoot), close inter-toe sulcus gaps (r ~ 4.5% of oh, ~14px)
+            // so all 5 toes + forefoot + arch + heel always form ONE single continuous outline
+            const toeBridgeR = Math.max(10, Math.round(oh * 0.045));
+            const toeClosed = morphologicalCloseDisk(cleaned, ow, oh, toeBridgeR);
+            const toeCutY = Math.round(oRes.minY + 0.52 * Math.max(1, oRes.maxY - oRes.minY));
             for (let y = 0; y <= toeCutY && y < oh; y++) {
               const row = y * ow;
               for (let x = 0; x < ow; x++) {
@@ -213,15 +215,20 @@ export async function detectAndCropImpression(
               }
             }
             const rawPolys = traceAllOutlines(cleaned, ow, oh);
-            const maxPolyLen = rawPolys.reduce((m, p) => Math.max(m, p.length), 0);
-            outlinePolygons = rawPolys
-              .filter((poly) => poly.length >= 20 && poly.length >= maxPolyLen * 0.25)
-              .map((poly) =>
-                smoothClosedPolygon(poly, 2).map((pt) => ({
+            let largestPoly = rawPolys[0] || [];
+            for (let pi = 1; pi < rawPolys.length; pi++) {
+              if (rawPolys[pi].length > largestPoly.length) {
+                largestPoly = rawPolys[pi];
+              }
+            }
+            if (largestPoly.length >= 20) {
+              outlinePolygons = [
+                smoothClosedPolygon(largestPoly, 2).map((pt) => ({
                   x: Number(((pt.x / ow) * 100).toFixed(2)),
                   y: Number(((pt.y / oh) * 100).toFixed(2)),
-                }))
-              );
+                })),
+              ];
+            }
           }
         }
       } catch {
