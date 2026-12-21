@@ -3,6 +3,7 @@ import jsPDF from 'jspdf';
 import { AnalysisCase, ClinicalCategory, Patient } from '../types';
 import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMetricsService';
 import { cropFootZoneDataUrl } from './imageProcessingService';
+import { renderRawImpressionWithOutline } from './impressionDetectionService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/lengthMeasurementReferenceDataUrl';
 import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/widthMeasurementReferenceDataUrl';
@@ -268,7 +269,7 @@ function append3DSurfacePage(
   drawFooter(totalPages);
 }
 
-function appendDimensionsSummaryPage(
+async function appendDimensionsSummaryPage(
   doc: jsPDF,
   drawHeader: (pageNum: number, title: string) => void,
   drawFooter: (pageNum: number) => void,
@@ -336,8 +337,9 @@ function appendDimensionsSummaryPage(
   const imgBoxH = 94;
   const lImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
   const rImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
-  const lRawImg = leftCase?.rawScanDataUrl || '';
-  const rRawImg = rightCase?.rightRawScanDataUrl || (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') || '';
+  const lRawImg = leftCase?.rawScanDataUrl ? await renderRawImpressionWithOutline(leftCase.rawScanDataUrl) : '';
+  const rawRightSrc = rightCase?.rightRawScanDataUrl || (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') || '';
+  const rRawImg = rawRightSrc ? await renderRawImpressionWithOutline(rawRightSrc) : '';
 
   const drawDimImageRow = (rowY: number, leftTitle: string, leftSrc: string, rightTitle: string, rightSrc: string) => {
     [
@@ -1232,7 +1234,7 @@ async function buildComprehensive4PagePdf(
 
   // ==================== OPTIONAL DIMENSIONS REPORT PAGE ====================
   if (hasDim) {
-    appendDimensionsSummaryPage(doc, drawHeader, drawFooter, totalPages, leftCase, rightCase, data);
+    await appendDimensionsSummaryPage(doc, drawHeader, drawFooter, totalPages, leftCase, rightCase, data);
   }
 
   return doc;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '../../services/reportMetricsService';
 import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
+import { renderRawImpressionWithOutline } from '../../services/impressionDetectionService';
 import { dbService } from '../../services/dbService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/lengthMeasurementReferenceDataUrl';
@@ -438,6 +439,35 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     bilateral3DSnapshot,
     visiblePage = 'all',
   } = props;
+
+  const [leftRawOutlined, setLeftRawOutlined] = useState<string | null>(leftRawUrl ?? null);
+  const [rightRawOutlined, setRightRawOutlined] = useState<string | null>(rightRawUrl ?? null);
+
+  useEffect(() => {
+    let active = true;
+    if (!leftRawUrl) {
+      setLeftRawOutlined(null);
+      return;
+    }
+    setLeftRawOutlined(leftRawUrl);
+    renderRawImpressionWithOutline(leftRawUrl).then((out) => {
+      if (active) setLeftRawOutlined(out);
+    });
+    return () => { active = false; };
+  }, [leftRawUrl]);
+
+  useEffect(() => {
+    let active = true;
+    if (!rightRawUrl) {
+      setRightRawOutlined(null);
+      return;
+    }
+    setRightRawOutlined(rightRawUrl);
+    renderRawImpressionWithOutline(rightRawUrl).then((out) => {
+      if (active) setRightRawOutlined(out);
+    });
+    return () => { active = false; };
+  }, [rightRawUrl]);
 
   const totalPages = include3dInPrint ? 5 : 4;
   const showPage = (n: number) => visiblePage === 'all' || visiblePage === n;
@@ -1416,16 +1446,16 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
               <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', textAlign: 'center', background: '#ffffff' }}>
                 <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>LEFT FOOT · CAPTURED IMPRESSION</div>
-                {leftRawUrl ? (
-                  <img src={leftRawUrl} alt="Left Foot Captured Impression" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
+                {leftRawOutlined ? (
+                  <img src={leftRawOutlined} alt="Left Foot Captured Impression" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
                 ) : (
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                 )}
               </div>
               <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', textAlign: 'center', background: '#ffffff' }}>
                 <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>RIGHT FOOT · CAPTURED IMPRESSION</div>
-                {rightRawUrl ? (
-                  <img src={rightRawUrl} alt="Right Foot Captured Impression" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
+                {rightRawOutlined ? (
+                  <img src={rightRawOutlined} alt="Right Foot Captured Impression" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
                 ) : (
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                 )}

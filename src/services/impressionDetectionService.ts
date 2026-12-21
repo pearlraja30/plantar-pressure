@@ -312,3 +312,56 @@ export async function detectAndCropImpression(
     img.src = sourceUrl;
   });
 }
+
+/**
+ * Renders the detected foot outline (#0d9488) directly onto a raw captured impression data URL.
+ */
+export async function renderRawImpressionWithOutline(rawDataUrl: string): Promise<string> {
+  if (!rawDataUrl || typeof document === 'undefined') return rawDataUrl;
+  try {
+    const res = await detectAndCropImpression(rawDataUrl, 12);
+    const baseUrl = res.hasImpression ? res.croppedDataUrl : rawDataUrl;
+    if (!res.outlinePolygons || res.outlinePolygons.length === 0) return baseUrl;
+
+    return await new Promise<string>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve(baseUrl);
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(baseUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.04)';
+        ctx.strokeStyle = '#0d9488';
+        ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.006));
+        ctx.lineJoin = 'round';
+        for (const poly of res.outlinePolygons!) {
+          if (poly.length < 3) continue;
+          ctx.beginPath();
+          ctx.moveTo((poly[0].x / 100) * w, (poly[0].y / 100) * h);
+          for (let i = 1; i < poly.length; i++) {
+            ctx.lineTo((poly[i].x / 100) * w, (poly[i].y / 100) * h);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(baseUrl);
+      img.src = baseUrl;
+    });
+  } catch {
+    return rawDataUrl;
+  }
+}
