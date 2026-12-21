@@ -6,6 +6,7 @@ import { cropFootZoneDataUrl } from './imageProcessingService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/lengthMeasurementReferenceDataUrl';
 import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/widthMeasurementReferenceDataUrl';
+import { HEIGHT_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/heightMeasurementReferenceDataUrl';
 import { dbService } from './dbService';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -1157,6 +1158,7 @@ async function buildComprehensive4PagePdf(
     '[Width Reference Diagram]'
   );
 
+  const heightStartY = y;
   drawParamTable(
     'Height measurement',
     [
@@ -1170,7 +1172,18 @@ async function buildComprehensive4PagePdf(
       ['H08', 'Medial malleolus lower-edge height', data.left.heights.H08, data.right.heights.H08, 'Manual'],
     ],
     'mm',
-    contentWidth
+    contentWidth - 62
+  );
+
+  // Side diagram for Height — sized to fill the full right-hand space beside H01–H08
+  safeAddImageToDoc(
+    doc,
+    HEIGHT_MEASUREMENT_REFERENCE_DATA_URL,
+    pageWidth - margin - 60,
+    heightStartY + 1,
+    60,
+    Math.max(36, y - heightStartY - 4),
+    '[Height Reference Diagram]'
   );
 
   drawParamTable(
