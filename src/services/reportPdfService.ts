@@ -975,12 +975,12 @@ async function buildComprehensive4PagePdf(
     rightToeImg
   );
 
-  // Exact Toe Type Reference Cards: Egyptian (Left), Roman (Center), Greek (Right)
+  // Exact Toe Type Reference Cards: Egyptian (Left +1cm), Roman (Center), Greek (Right -1cm)
   const toeCardH = 26;
   const toeCardW = 22;
-  safeAddImageToDoc(doc, EGYPTIAN_TOE_DATA_URL, margin + 2, y, toeCardW, toeCardH, '[Egyptian Toe]');
+  safeAddImageToDoc(doc, EGYPTIAN_TOE_DATA_URL, margin + 12, y, toeCardW, toeCardH, '[Egyptian Toe]');
   safeAddImageToDoc(doc, ROMAN_TOE_DATA_URL, margin + (contentWidth - toeCardW) / 2, y, toeCardW, toeCardH, '[Roman Toe]');
-  safeAddImageToDoc(doc, GREEK_TOE_DATA_URL, pageWidth - margin - toeCardW - 2, y, toeCardW, toeCardH, '[Greek Toe]');
+  safeAddImageToDoc(doc, GREEK_TOE_DATA_URL, pageWidth - margin - toeCardW - 12, y, toeCardW, toeCardH, '[Greek Toe]');
   y += toeCardH + 2.5;
 
   drawPage3Block(

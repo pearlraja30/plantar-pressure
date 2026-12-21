@@ -26,7 +26,7 @@ const stripCategoryCodes = (text: string): string =>
 
 const ToeTypeReferenceStrip: React.FC = () => {
   return (
-    <div style={{ padding: '0.35rem 0.5rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+    <div style={{ padding: '0.35rem 2.25rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
       <img
         src={EGYPTIAN_TOE_DATA_URL}
         alt="Egyptian Toe"
