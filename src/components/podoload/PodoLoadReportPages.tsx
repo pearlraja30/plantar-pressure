@@ -3,6 +3,7 @@ import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '
 import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
 import { dbService } from '../../services/dbService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
+import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/lengthMeasurementReferenceDataUrl';
 import { ClinicalCategory } from '../../types';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -1157,9 +1158,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </table>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.45rem', height: '100%', boxSizing: 'border-box' }}>
                 <div style={{ width: '100%', height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
-                  {(rightHeatmapUrl || leftHeatmapUrl) && (
-                    <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
-                  )}
+                  <img src={LENGTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '210px', objectFit: 'contain' }} />
                 </div>
                 <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>L01–L15 referenced to heel baseline</div>
               </div>
