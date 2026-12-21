@@ -5,6 +5,7 @@ import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMe
 import { cropFootZoneDataUrl } from './imageProcessingService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/lengthMeasurementReferenceDataUrl';
+import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/widthMeasurementReferenceDataUrl';
 import { dbService } from './dbService';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -1118,6 +1119,7 @@ async function buildComprehensive4PagePdf(
   // Side diagram for Length
   safeAddImageToDoc(doc, LENGTH_MEASUREMENT_REFERENCE_DATA_URL, pageWidth - margin - 35, 42, 35, 56, '[Length Reference Diagram]');
 
+  const widthStartY = y;
   drawParamTable(
     'Width measurement',
     [
@@ -1133,6 +1135,17 @@ async function buildComprehensive4PagePdf(
     ],
     'mm',
     contentWidth - 36
+  );
+
+  // Side diagram for Width
+  safeAddImageToDoc(
+    doc,
+    WIDTH_MEASUREMENT_REFERENCE_DATA_URL,
+    pageWidth - margin - 34,
+    widthStartY + 2,
+    33,
+    Math.max(36, y - widthStartY - 5),
+    '[Width Reference Diagram]'
   );
 
   drawParamTable(
