@@ -7,6 +7,7 @@ import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '.
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/lengthMeasurementReferenceDataUrl';
 import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/widthMeasurementReferenceDataUrl';
 import { HEIGHT_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/heightMeasurementReferenceDataUrl';
+import { GIRTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/girthMeasurementReferenceDataUrl';
 import { dbService } from './dbService';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -1186,6 +1187,7 @@ async function buildComprehensive4PagePdf(
     '[Height Reference Diagram]'
   );
 
+  const girthStartY = y;
   drawParamTable(
     'Girth & Angle measurements',
     [
@@ -1201,7 +1203,18 @@ async function buildComprehensive4PagePdf(
       ['A04', "Clarke's arch angle (°)", data.left.angles.A04, data.right.angles.A04, 'Measured'],
     ],
     'mm / °',
-    contentWidth
+    contentWidth - 62
+  );
+
+  // Side diagram for Girth & Angle — sized to fill the full right-hand space beside G01–A04
+  safeAddImageToDoc(
+    doc,
+    GIRTH_MEASUREMENT_REFERENCE_DATA_URL,
+    pageWidth - margin - 60,
+    girthStartY + 1,
+    60,
+    Math.max(42, y - girthStartY - 4),
+    '[Girth Reference Diagram]'
   );
 
   drawFooter(4);

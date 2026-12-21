@@ -6,6 +6,7 @@ import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '.
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/lengthMeasurementReferenceDataUrl';
 import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/widthMeasurementReferenceDataUrl';
 import { HEIGHT_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/heightMeasurementReferenceDataUrl';
+import { GIRTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/girthMeasurementReferenceDataUrl';
 import { ClinicalCategory } from '../../types';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -1221,8 +1222,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </div>
 
             {/* Girth & Angle Measurements */}
-            <div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', marginBottom: '2px' }}>Girth &amp; Angle measurements</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Girth &amp; Angle measurements</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 235px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                   <thead>
                     <tr><th>ID</th><th>PARAMETER</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1248,7 +1249,13 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     ))}
                   </tbody>
                 </table>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem', height: '100%', boxSizing: 'border-box' }}>
+                <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
+                  <img src={GIRTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Girth Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '240px', objectFit: 'contain' }} />
+                </div>
+                <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>G01–G06 circumferential girths</div>
               </div>
+            </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.72rem', color: '#475569' }}>
               <strong>Source Legend:</strong>
