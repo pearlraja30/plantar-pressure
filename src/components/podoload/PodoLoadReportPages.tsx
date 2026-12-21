@@ -101,6 +101,8 @@ export interface ReportPagesProps {
   comments: string;
   leftHeatmapUrl: string | null;
   rightHeatmapUrl: string | null;
+  leftRawUrl?: string | null;
+  rightRawUrl?: string | null;
   leftConfidence?: number;
   rightConfidence?: number;
   include3dInPrint?: boolean;
@@ -426,6 +428,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     comments,
     leftHeatmapUrl,
     rightHeatmapUrl,
+    leftRawUrl,
+    rightRawUrl,
     leftConfidence,
     rightConfidence,
     include3dInPrint,
@@ -1391,18 +1395,37 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </table>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
-              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>LEFT FOOT · OUTLINE &amp; DIMENSIONS</div>
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>LEFT FOOT · OUTLINE &amp; DIMENSIONS</div>
                 {leftHeatmapUrl ? (
-                  <img src={leftHeatmapUrl} alt="Left Foot Dimensions" style={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }} />
+                  <img src={leftHeatmapUrl} alt="Left Foot Dimensions" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
                 ) : (
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                 )}
               </div>
-              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.3rem' }}>RIGHT FOOT · OUTLINE &amp; DIMENSIONS</div>
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>RIGHT FOOT · OUTLINE &amp; DIMENSIONS</div>
                 {rightHeatmapUrl ? (
-                  <img src={rightHeatmapUrl} alt="Right Foot Dimensions" style={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }} />
+                  <img src={rightHeatmapUrl} alt="Right Foot Dimensions" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
+                ) : (
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>LEFT FOOT · CAPTURED IMPRESSION</div>
+                {leftRawUrl ? (
+                  <img src={leftRawUrl} alt="Left Foot Captured Impression" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
+                ) : (
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
+                )}
+              </div>
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>RIGHT FOOT · CAPTURED IMPRESSION</div>
+                {rightRawUrl ? (
+                  <img src={rightRawUrl} alt="Right Foot Captured Impression" style={{ width: '100%', maxHeight: '190px', objectFit: 'contain' }} />
                 ) : (
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                 )}

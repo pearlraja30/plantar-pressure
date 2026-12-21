@@ -957,6 +957,8 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
             comments={deduplicateSentences(savedComments)}
             leftHeatmapUrl={leftImg ?? null}
             rightHeatmapUrl={rightImg ?? null}
+            leftRawUrl={leftRawScan ?? null}
+            rightRawUrl={rightRawScan ?? null}
             leftConfidence={leftAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
             rightConfidence={rightAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
             include3dInPrint={include3dInPrint}

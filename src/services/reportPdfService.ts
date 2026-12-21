@@ -333,24 +333,31 @@ function appendDimensionsSummaryPage(
 
   curY += 6;
   const imgBoxW = (contentWidth - 8) / 2;
-  const imgBoxH = 128;
+  const imgBoxH = 94;
   const lImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
   const rImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
+  const lRawImg = leftCase?.rawScanDataUrl || '';
+  const rRawImg = rightCase?.rightRawScanDataUrl || (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') || '';
 
-  [
-    ['LEFT FOOT · OUTLINE & DIMENSIONS', lImg, margin],
-    ['RIGHT FOOT · OUTLINE & DIMENSIONS', rImg, margin + imgBoxW + 8],
-  ].forEach(([label, src, xPos]) => {
-    const bx = xPos as number;
-    doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(bx, curY, imgBoxW, imgBoxH, 2, 2, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(label as string, bx + imgBoxW / 2, curY + 6, { align: 'center' });
-    if (src) safeAddImageToDoc(doc, src as string, bx + 6, curY + 10, imgBoxW - 12, imgBoxH - 14);
-  });
+  const drawDimImageRow = (rowY: number, leftTitle: string, leftSrc: string, rightTitle: string, rightSrc: string) => {
+    [
+      [leftTitle, leftSrc, margin],
+      [rightTitle, rightSrc, margin + imgBoxW + 8],
+    ].forEach(([label, src, xPos]) => {
+      const bx = xPos as number;
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(bx, rowY, imgBoxW, imgBoxH, 2, 2, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(label as string, bx + imgBoxW / 2, rowY + 5.5, { align: 'center' });
+      if (src) safeAddImageToDoc(doc, src as string, bx + 6, rowY + 9, imgBoxW - 12, imgBoxH - 12);
+    });
+  };
+
+  drawDimImageRow(curY, 'LEFT FOOT · OUTLINE & DIMENSIONS', lImg, 'RIGHT FOOT · OUTLINE & DIMENSIONS', rImg);
+  drawDimImageRow(curY + imgBoxH + 4, 'LEFT FOOT · CAPTURED IMPRESSION', lRawImg, 'RIGHT FOOT · CAPTURED IMPRESSION', rRawImg);
 
   drawFooter(pageNum);
 }
