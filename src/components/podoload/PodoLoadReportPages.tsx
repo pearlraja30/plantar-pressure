@@ -24,15 +24,19 @@ const stripCategoryCodes = (text: string): string =>
     .replace(/\bC5\b/g, 'High')
     .replace(/\bC6\b/g, 'Very high');
 
-const ToeTypeReferenceStrip: React.FC = () => (
-  <div style={{ padding: '0.3rem 0.45rem 0.4rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: 'center' }}>
-    <img
-      src={TOE_TYPES_REFERENCE_DATA_URL}
-      alt="Egyptian Toe, Roman Toe, and Greek Toe Reference"
-      style={{ width: '100%', maxHeight: '105px', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
-    />
-  </div>
-);
+const ToeTypeReferenceStrip: React.FC = () => {
+  const align = dbService.getSettingsSync().clinical?.toeSampleAlign || 'center';
+  const justify = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
+  return (
+    <div style={{ padding: '0.35rem 0.5rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: justify }}>
+      <img
+        src={TOE_TYPES_REFERENCE_DATA_URL}
+        alt="Egyptian Toe, Roman Toe, and Greek Toe Reference"
+        style={{ width: '90%', maxWidth: '520px', maxHeight: '105px', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
+      />
+    </div>
+  );
+};
 
 const CroppedZoneImage: React.FC<{
   src?: string | null;
@@ -947,7 +951,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* HALLUX ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="HALLUX (BIG TOE) ANALYSIS" />
-              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 172px', gap: '0.45rem', alignItems: 'center' }}>
+              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '136px minmax(0, 1.15fr) 182px', gap: '0.5rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
                     <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '98px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -988,7 +992,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* ARCH ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="ARCH ANALYSIS" />
-              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 172px', gap: '0.45rem', alignItems: 'center' }}>
+              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '136px minmax(0, 1.15fr) 182px', gap: '0.5rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
                     <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '108px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -998,10 +1002,10 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   ))}
                 </div>
 
-                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                  <table className="podoload-report-table">
+                <div style={{ minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                  <table className="podoload-report-table" style={{ tableLayout: 'fixed', fontSize: '0.68rem' }}>
                     <thead>
-                      <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
+                      <tr><th style={{ width: '32%' }}>LEFT FOOT</th><th style={{ width: '36%' }}>ITEM</th><th style={{ width: '32%' }}>RIGHT FOOT</th></tr>
                     </thead>
                     <tbody>
                       <tr><td><strong>{data.left.archGradeLabel}</strong></td><td style={{ color: '#64748b' }}>Arch type</td><td><strong>{data.right.archGradeLabel}</strong></td></tr>
@@ -1040,7 +1044,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             {/* HEEL ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
               <NavySectionBar title="HEEL ANALYSIS" />
-              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 172px', gap: '0.45rem', alignItems: 'center' }}>
+              <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '136px minmax(0, 1.15fr) 182px', gap: '0.5rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
                     <div key={lbl as string} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '3px', textAlign: 'center', height: '94px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -1050,10 +1054,10 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   ))}
                 </div>
 
-                <div style={{ minWidth: 0 }}>
-                  <table className="podoload-report-table">
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                  <table className="podoload-report-table" style={{ tableLayout: 'fixed', fontSize: '0.68rem' }}>
                     <thead>
-                      <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
+                      <tr><th style={{ width: '32%' }}>LEFT FOOT</th><th style={{ width: '36%' }}>ITEM</th><th style={{ width: '32%' }}>RIGHT FOOT</th></tr>
                     </thead>
                     <tbody>
                       <tr><td><strong>{data.left.heelWidthMm.toFixed(1)} mm</strong></td><td style={{ color: '#64748b' }}>Heel width</td><td><strong>{data.right.heelWidthMm.toFixed(1)} mm</strong></td></tr>

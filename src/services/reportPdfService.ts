@@ -975,9 +975,17 @@ async function buildComprehensive4PagePdf(
     rightToeImg
   );
 
-  // Exact Toe Type Reference Image (Egyptian / Roman / Greek) below Hallux Analysis
+  // Exact Toe Type Reference Image (Egyptian / Roman / Greek) aligned Left / Middle / Right
   const toeImgH = 22;
-  safeAddImageToDoc(doc, TOE_TYPES_REFERENCE_DATA_URL, margin + 2, y, contentWidth - 4, toeImgH, '[Egyptian / Roman / Greek Toe Types]');
+  const toeImgW = contentWidth * 0.88;
+  const toeAlign = dbService.getSettingsSync().clinical?.toeSampleAlign || 'center';
+  const toeImgX =
+    toeAlign === 'left'
+      ? margin + 2
+      : toeAlign === 'right'
+        ? pageWidth - margin - toeImgW - 2
+        : margin + (contentWidth - toeImgW) / 2;
+  safeAddImageToDoc(doc, TOE_TYPES_REFERENCE_DATA_URL, toeImgX, y, toeImgW, toeImgH, '[Egyptian / Roman / Greek Toe Types]');
   y += toeImgH + 2.5;
 
   drawPage3Block(

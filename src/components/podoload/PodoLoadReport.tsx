@@ -192,6 +192,9 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   const [reportHeaderFontStyle, setReportHeaderFontStyle] = useState<'bold' | 'normal' | 'italic' | 'bolditalic'>(
     savedSettings.clinical?.reportHeaderFontStyle || 'bold'
   );
+  const [toeSampleAlign, setToeSampleAlign] = useState<'left' | 'center' | 'right'>(
+    savedSettings.clinical?.toeSampleAlign || 'center'
+  );
   const [headerStyleSavedToast, setHeaderStyleSavedToast] = useState<boolean>(false);
 
   const handleSaveReportHeaderStyle = async () => {
@@ -203,6 +206,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         reportHeaderFont,
         reportHeaderFontSizePt,
         reportHeaderFontStyle,
+        toeSampleAlign,
       },
     };
     await dbService.saveSettings(updated);
@@ -1100,6 +1104,20 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
                   <option value="italic">Italic</option>
                   <option value="bolditalic">Bold Italic</option>
                 </select>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.25rem' }}>
+                {(['left', 'center', 'right'] as const).map((al) => (
+                  <button
+                    key={al}
+                    type="button"
+                    className={`podoload-toggle-btn ${toeSampleAlign === al ? 'active' : ''}`}
+                    style={{ fontSize: '0.68rem', padding: '0.22rem 0.3rem', textTransform: 'capitalize' }}
+                    onClick={() => setToeSampleAlign(al)}
+                    title={`Align Toe Sample ${al === 'center' ? 'Middle' : al}`}
+                  >
+                    {al === 'center' ? 'Middle' : al}
+                  </button>
+                ))}
               </div>
               <button
                 type="button"
