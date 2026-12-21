@@ -974,6 +974,50 @@ async function buildComprehensive4PagePdf(
     rightToeImg
   );
 
+  // Toe Type Sample Diagram Strip (Egyptian / Roman / Greek) below Hallux Analysis
+  const toeCards: { title: string; slope: 'egyptian' | 'roman' | 'greek'; tops: number[] }[] = [
+    { title: 'Egyptian Toe', slope: 'egyptian', tops: [4.2, 5.5, 6.8, 8.0, 9.2] },
+    { title: 'Roman Toe', slope: 'roman', tops: [4.8, 4.8, 5.0, 6.8, 8.5] },
+    { title: 'Greek Toe', slope: 'greek', tops: [6.2, 4.0, 5.8, 7.4, 9.0] },
+  ];
+  const cardGap = 4;
+  const cardW = (contentWidth - cardGap * 2) / 3;
+  const cardH = 19;
+  toeCards.forEach((c, idx) => {
+    const cx = margin + idx * (cardW + cardGap);
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(126, 34, 206);
+    doc.roundedRect(cx, y, cardW, cardH, 1, 1, 'FD');
+    doc.setFillColor(107, 15, 107);
+    doc.rect(cx, y, cardW, 4.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text(c.title, cx + cardW / 2, y + 3.2, { align: 'center' });
+
+    const diagX = cx + cardW * 0.25;
+    const diagY = y + 5.5;
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(0.3);
+    c.tops.forEach((tOff, ti) => {
+      const tx = diagX + ti * 6.2;
+      const tw = ti === 0 ? 5.2 : 4.0;
+      const topY = diagY + tOff;
+      doc.roundedRect(tx, topY, tw, Math.max(2, diagY + 12.8 - topY), 1.4, 1.4, 'S');
+    });
+    doc.setDrawColor(219, 39, 119);
+    doc.setLineWidth(0.5);
+    if (c.slope === 'egyptian') {
+      doc.line(diagX + 1, diagY + 2.8, diagX + 29, diagY + 8.6);
+    } else if (c.slope === 'roman') {
+      doc.line(diagX + 1, diagY + 3.5, diagX + 20, diagY + 3.5);
+    } else {
+      doc.line(diagX + 1, diagY + 5.4, diagX + 8.5, diagY + 2.7);
+      doc.line(diagX + 8.5, diagY + 2.7, diagX + 29, diagY + 8.4);
+    }
+  });
+  y += cardH + 2.5;
+
   drawPage3Block(
     'ARCH ANALYSIS',
     [

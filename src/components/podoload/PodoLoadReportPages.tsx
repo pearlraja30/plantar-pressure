@@ -23,6 +23,63 @@ const stripCategoryCodes = (text: string): string =>
     .replace(/\bC5\b/g, 'High')
     .replace(/\bC6\b/g, 'Very high');
 
+const ToeTypeReferenceStrip: React.FC = () => {
+  const cards: { title: string; slope: 'egyptian' | 'roman' | 'greek'; toeHeights: number[] }[] = [
+    { title: 'Egyptian Toe', slope: 'egyptian', toeHeights: [12, 16, 20, 24, 28] },
+    { title: 'Roman Toe', slope: 'roman', toeHeights: [14, 14, 15, 20, 25] },
+    { title: 'Greek Toe', slope: 'greek', toeHeights: [18, 12, 17, 22, 27] },
+  ];
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem', padding: '0.35rem 0.45rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff' }}>
+      {cards.map((c) => (
+        <div key={c.title} style={{ border: '1px solid #7e22ce', borderRadius: '5px', overflow: 'hidden', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ width: '100%', backgroundColor: '#6b0f6b', color: '#ffffff', fontSize: '0.64rem', fontWeight: 800, textAlign: 'center', padding: '2px 4px', letterSpacing: '0.02em' }}>
+            {c.title}
+          </div>
+          <svg viewBox="0 0 100 58" style={{ width: '100%', maxWidth: '108px', height: '52px', display: 'block' }}>
+            {/* Dashed pink toe-slope line */}
+            {c.slope === 'egyptian' && (
+              <line x1="16" y1="9" x2="86" y2="27" stroke="#db2777" strokeWidth="2" strokeDasharray="4 2.5" strokeLinecap="round" />
+            )}
+            {c.slope === 'roman' && (
+              <line x1="15" y1="11" x2="66" y2="11" stroke="#db2777" strokeWidth="2" strokeDasharray="4 2.5" strokeLinecap="round" />
+            )}
+            {c.slope === 'greek' && (
+              <polyline points="15,17 41,8 85,26" fill="none" stroke="#db2777" strokeWidth="2" strokeDasharray="4 2.5" strokeLinecap="round" strokeLinejoin="round" />
+            )}
+            {/* 5 anatomical toes + forefoot silhouette */}
+            {c.toeHeights.map((topY, ti) => {
+              const cx = 24 + ti * 14.5;
+              const rx = ti === 0 ? 7.5 : 5.4;
+              return (
+                <g key={ti}>
+                  <path
+                    d={`M ${cx - rx},56 L ${cx - rx},${topY + rx} A ${rx},${rx} 0 0 1 ${cx + rx},${topY + rx} L ${cx + rx},56`}
+                    fill="#ffffff"
+                    stroke="#0f172a"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                  <rect
+                    x={cx - rx * 0.62}
+                    y={topY + 2}
+                    width={rx * 1.24}
+                    height={rx * 0.95}
+                    rx={2}
+                    fill="none"
+                    stroke="#0f172a"
+                    strokeWidth="1.1"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const CroppedZoneImage: React.FC<{
   src?: string | null;
   zone: 'toe' | 'arch' | 'heel';
@@ -946,10 +1003,10 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   ))}
                 </div>
 
-                <div style={{ minWidth: 0 }}>
-                  <table className="podoload-report-table">
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                  <table className="podoload-report-table" style={{ tableLayout: 'fixed', fontSize: '0.68rem' }}>
                     <thead>
-                      <tr><th>LEFT FOOT</th><th>ITEM</th><th>RIGHT FOOT</th></tr>
+                      <tr><th style={{ width: '32%' }}>LEFT FOOT</th><th style={{ width: '36%' }}>ITEM</th><th style={{ width: '32%' }}>RIGHT FOOT</th></tr>
                     </thead>
                     <tbody>
                       <tr><td><strong>{data.left.toeType}</strong></td><td style={{ color: '#64748b' }}>Toe type</td><td><strong>{data.right.toeType}</strong></td></tr>
@@ -971,6 +1028,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   </div>
                 </div>
               </div>
+              <ToeTypeReferenceStrip />
             </div>
 
             {/* ARCH ANALYSIS */}
