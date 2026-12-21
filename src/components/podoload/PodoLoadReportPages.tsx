@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '../../services/reportMetricsService';
 import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
 import { dbService } from '../../services/dbService';
-import { TOE_TYPES_REFERENCE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
+import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
 import { ClinicalCategory } from '../../types';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -25,14 +25,22 @@ const stripCategoryCodes = (text: string): string =>
     .replace(/\bC6\b/g, 'Very high');
 
 const ToeTypeReferenceStrip: React.FC = () => {
-  const align = dbService.getSettingsSync().clinical?.toeSampleAlign || 'center';
-  const justify = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
   return (
-    <div style={{ padding: '0.35rem 0.5rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: justify }}>
+    <div style={{ padding: '0.35rem 0.5rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
       <img
-        src={TOE_TYPES_REFERENCE_DATA_URL}
-        alt="Egyptian Toe, Roman Toe, and Greek Toe Reference"
-        style={{ width: '100%', maxHeight: '110px', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
+        src={EGYPTIAN_TOE_DATA_URL}
+        alt="Egyptian Toe"
+        style={{ maxHeight: '110px', width: 'auto', maxWidth: '30%', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
+      />
+      <img
+        src={ROMAN_TOE_DATA_URL}
+        alt="Roman Toe"
+        style={{ maxHeight: '110px', width: 'auto', maxWidth: '30%', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
+      />
+      <img
+        src={GREEK_TOE_DATA_URL}
+        alt="Greek Toe"
+        style={{ maxHeight: '110px', width: 'auto', maxWidth: '30%', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
       />
     </div>
   );

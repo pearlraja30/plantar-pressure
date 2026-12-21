@@ -3,7 +3,7 @@ import jsPDF from 'jspdf';
 import { AnalysisCase, ClinicalCategory, Patient } from '../types';
 import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMetricsService';
 import { cropFootZoneDataUrl } from './imageProcessingService';
-import { TOE_TYPES_REFERENCE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
+import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
 import { dbService } from './dbService';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
@@ -975,18 +975,13 @@ async function buildComprehensive4PagePdf(
     rightToeImg
   );
 
-  // Exact Toe Type Reference Image (Egyptian / Roman / Greek) aligned Left / Middle / Right
-  const toeImgH = 22;
-  const toeImgW = contentWidth * 0.88;
-  const toeAlign = dbService.getSettingsSync().clinical?.toeSampleAlign || 'center';
-  const toeImgX =
-    toeAlign === 'left'
-      ? margin + 2
-      : toeAlign === 'right'
-        ? pageWidth - margin - toeImgW - 2
-        : margin + (contentWidth - toeImgW) / 2;
-  safeAddImageToDoc(doc, TOE_TYPES_REFERENCE_DATA_URL, toeImgX, y, toeImgW, toeImgH, '[Egyptian / Roman / Greek Toe Types]');
-  y += toeImgH + 2.5;
+  // Exact Toe Type Reference Cards: Egyptian (Left), Roman (Center), Greek (Right)
+  const toeCardH = 26;
+  const toeCardW = 22;
+  safeAddImageToDoc(doc, EGYPTIAN_TOE_DATA_URL, margin + 2, y, toeCardW, toeCardH, '[Egyptian Toe]');
+  safeAddImageToDoc(doc, ROMAN_TOE_DATA_URL, margin + (contentWidth - toeCardW) / 2, y, toeCardW, toeCardH, '[Roman Toe]');
+  safeAddImageToDoc(doc, GREEK_TOE_DATA_URL, pageWidth - margin - toeCardW - 2, y, toeCardW, toeCardH, '[Greek Toe]');
+  y += toeCardH + 2.5;
 
   drawPage3Block(
     'ARCH ANALYSIS',
