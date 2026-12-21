@@ -1128,16 +1128,25 @@ async function buildComprehensive4PagePdf(
     contentWidth - 62
   );
 
-  // Side diagram for Length — sized to fill the full right-hand space beside L01–L15
-  safeAddImageToDoc(
-    doc,
-    LENGTH_MEASUREMENT_REFERENCE_DATA_URL,
-    pageWidth - margin - 60,
-    lengthStartY + 1,
-    60,
-    Math.max(56, y - lengthStartY - 4),
-    '[Length Reference Diagram]'
-  );
+  const drawRightSideDiagramBox = (
+    startY: number,
+    endY: number,
+    minH: number,
+    dataUrl: string,
+    fallback: string
+  ) => {
+    const boxX = pageWidth - margin - 60;
+    const boxY = startY + 1;
+    const boxW = 60;
+    const boxH = Math.max(minH, endY - startY - 4);
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(boxX, boxY, boxW, boxH, 1.5, 1.5, 'FD');
+    safeAddImageToDoc(doc, dataUrl, boxX + 1.5, boxY + 1.5, boxW - 3, boxH - 3, fallback);
+  };
+
+  // Side diagram for Length — boxed & sized to fill the full right-hand space beside L01–L15
+  drawRightSideDiagramBox(lengthStartY, y, 56, LENGTH_MEASUREMENT_REFERENCE_DATA_URL, '[Length Reference Diagram]');
 
   const widthStartY = y;
   drawParamTable(
@@ -1157,16 +1166,8 @@ async function buildComprehensive4PagePdf(
     contentWidth - 62
   );
 
-  // Side diagram for Width — sized to fill the full right-hand space beside W01–W09
-  safeAddImageToDoc(
-    doc,
-    WIDTH_MEASUREMENT_REFERENCE_DATA_URL,
-    pageWidth - margin - 60,
-    widthStartY + 1,
-    60,
-    Math.max(40, y - widthStartY - 4),
-    '[Width Reference Diagram]'
-  );
+  // Side diagram for Width — boxed & sized to fill the full right-hand space beside W01–W09
+  drawRightSideDiagramBox(widthStartY, y, 40, WIDTH_MEASUREMENT_REFERENCE_DATA_URL, '[Width Reference Diagram]');
 
   const heightStartY = y;
   drawParamTable(
@@ -1185,16 +1186,8 @@ async function buildComprehensive4PagePdf(
     contentWidth - 62
   );
 
-  // Side diagram for Height — sized to fill the full right-hand space beside H01–H08
-  safeAddImageToDoc(
-    doc,
-    HEIGHT_MEASUREMENT_REFERENCE_DATA_URL,
-    pageWidth - margin - 60,
-    heightStartY + 1,
-    60,
-    Math.max(36, y - heightStartY - 4),
-    '[Height Reference Diagram]'
-  );
+  // Side diagram for Height — boxed & sized to fill the full right-hand space beside H01–H08
+  drawRightSideDiagramBox(heightStartY, y, 36, HEIGHT_MEASUREMENT_REFERENCE_DATA_URL, '[Height Reference Diagram]');
 
   const girthStartY = y;
   drawParamTable(
@@ -1215,16 +1208,8 @@ async function buildComprehensive4PagePdf(
     contentWidth - 62
   );
 
-  // Side diagram for Girth & Angle — sized to fill the full right-hand space beside G01–A04
-  safeAddImageToDoc(
-    doc,
-    GIRTH_MEASUREMENT_REFERENCE_DATA_URL,
-    pageWidth - margin - 60,
-    girthStartY + 1,
-    60,
-    Math.max(42, y - girthStartY - 4),
-    '[Girth Reference Diagram]'
-  );
+  // Side diagram for Girth & Angle — boxed & sized to fill the full right-hand space beside G01–A04
+  drawRightSideDiagramBox(girthStartY, y, 42, GIRTH_MEASUREMENT_REFERENCE_DATA_URL, '[Girth Reference Diagram]');
 
   drawFooter(4);
 
