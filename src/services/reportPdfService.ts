@@ -1093,6 +1093,7 @@ async function buildComprehensive4PagePdf(
     y += 3;
   };
 
+  const lengthStartY = y;
   drawParamTable(
     'Length measurement',
     [
@@ -1113,11 +1114,19 @@ async function buildComprehensive4PagePdf(
       ['L15', 'Heel to widest forefoot row', data.left.lengths.L15, data.right.lengths.L15, 'Measured'],
     ],
     'mm',
-    contentWidth - 36
+    contentWidth - 62
   );
 
-  // Side diagram for Length
-  safeAddImageToDoc(doc, LENGTH_MEASUREMENT_REFERENCE_DATA_URL, pageWidth - margin - 35, 42, 35, 56, '[Length Reference Diagram]');
+  // Side diagram for Length — sized to fill the full right-hand space beside L01–L15
+  safeAddImageToDoc(
+    doc,
+    LENGTH_MEASUREMENT_REFERENCE_DATA_URL,
+    pageWidth - margin - 60,
+    lengthStartY + 1,
+    60,
+    Math.max(56, y - lengthStartY - 4),
+    '[Length Reference Diagram]'
+  );
 
   const widthStartY = y;
   drawParamTable(
@@ -1134,17 +1143,17 @@ async function buildComprehensive4PagePdf(
       ['W09', 'Foot waist width (full midfoot)', data.left.widths.W09, data.right.widths.W09, 'Measured'],
     ],
     'mm',
-    contentWidth - 36
+    contentWidth - 62
   );
 
-  // Side diagram for Width
+  // Side diagram for Width — sized to fill the full right-hand space beside W01–W09
   safeAddImageToDoc(
     doc,
     WIDTH_MEASUREMENT_REFERENCE_DATA_URL,
-    pageWidth - margin - 34,
-    widthStartY + 2,
-    33,
-    Math.max(36, y - widthStartY - 5),
+    pageWidth - margin - 60,
+    widthStartY + 1,
+    60,
+    Math.max(40, y - widthStartY - 4),
     '[Width Reference Diagram]'
   );
 
