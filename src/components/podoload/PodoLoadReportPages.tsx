@@ -1035,7 +1035,6 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 ['LOAD DISTRIBUTION', '#0d9488', data.interpretation.loadDistribution],
                 ['LEFT ARCH', '#16a34a', data.interpretation.leftArch],
                 ['RIGHT ARCH', '#f59e0b', data.interpretation.rightArch],
-                ['HIGH-PRESSURE REGIONS', '#dc2626', data.interpretation.highPressureRegions],
                 ['SYMMETRY', '#d97706', data.interpretation.symmetry],
                 ['SUGGESTED CONSIDERATIONS', '#0d9488', comments?.trim() || data.interpretation.suggestedConsiderations],
               ].map(([tag, color, txt]) => (
@@ -1227,7 +1226,6 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   ['Left arch', '#16a34a', data.interpretation.leftArch],
                   ['Right arch', '#f59e0b', data.interpretation.rightArch],
                   ['Hallux', '#eab308', data.interpretation.hallux],
-                  ['High-pressure regions', '#dc2626', stripCategoryCodes(data.interpretation.highPressureRegions)],
                   ['Symmetry', '#d97706', data.interpretation.symmetry],
                 ].map(([lbl, col, val]) => (
                   <div key={lbl} style={{ display: 'grid', gridTemplateColumns: '115px 1fr', gap: '0.4rem', borderLeft: `3px solid ${col}`, paddingLeft: '0.4rem' }}>

@@ -420,10 +420,20 @@ export function computeComprehensiveReportData(
   const leftArchText = `${left.archGradeLabel} (AI ${left.archIndex.toFixed(3)}, CSI ${left.csiPct}%, Clarke ${left.clarkeAngleDeg}°). ${left.archIndex >= 0.21 && left.archIndex <= 0.26 ? 'No arch-related finding.' : 'Monitor medial longitudinal arch support.'}`;
   const rightArchText = `${right.archGradeLabel} (AI ${right.archIndex.toFixed(3)}, CSI ${right.csiPct}%, Clarke ${right.clarkeAngleDeg}°). Midfoot contact differs by ${areaDiffCm2} cm² vs left.`;
   const halluxText = `Left ${left.halluxAngleDeg}° (${left.halluxGrade.toLowerCase()}); right ${right.halluxAngleDeg}° (${right.halluxGrade.toLowerCase()}).${right.halluxAngleDeg > 10 || left.halluxAngleDeg > 10 ? ' Monitor big-toe alignment.' : ''}`;
-  const highPressureText = `Right ${right.peakRegion} reaches ${right.peakCategory} and Left ${left.peakRegion} reaches ${left.peakCategory}; medial heel is ${left.regions.find((r) => r.key === 'heelMed')?.peakCategory || 'C4'}–${right.regions.find((r) => r.key === 'heelMed')?.peakCategory || 'C4'}.`;
+  const catLabelMap: Record<ClinicalCategory, string> = {
+    C1: 'Minimal',
+    C2: 'Low',
+    C3: 'Moderate',
+    C4: 'Elevated',
+    C5: 'High',
+    C6: 'Very high',
+  };
+  const leftMedCat = left.regions.find((r) => r.key === 'heelMed')?.peakCategory || 'C4';
+  const rightMedCat = right.regions.find((r) => r.key === 'heelMed')?.peakCategory || 'C4';
+  const highPressureText = `Right ${right.peakRegion} reaches ${catLabelMap[right.peakCategory]} and Left ${left.peakRegion} reaches ${catLabelMap[left.peakCategory]}; medial heel is ${catLabelMap[leftMedCat]}–${catLabelMap[rightMedCat]}.`;
   const symmetryText = `Contact area ${left.contactAreaCm2} vs ${right.contactAreaCm2} cm² (${asymmetryPct}% difference, ${asymmetrySide.toLowerCase()}); length difference ${lenDiff} mm; hallux angle ${left.halluxAngleDeg}° / ${right.halluxAngleDeg}°.`;
   const suggestedConsiderations = `${right.archIndex > 0.26 || left.archIndex > 0.26 ? 'Medial arch support with focal metatarsal offloading.' : 'Neutral cushioned orthotic with focal peak pressure redistribution.'} Both feet: cushioned forefoot and heel. Re-assess focal peaks at follow-up.`;
-  const recommendation = `A supportive insole with medial arch contour and a firm heel counter is recommended where arch flattening or focal ${highestCategory} peak loading is present; offload the ${highestFoot.toLowerCase()} ${highestRegion} with a cushioned metatarsal pad. Final prescription should follow clinical examination and gait assessment.`;
+  const recommendation = `A supportive insole with medial arch contour and a firm heel counter is recommended where arch flattening or focal ${catLabelMap[highestCategory].toLowerCase()} peak loading is present; offload the ${highestFoot.toLowerCase()} ${highestRegion} with a cushioned metatarsal pad. Final prescription should follow clinical examination and gait assessment.`;
 
   return {
     left,

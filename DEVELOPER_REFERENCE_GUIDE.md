@@ -918,3 +918,27 @@ To prevent voucher code stale reuse and satisfy enterprise security audits:
 
 ---
 *Technomind Healthcare Systems — Document Reference: PPA-DEV-REF-001 — Confidential & Proprietary*
+
+
+---
+
+## Report Text, Interpretation & Reference Diagrams (Quick Edit Guide)
+
+Use this map when manually editing report wording, pressure labels, or layout diagrams:
+
+- **Automatic Interpretation & Clinical Text** (`src/services/reportMetricsService.ts`):
+  - `loadDistribution`, `leftArchText`, `rightArchText`, `halluxText`, `highPressureText`, `symmetryText`, `suggestedConsiderations`, `recommendation` (lines ~418–432).
+  - Intensity labels use descriptive text (`Minimal`, `Low`, `Moderate`, `Elevated`, `High`, `Very high`) instead of `C1–C6` codes.
+- **UI Report Layout** (`src/components/podoload/PodoLoadReportPages.tsx`):
+  - `PageHeader` (Hospital Logo, Name, Address/Contact, `Page X of Y`, centered title below header) & `PatientStrip` (`1.55fr 1fr 1fr 0.85fr`).
+  - Page 1 (`1 PLANTAR PRESSURE MAP`), Page 2 (`LEFT FOOT` | `C ZONE-WISE MEASUREMENT` & `PLANTAR REGIONS` | `RIGHT FOOT`, `D ARCH TYPE ANALYSIS`, `E AUTOMATIC INTERPRETATION`), Page 3 (`HALLUX`, `ARCH`, `HEEL`, `AUTOMATIC INTERPRETATION & RECOMMENDATION`), Page 4 (`Length`, `Width`, `Height`, `Girth & Angle` tables + diagrams), Page 5 (`3D PLANTAR LOAD SURFACE RECONSTRUCTION`), and Dedicated Dimensions page.
+- **PDF Report Export** (`src/services/reportPdfService.ts`):
+  - Mirrors Pages 1–5 and Dimensions Summary in jsPDF (`buildComprehensive4PagePdf`, `append3DSurfacePage`, `appendDimensionsSummaryPage`).
+  - Body font size automatically scales relative to the configured header size (`bodyFontPt = Math.max(8.5, hdrBasePt - 2)`).
+- **Reference Diagram Assets**:
+  - Toe types (Egyptian / Roman / Greek): `public/toe-types-reference.jpg`, `src/assets/toeTypesReferenceDataUrl.ts`
+  - Arch types (Mid High / Normal / Mild / Moderate / Severe Flat Foot): `public/arch-types-reference.jpg`, `src/assets/archTypesReferenceDataUrl.ts`
+  - Length (`L01–L15`), Width (`W01–W09`), Height (`H01–H08`), Girth (`G01–G06`): `public/{length,width,height,girth}-measurement-reference.jpg` and `src/assets/{length,width,height,girth}MeasurementReferenceDataUrl.ts`
+- **Noise & Edge Filtering**:
+  - Raw impression outline & background cleanup: `src/services/impressionDetectionService.ts` (`detectAndCropImpression`, `renderRawImpressionWithOutline`, `trimWhiteMarginsFromDataUrl`).
+  - Processed heatmap & 3D mask spur stripping: `src/services/imageProcessingService.ts` and `src/services/heatmap3DService.ts`.

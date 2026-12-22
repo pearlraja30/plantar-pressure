@@ -923,12 +923,11 @@ async function buildComprehensive4PagePdf(
   y += 20.5;
   y = drawSectionBar(y, 'E AUTOMATIC INTERPRETATION', 'Rule-based, generated from the measurements above');
   doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, y, contentWidth, 34, 1, 1, 'D');
+  doc.roundedRect(margin, y, contentWidth, 29, 1, 1, 'D');
   const interpRows = [
     ['LOAD DISTRIBUTION', data.interpretation.loadDistribution],
     ['LEFT ARCH', data.interpretation.leftArch],
     ['RIGHT ARCH', data.interpretation.rightArch],
-    ['HIGH-PRESSURE REGIONS', data.interpretation.highPressureRegions],
     ['SYMMETRY', data.interpretation.symmetry],
     ['SUGGESTED CONSIDERATIONS', primaryCase.signOff?.comments || data.interpretation.suggestedConsiderations],
   ];
@@ -1098,7 +1097,6 @@ async function buildComprehensive4PagePdf(
     ['Left arch', data.interpretation.leftArch],
     ['Right arch', data.interpretation.rightArch],
     ['Hallux', data.interpretation.hallux],
-    ['High-pressure regions', stripCategoryCodes(data.interpretation.highPressureRegions)],
     ['Symmetry', data.interpretation.symmetry],
   ];
   p3Interp.forEach(([k, v], idx) => {
