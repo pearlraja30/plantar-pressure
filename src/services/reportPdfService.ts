@@ -1018,9 +1018,9 @@ async function buildComprehensive4PagePdf(
     rightArchImg
   );
 
-  // 5 separate Arch Type Reference Cards spaced evenly from left to right
-  const archRefCardH = 20;
-  const archRefCardW = 13;
+  // 5 separate Arch Type Reference Cards spaced evenly from left to right (matching Toe card size)
+  const archRefCardH = 26;
+  const archRefCardW = 18;
   const archRefStartX = margin + 4;
   const archRefEndX = pageWidth - margin - archRefCardW - 4;
   const archRefStepX = (archRefEndX - archRefStartX) / 4;
@@ -1034,7 +1034,7 @@ async function buildComprehensive4PagePdf(
   archRefCards.forEach(([imgUrl, label], idx) => {
     safeAddImageToDoc(doc, imgUrl, archRefStartX + idx * archRefStepX, y, archRefCardW, archRefCardH, label);
   });
-  y += archRefCardH + 2;
+  y += archRefCardH + 2.5;
 
   drawPage3Block(
     'HEEL ANALYSIS',
@@ -1052,7 +1052,7 @@ async function buildComprehensive4PagePdf(
 
   y = drawSectionBar(y, 'AUTOMATIC INTERPRETATION & RECOMMENDATION', undefined, true);
   doc.setDrawColor(203, 213, 225);
-  doc.rect(margin, y - 1.5, contentWidth, 50);
+  doc.rect(margin, y - 1.5, contentWidth, 40);
   const p3Interp = [
     ['Load distribution', data.interpretation.loadDistribution],
     ['Left arch', data.interpretation.leftArch],
@@ -1062,9 +1062,9 @@ async function buildComprehensive4PagePdf(
     ['Symmetry', data.interpretation.symmetry],
   ];
   p3Interp.forEach(([k, v], idx) => {
-    const iy = y + 3.5 + idx * 5;
+    const iy = y + 2.8 + idx * 4.2;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.setFontSize(7.2);
     doc.setTextColor(15, 23, 42);
     doc.text(k, margin + 3, iy);
     doc.setFont('helvetica', 'normal');
@@ -1073,16 +1073,16 @@ async function buildComprehensive4PagePdf(
   });
   doc.setFillColor(240, 253, 250);
   doc.setDrawColor(13, 148, 136);
-  doc.roundedRect(margin + 3, y + 33, contentWidth - 6, 13, 1, 1, 'FD');
+  doc.roundedRect(margin + 3, y + 26, contentWidth - 6, 11.5, 1, 1, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.4);
+  doc.setFontSize(7.2);
   doc.setTextColor(13, 148, 136);
-  doc.text('RECOMMENDATION', margin + 5, y + 37.5);
+  doc.text('RECOMMENDATION', margin + 5, y + 30);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.4);
+  doc.setFontSize(7.2);
   doc.setTextColor(15, 23, 42);
   const recLines = doc.splitTextToSize(sanitizePdfText(primaryCase.signOff?.comments || data.interpretation.recommendation), contentWidth - 12);
-  doc.text(recLines.slice(0, 2), margin + 5, y + 41.5);
+  doc.text(recLines.slice(0, 2), margin + 5, y + 34);
   drawFooter(3);
 
   // ==================== PAGE 4 ====================

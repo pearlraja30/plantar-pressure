@@ -1104,7 +1104,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     key={alt}
                     src={src}
                     alt={alt}
-                    style={{ maxHeight: '100px', width: 'auto', maxWidth: '18%', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
+                    style={{ maxHeight: '110px', width: 'auto', maxWidth: '18%', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
                   />
                 ))}
               </div>
