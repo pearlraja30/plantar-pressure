@@ -855,10 +855,12 @@ function segmentPlantarFootAndToes(
       }
     });
 
-    // Pass 2: Include smaller anatomical structures (toes, metatarsal islands) within the combined foot envelope
+    // Pass 2: Include smaller anatomical structures (toes, metatarsal islands) ONLY within the upper toe/forefoot zone
+    const minToeIslandArea = Math.max(45, Math.round(maxArea * 0.002));
+    const toeZoneMaxY = combinedY0 + Math.round((combinedY1 - combinedY0) * 0.45);
     areaMap.forEach((area, root) => {
       if (validRoots.has(root)) return;
-      if (area < 25) return; // Exclude microscopic dust speckles
+      if (area < minToeIslandArea) return; // Exclude microscopic dust speckles
 
       const cX0 = minXMap.get(root)!;
       const cX1 = maxXMap.get(root)!;
@@ -886,9 +888,9 @@ function segmentPlantarFootAndToes(
         return;
       }
 
-      // Check spatial proximity to combined foot body (toes superiorly, lateral midfoot/heel islands within envelope)
+      // Check spatial proximity to upper toe/forefoot zone (exclude stray specks next to midfoot/heel)
       const inX = cX0 >= (mainX0 - padX) && cX1 <= (mainX1 + padX);
-      const inY = cY0 >= (combinedY0 - padYTop) && cY1 <= combinedY1;
+      const inY = cY0 >= (combinedY0 - padYTop) && cY1 <= toeZoneMaxY;
 
       if (inX && inY) {
         validRoots.add(root);
@@ -1769,6 +1771,14 @@ export async function processHarrisMatScan(
       }
     }
   }
+
+  // Strip isolated noise specks and thin horizontal heel/paper-edge lines from the rendered heatmap pixels too
+  for (let p = 0; p < width * height; p++) {
+    if (cleanMaskBin[p] === 0) {
+      outData[p * 4 + 3] = 0;
+    }
+  }
+  outCtx.putImageData(outImgData, 0, 0);
 
   // Circular morphological closing + opening to bridge grid dots while stripping thin edge/heel noise lines
   const outlineCloseR = Math.max(3, Math.min(8, Math.round(Math.min(width, height) * 0.018)));
