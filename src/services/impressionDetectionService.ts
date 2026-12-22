@@ -365,3 +365,72 @@ export async function renderRawImpressionWithOutline(rawDataUrl: string): Promis
     return rawDataUrl;
   }
 }
+
+/**
+ * Trims excess white margins around a rendered snapshot (e.g. 3D view) so the subject fills its report box.
+ */
+export async function trimWhiteMarginsFromDataUrl(dataUrl: string, paddingPx = 8): Promise<string> {
+  if (!dataUrl || typeof document === 'undefined' || !dataUrl.startsWith('data:image')) return dataUrl;
+  try {
+    return await new Promise<string>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve(dataUrl);
+          return;
+        }
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = w;
+        srcCanvas.height = h;
+        const sctx = srcCanvas.getContext('2d');
+        if (!sctx) {
+          resolve(dataUrl);
+          return;
+        }
+        sctx.drawImage(img, 0, 0, w, h);
+        const pixels = sctx.getImageData(0, 0, w, h).data;
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2], a = pixels[idx + 3];
+            if (a > 10 && (r < 245 || g < 245 || b < 245)) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX <= minX || maxY <= minY) {
+          resolve(dataUrl);
+          return;
+        }
+        const cx0 = Math.max(0, minX - paddingPx);
+        const cy0 = Math.max(0, minY - paddingPx);
+        const cx1 = Math.min(w, maxX + paddingPx + 1);
+        const cy1 = Math.min(h, maxY + paddingPx + 1);
+        const cw = cx1 - cx0;
+        const ch = cy1 - cy0;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = cw;
+        outCanvas.height = ch;
+        const octx = outCanvas.getContext('2d');
+        if (!octx) {
+          resolve(dataUrl);
+          return;
+        }
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(0, 0, cw, ch);
+        octx.drawImage(srcCanvas, cx0, cy0, cw, ch, 0, 0, cw, ch);
+        resolve(outCanvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  } catch {
+    return dataUrl;
+  }
+}

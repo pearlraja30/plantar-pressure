@@ -3,7 +3,7 @@ import jsPDF from 'jspdf';
 import { AnalysisCase, ClinicalCategory, Patient } from '../types';
 import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMetricsService';
 import { cropFootZoneDataUrl } from './imageProcessingService';
-import { renderRawImpressionWithOutline } from './impressionDetectionService';
+import { renderRawImpressionWithOutline, trimWhiteMarginsFromDataUrl } from './impressionDetectionService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
 import {
   ARCH_MID_HIGH_DATA_URL,
@@ -196,7 +196,7 @@ function drawCategoryPill(doc: jsPDF, cat: ClinicalCategory, x: number, y: numbe
   doc.text(CAT_LABEL[cat], x + 6.75, y - 0.3, { align: 'center' });
 }
 
-function append3DSurfacePage(
+async function append3DSurfacePage(
   doc: jsPDF,
   drawHeader: (pageNum: number, title: string) => void,
   drawFooter: (pageNum: number) => void,
@@ -209,6 +209,12 @@ function append3DSurfacePage(
   const hasBilateral = Boolean(options.bilateral3DSnapshot);
   if (!hasLeft && !hasRight && !hasBilateral) return;
 
+  const [left3DImg, right3DImg, bilat3DImg] = await Promise.all([
+    options.left3DSnapshot ? trimWhiteMarginsFromDataUrl(options.left3DSnapshot) : Promise.resolve(''),
+    options.right3DSnapshot ? trimWhiteMarginsFromDataUrl(options.right3DSnapshot) : Promise.resolve(''),
+    options.bilateral3DSnapshot ? trimWhiteMarginsFromDataUrl(options.bilateral3DSnapshot) : Promise.resolve(''),
+  ]);
+
   doc.addPage();
   drawHeader(totalPages, '3D PLANTAR LOAD SURFACE RECONSTRUCTION');
 
@@ -219,51 +225,51 @@ function append3DSurfacePage(
   doc.setFillColor(13, 148, 136);
   doc.roundedRect(margin, curY, contentWidth, 6, 1, 1, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(9);
   doc.setTextColor(255, 255, 255);
-  doc.text('3D PLANTAR LOAD SURFACE RECONSTRUCTION (RELATIVE INTENSITY)', margin + 3, curY + 4.2);
-  curY += 10;
+  doc.text('3D PLANTAR LOAD SURFACE RECONSTRUCTION (RELATIVE INTENSITY)', margin + 3, curY + 4.3);
+  curY += 8;
 
-  const boxW = hasLeft && hasRight ? (contentWidth - 8) / 2 : contentWidth;
-  const boxH = hasBilateral ? 96 : 120;
+  const boxW = hasLeft && hasRight ? (contentWidth - 6) / 2 : contentWidth;
+  const boxH = hasBilateral ? 116 : 228;
 
-  if (hasLeft && options.left3DSnapshot) {
+  if (hasLeft && left3DImg) {
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(margin, curY, boxW, boxH, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text('LEFT FOOT · 3D VIEW', margin + boxW / 2, curY + 6, { align: 'center' });
-    safeAddImageToDoc(doc, options.left3DSnapshot, margin + 4, curY + 10, boxW - 8, boxH - 14);
+    doc.text('LEFT FOOT · 3D VIEW', margin + boxW / 2, curY + 5.5, { align: 'center' });
+    safeAddImageToDoc(doc, left3DImg, margin + 2, curY + 8, boxW - 4, boxH - 10);
   }
 
-  if (hasRight && options.right3DSnapshot) {
-    const rx = hasLeft ? margin + boxW + 8 : margin;
+  if (hasRight && right3DImg) {
+    const rx = hasLeft ? margin + boxW + 6 : margin;
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(rx, curY, boxW, boxH, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text('RIGHT FOOT · 3D VIEW', rx + boxW / 2, curY + 6, { align: 'center' });
-    safeAddImageToDoc(doc, options.right3DSnapshot, rx + 4, curY + 10, boxW - 8, boxH - 14);
+    doc.text('RIGHT FOOT · 3D VIEW', rx + boxW / 2, curY + 5.5, { align: 'center' });
+    safeAddImageToDoc(doc, right3DImg, rx + 2, curY + 8, boxW - 4, boxH - 10);
   }
 
-  if (hasBilateral && options.bilateral3DSnapshot) {
-    if (hasLeft || hasRight) curY += boxH + 6;
-    const bilatH = 98;
+  if (hasBilateral && bilat3DImg) {
+    if (hasLeft || hasRight) curY += boxH + 4;
+    const bilatH = (hasLeft || hasRight) ? 116 : 228;
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(margin, curY, contentWidth, bilatH, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text('BILATERAL (LEFT & RIGHT) · 3D VIEW', margin + contentWidth / 2, curY + 6, { align: 'center' });
-    safeAddImageToDoc(doc, options.bilateral3DSnapshot, margin + 6, curY + 10, contentWidth - 12, bilatH - 14);
-    curY += bilatH + 6;
+    doc.text('BILATERAL (LEFT & RIGHT) · 3D VIEW', margin + contentWidth / 2, curY + 5.5, { align: 'center' });
+    safeAddImageToDoc(doc, bilat3DImg, margin + 2, curY + 8, contentWidth - 4, bilatH - 10);
+    curY += bilatH + 4;
   } else {
-    curY += boxH + 8;
+    curY += boxH + 4;
   }
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(7.5);
@@ -497,8 +503,13 @@ async function buildComprehensive4PagePdf(
     );
   };
 
+  const hdrCfg = dbService.getSettingsSync().clinical;
+  const hdrBasePt = hdrCfg?.reportHeaderFontSizePt || 11;
+  const bodyFontPt = Math.max(8.5, hdrBasePt - 2);
+  const labelFontPt = Math.max(7.2, bodyFontPt - 2);
+
   const drawPatientStrip = (startY: number, extended: boolean): number => {
-    const h = extended ? 18 : 10.5;
+    const h = extended ? 18.5 : 11;
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(margin, startY, contentWidth, h, 1.5, 1.5, 'FD');
@@ -512,15 +523,15 @@ async function buildComprehensive4PagePdf(
     ];
     const drawCell = (col: number, row: number, label: string, val: string) => {
       const cx = margin + colOffsets[col] + 2.5;
-      const cy = startY + (row === 0 ? 3.8 : 12.2);
+      const cy = startY + (row === 0 ? 3.8 : 12.4);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.9);
+      doc.setFontSize(labelFontPt);
       doc.setTextColor(100, 116, 139);
       doc.text(label, cx, cy);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.6);
+      doc.setFontSize(bodyFontPt);
       doc.setTextColor(15, 23, 42);
-      drawSafeCellText(doc, val, cx, cy + 4.2, colWidths[col] - 4);
+      drawSafeCellText(doc, val, cx, cy + 4.4, colWidths[col] - 4);
     };
 
     drawCell(0, 0, 'PATIENT NAME', patient.name || 'Clinical Patient');
@@ -544,18 +555,18 @@ async function buildComprehensive4PagePdf(
     } else {
       doc.setFillColor(13, 148, 136);
     }
-    doc.roundedRect(margin, y, contentWidth, 5.8, 1, 1, 'F');
+    doc.roundedRect(margin, y, contentWidth, 6.2, 1, 1, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.6);
+    doc.setFontSize(Math.min(bodyFontPt, 11.5));
     doc.setTextColor(255, 255, 255);
-    doc.text(title, margin + 2.5, y + 4);
+    doc.text(title, margin + 2.5, y + 4.3);
     if (rightText) {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.4);
+      doc.setFontSize(Math.max(7.5, bodyFontPt - 2.5));
       doc.setTextColor(204, 251, 241);
-      doc.text(rightText, pageWidth - margin - 2.5, y + 4, { align: 'right' });
+      doc.text(rightText, pageWidth - margin - 2.5, y + 4.3, { align: 'right' });
     }
-    return y + 7.5;
+    return y + 7.8;
   };
 
   // ==================== PAGE 1 ====================
@@ -1270,7 +1281,7 @@ async function buildComprehensive4PagePdf(
 
   // ==================== OPTIONAL PAGE 5: 3D SURFACE ====================
   const threeDPageNum = 5;
-  append3DSurfacePage(doc, drawHeader, drawFooter, has3D ? threeDPageNum : totalPages, options);
+  await append3DSurfacePage(doc, drawHeader, drawFooter, has3D ? threeDPageNum : totalPages, options);
 
   // ==================== OPTIONAL DIMENSIONS REPORT PAGE ====================
   if (hasDim) {

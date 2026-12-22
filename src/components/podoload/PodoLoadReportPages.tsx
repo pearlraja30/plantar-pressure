@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '../../services/reportMetricsService';
 import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
-import { renderRawImpressionWithOutline } from '../../services/impressionDetectionService';
+import { renderRawImpressionWithOutline, trimWhiteMarginsFromDataUrl } from '../../services/impressionDetectionService';
 import { dbService } from '../../services/dbService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
 import {
@@ -480,6 +480,34 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     return () => { active = false; };
   }, [rightRawUrl]);
 
+  const [left3DTrimmed, setLeft3DTrimmed] = useState<string | null>(left3DSnapshot ?? null);
+  const [right3DTrimmed, setRight3DTrimmed] = useState<string | null>(right3DSnapshot ?? null);
+  const [bilat3DTrimmed, setBilat3DTrimmed] = useState<string | null>(bilateral3DSnapshot ?? null);
+
+  useEffect(() => {
+    let active = true;
+    if (!left3DSnapshot) { setLeft3DTrimmed(null); return; }
+    setLeft3DTrimmed(left3DSnapshot);
+    trimWhiteMarginsFromDataUrl(left3DSnapshot).then((t) => { if (active) setLeft3DTrimmed(t); });
+    return () => { active = false; };
+  }, [left3DSnapshot]);
+
+  useEffect(() => {
+    let active = true;
+    if (!right3DSnapshot) { setRight3DTrimmed(null); return; }
+    setRight3DTrimmed(right3DSnapshot);
+    trimWhiteMarginsFromDataUrl(right3DSnapshot).then((t) => { if (active) setRight3DTrimmed(t); });
+    return () => { active = false; };
+  }, [right3DSnapshot]);
+
+  useEffect(() => {
+    let active = true;
+    if (!bilateral3DSnapshot) { setBilat3DTrimmed(null); return; }
+    setBilat3DTrimmed(bilateral3DSnapshot);
+    trimWhiteMarginsFromDataUrl(bilateral3DSnapshot).then((t) => { if (active) setBilat3DTrimmed(t); });
+    return () => { active = false; };
+  }, [bilateral3DSnapshot]);
+
   const totalPages = include3dInPrint ? 5 : 4;
   const showPage = (n: number) => visiblePage === 'all' || visiblePage === n;
 
@@ -568,8 +596,23 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     ['A04', "Clarke's arch angle", 'A04', 'Measured'],
   ];
 
+  const hdrSizePt = dbService.getSettingsSync().clinical?.reportHeaderFontSizePt || 11;
+  const bodyFontPt = Math.max(8.5, hdrSizePt - 2);
+  const tableFontPt = Math.max(8.5, bodyFontPt - 1.5);
+  const tableHdrPt = Math.max(7.5, bodyFontPt - 2.5);
+
   return (
-    <div className="podoload-report-pages-stack">
+    <div
+      className="podoload-report-pages-stack"
+      style={
+        {
+          '--report-body-pt': `${bodyFontPt}pt`,
+          '--report-table-pt': `${tableFontPt}pt`,
+          '--report-table-hdr-pt': `${tableHdrPt}pt`,
+          fontSize: `${bodyFontPt}pt`,
+        } as React.CSSProperties
+      }
+    >
       {/* ==================== PAGE 1 ==================== */}
       {showPage(1) && (
         <div className="podoload-report-page">
@@ -1354,23 +1397,23 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               examDate={examDate}
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-              {left3DSnapshot && (
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>LEFT FOOT · 3D VIEW</div>
-                  <img src={left3DSnapshot} alt="Left 3D Surface" style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }} />
+              {left3DTrimmed && (
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.35rem', textAlign: 'center', background: '#ffffff' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>LEFT FOOT · 3D VIEW</div>
+                  <img src={left3DTrimmed} alt="Left 3D Surface" style={{ width: '100%', maxHeight: '340px', objectFit: 'contain' }} />
                 </div>
               )}
-              {right3DSnapshot && (
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>RIGHT FOOT · 3D VIEW</div>
-                  <img src={right3DSnapshot} alt="Right 3D Surface" style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }} />
+              {right3DTrimmed && (
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.35rem', textAlign: 'center', background: '#ffffff' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>RIGHT FOOT · 3D VIEW</div>
+                  <img src={right3DTrimmed} alt="Right 3D Surface" style={{ width: '100%', maxHeight: '340px', objectFit: 'contain' }} />
                 </div>
               )}
             </div>
-            {bilateral3DSnapshot && (
-              <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem', textAlign: 'center', background: '#ffffff' }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>BILATERAL (LEFT &amp; RIGHT) · 3D VIEW</div>
-                <img src={bilateral3DSnapshot} alt="Bilateral 3D Surface" style={{ width: '100%', maxHeight: '240px', objectFit: 'contain' }} />
+            {bilat3DTrimmed && (
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.35rem', textAlign: 'center', background: '#ffffff' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>BILATERAL (LEFT &amp; RIGHT) · 3D VIEW</div>
+                <img src={bilat3DTrimmed} alt="Bilateral 3D Surface" style={{ width: '100%', maxHeight: '360px', objectFit: 'contain' }} />
               </div>
             )}
           </div>
