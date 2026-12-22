@@ -531,7 +531,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     return () => { active = false; };
   }, [rightHeatmapUrl, rightRawUrl]);
 
-  const totalPages = include3dInPrint ? 5 : 4;
+  const has3dPage = Boolean(include3dInPrint && (left3DSnapshot || right3DSnapshot || bilateral3DSnapshot));
+  const totalPages = (has3dPage ? 5 : 4) + (visiblePage === 'all' ? 1 : 0);
   const showPage = (n: number) => visiblePage === 'all' || visiblePage === n;
 
   const delta = (l: number, r: number, dec = 1) => {
@@ -1443,7 +1444,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
       )}
 
       {/* ==================== DEDICATED FOOT DIMENSIONS REPORT (HEIGHT / WIDTH / HEEL WIDTH) ==================== */}
-      {visiblePage === 'dimensions' && (
+      {(visiblePage === 'all' || visiblePage === 'dimensions') && (
         <div className="podoload-report-page">
           <PageHeader
             title="FOOT DIMENSIONS MEASUREMENT REPORT"
@@ -1452,8 +1453,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             clinicContact={clinicContact}
             logoUrl={logoUrl}
             reportNumber={reportNumber}
-            pageNum={1}
-            totalPages={1}
+            pageNum={visiblePage === 'dimensions' ? 1 : totalPages}
+            totalPages={visiblePage === 'dimensions' ? 1 : totalPages}
           />
           <div className="podoload-report-page-body">
             <PatientStrip
@@ -1556,7 +1557,13 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </div>
             </div>
           </div>
-          <PageFooter operatorName={operatorName} doctorName={doctorName} customFooter={customFooter} pageNum={1} totalPages={1} />
+          <PageFooter
+            operatorName={operatorName}
+            doctorName={doctorName}
+            customFooter={customFooter}
+            pageNum={visiblePage === 'dimensions' ? 1 : totalPages}
+            totalPages={visiblePage === 'dimensions' ? 1 : totalPages}
+          />
         </div>
       )}
     </div>
