@@ -1038,7 +1038,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 ['LEFT ARCH', '#16a34a', data.interpretation.leftArch],
                 ['RIGHT ARCH', '#f59e0b', data.interpretation.rightArch],
                 ['SYMMETRY', '#d97706', data.interpretation.symmetry],
-                ['SUGGESTED CONSIDERATIONS', '#0d9488', comments?.trim() || data.interpretation.suggestedConsiderations],
+                ['SUGGESTED CONSIDERATIONS', '#0d9488', stripCategoryCodes(comments?.trim() || data.interpretation.suggestedConsiderations)],
               ].map(([tag, color, txt]) => (
                 <div key={tag} style={{ display: 'grid', gridTemplateColumns: '135px 1fr', gap: '0.4rem', borderLeft: `3px solid ${color}`, paddingLeft: '0.4rem' }}>
                   <strong style={{ fontSize: '0.70rem', color }}>{tag}</strong>
@@ -1237,7 +1237,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 ))}
                 <div style={{ marginTop: '0.25rem', backgroundColor: '#f0fdfa', border: '1px solid #0d9488', borderRadius: '4px', padding: '0.35rem 0.5rem' }}>
                   <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0d9488' }}>RECOMMENDATION</div>
-                  <div style={{ fontSize: '0.74rem', color: '#0f172a', marginTop: '1px' }}>{comments?.trim() || data.interpretation.recommendation}</div>
+                  <div style={{ fontSize: '0.74rem', color: '#0f172a', marginTop: '1px' }}>{stripCategoryCodes(comments?.trim() || data.interpretation.recommendation)}</div>
                 </div>
               </div>
             </div>

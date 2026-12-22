@@ -930,7 +930,7 @@ async function buildComprehensive4PagePdf(
     ['LEFT ARCH', data.interpretation.leftArch],
     ['RIGHT ARCH', data.interpretation.rightArch],
     ['SYMMETRY', data.interpretation.symmetry],
-    ['SUGGESTED CONSIDERATIONS', primaryCase.signOff?.comments || data.interpretation.suggestedConsiderations],
+    ['SUGGESTED CONSIDERATIONS', stripCategoryCodes(primaryCase.signOff?.comments || data.interpretation.suggestedConsiderations)],
   ];
   interpRows.forEach(([k, v], idx) => {
     const iy = y + 4.5 + idx * 5.2;
@@ -1120,7 +1120,7 @@ async function buildComprehensive4PagePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.2);
   doc.setTextColor(15, 23, 42);
-  const recLines = doc.splitTextToSize(sanitizePdfText(primaryCase.signOff?.comments || data.interpretation.recommendation), contentWidth - 12);
+  const recLines = doc.splitTextToSize(sanitizePdfText(stripCategoryCodes(primaryCase.signOff?.comments || data.interpretation.recommendation)), contentWidth - 12);
   doc.text(recLines.slice(0, 2), margin + 5, y + 34);
   drawFooter(3);
 

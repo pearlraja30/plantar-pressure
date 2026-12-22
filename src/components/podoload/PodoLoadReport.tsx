@@ -126,7 +126,8 @@ function generateAutoDoctorComments(
   const peakCat = lReg?.peakContactCategory || rReg?.peakContactCategory || 'C1';
   const isHighRisk = peakCat === 'C5' || peakCat === 'C6';
   if (isHighRisk) {
-    parts.push(`Focal peak hyperpressure detected at ${peakRegion} (${peakCat}). Recommend custom orthotic offloading and pressure redistribution.`);
+    const peakLabel = peakCat === 'C6' ? 'Very high' : 'High';
+    parts.push(`Focal peak hyperpressure detected at ${peakRegion} (${peakLabel}). Recommend custom orthotic offloading and pressure redistribution.`);
   } else {
     parts.push('No focal hyperpressure points or pathological skin breakdown alerts identified.');
   }
