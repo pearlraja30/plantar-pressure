@@ -1206,7 +1206,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Length Measurement */}
             <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 235px', gap: '0.45rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1233,7 +1233,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Width Measurement */}
             <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Width measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 235px', gap: '0.45rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1260,7 +1260,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Height Measurement */}
             <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Height measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 235px', gap: '0.45rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1287,7 +1287,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Girth & Angle Measurements */}
             <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Girth &amp; Angle measurements</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 235px', gap: '0.45rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                   <thead>
                     <tr><th>ID</th><th>PARAMETER</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>

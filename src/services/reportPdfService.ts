@@ -1180,7 +1180,7 @@ async function buildComprehensive4PagePdf(
       ['L15', 'Heel to widest forefoot row', data.left.lengths.L15, data.right.lengths.L15, 'Measured'],
     ],
     'mm',
-    contentWidth - 62
+    contentWidth - 76
   );
 
   const drawRightSideDiagramBox = (
@@ -1190,9 +1190,9 @@ async function buildComprehensive4PagePdf(
     dataUrl: string,
     fallback: string
   ) => {
-    const boxX = pageWidth - margin - 60;
+    const boxX = pageWidth - margin - 74;
     const boxY = startY + 1;
-    const boxW = 60;
+    const boxW = 74;
     const boxH = Math.max(minH, endY - startY - 4);
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
@@ -1218,7 +1218,7 @@ async function buildComprehensive4PagePdf(
       ['W09', 'Foot waist width (full midfoot)', data.left.widths.W09, data.right.widths.W09, 'Measured'],
     ],
     'mm',
-    contentWidth - 62
+    contentWidth - 76
   );
 
   // Side diagram for Width — boxed & sized to fill the full right-hand space beside W01–W09
@@ -1238,7 +1238,7 @@ async function buildComprehensive4PagePdf(
       ['H08', 'Medial malleolus lower-edge height', data.left.heights.H08, data.right.heights.H08, 'Manual'],
     ],
     'mm',
-    contentWidth - 62
+    contentWidth - 76
   );
 
   // Side diagram for Height — boxed & sized to fill the full right-hand space beside H01–H08
@@ -1260,7 +1260,7 @@ async function buildComprehensive4PagePdf(
       ['A04', "Clarke's arch angle (°)", data.left.angles.A04, data.right.angles.A04, 'Measured'],
     ],
     'mm / °',
-    contentWidth - 62
+    contentWidth - 76
   );
 
   // Side diagram for Girth & Angle — boxed & sized to fill the full right-hand space beside G01–A04
