@@ -765,42 +765,53 @@ async function buildComprehensive4PagePdf(
   });
 
   y += 3;
-  // Section B & C side-by-side
-  const leftColW = 46;
-  const rightColX = margin + leftColW + 4;
-  const rightColW = contentWidth - leftColW - 4;
+  // Section B & C: Left captured foot | Center Zone-wise & Plantar Regions | Right captured foot
+  const sideFootW = 36;
+  const centerColX = margin + sideFootW + 3;
+  const centerColW = contentWidth - (sideFootW + 3) * 2;
+  const rightFootX = pageWidth - margin - sideFootW;
 
-  // B Foot diagram
-  doc.setFillColor(13, 148, 136);
-  doc.roundedRect(margin, y, leftColW, 5.5, 1, 1, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(255, 255, 255);
-  doc.text('B FOOT DIAGRAM', margin + 2, y + 3.8);
-  doc.setDrawColor(203, 213, 225);
-  doc.rect(margin, y + 6.5, leftColW, 74);
-  if (rightImg || leftImg) {
-    safeAddImageToDoc(doc, rightImg || leftImg, margin + 6, y + 10, leftColW - 12, 62);
-  }
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.4);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`LEN ${data.right.footLengthMm.toFixed(1)} mm`, margin + leftColW / 2, y + 77.5, { align: 'center' });
+  const leftCapturedImg = leftCase?.rawScanDataUrl || leftImg;
+  const rightCapturedImg =
+    rightCase?.rightRawScanDataUrl ||
+    (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') ||
+    rightImg;
 
-  // C Zone-wise & Plantar regions
+  const drawSideFootBox = (bx: number, title: string, imgSrc: string, lenMm: number) => {
+    doc.setFillColor(13, 148, 136);
+    doc.roundedRect(bx, y, sideFootW, 5.5, 1, 1, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.8);
+    doc.setTextColor(255, 255, 255);
+    doc.text(title, bx + sideFootW / 2, y + 3.8, { align: 'center' });
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(bx, y + 6.5, sideFootW, 74);
+    if (imgSrc) {
+      safeAddImageToDoc(doc, imgSrc, bx + 2.5, y + 9, sideFootW - 5, 63);
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.2);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`LEN ${lenMm.toFixed(1)} mm`, bx + sideFootW / 2, y + 77.5, { align: 'center' });
+  };
+
+  drawSideFootBox(margin, 'LEFT FOOT', leftCapturedImg, data.left.footLengthMm);
+  drawSideFootBox(rightFootX, 'RIGHT FOOT', rightCapturedImg, data.right.footLengthMm);
+
+  // C Zone-wise & Plantar regions (Center)
   doc.setFillColor(13, 148, 136);
-  doc.roundedRect(rightColX, y, rightColW, 5.5, 1, 1, 'F');
+  doc.roundedRect(centerColX, y, centerColW, 5.5, 1, 1, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
+  doc.setFontSize(7.6);
   doc.setTextColor(255, 255, 255);
-  doc.text('C ZONE-WISE MEASUREMENT – FOREFOOT · MIDFOOT · HINDFOOT', rightColX + 2, y + 3.8);
+  doc.text('C ZONE-WISE MEASUREMENT – FOREFOOT · MIDFOOT · HINDFOOT', centerColX + 2, y + 3.8);
 
   let cy = y + 6.5;
   doc.setFillColor(11, 25, 44);
-  doc.rect(rightColX, cy, rightColW, 4.8, 'F');
-  doc.setFontSize(6.8);
+  doc.rect(centerColX, cy, centerColW, 4.8, 'F');
+  doc.setFontSize(6.2);
   doc.setTextColor(255, 255, 255);
-  const cCols = [rightColX + 2, rightColX + 34, rightColX + 46, rightColX + 62, rightColX + 78, rightColX + 94];
+  const cCols = [centerColX + 1.5, centerColX + 30, centerColX + 41, centerColX + 55, centerColX + 70, centerColX + 86];
   ['ZONE', 'FOOT', 'LEN. mm', 'WIDTH mm', 'AREA cm²', 'SHARE %'].forEach((h, i) => doc.text(h, cCols[i], cy + 3.3));
   cy += 4.8;
 
@@ -815,9 +826,9 @@ async function buildComprehensive4PagePdf(
   zoneRows.forEach((zr, idx) => {
     if (idx % 2 === 1) {
       doc.setFillColor(248, 250, 252);
-      doc.rect(rightColX, cy, rightColW, 4.2, 'F');
+      doc.rect(centerColX, cy, centerColW, 4.2, 'F');
     }
-    doc.setFontSize(7.2);
+    doc.setFontSize(6.8);
     doc.setTextColor(15, 23, 42);
     zr.forEach((val, i) => doc.text(String(val), cCols[i], cy + 3));
     cy += 4.2;
@@ -825,16 +836,16 @@ async function buildComprehensive4PagePdf(
 
   cy += 2;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
+  doc.setFontSize(6.8);
   doc.setTextColor(13, 148, 136);
-  doc.text('PLANTAR REGIONS (area, share of foot contact, peak category)', rightColX, cy + 2.5);
+  doc.text('PLANTAR REGIONS (area, share of foot contact, peak category)', centerColX, cy + 2.5);
   cy += 3.5;
 
   doc.setFillColor(11, 25, 44);
-  doc.rect(rightColX, cy, rightColW, 4.6, 'F');
-  doc.setFontSize(6.6);
+  doc.rect(centerColX, cy, centerColW, 4.6, 'F');
+  doc.setFontSize(6.0);
   doc.setTextColor(255, 255, 255);
-  const rCols = [rightColX + 2, rightColX + 44, rightColX + 58, rightColX + 72, rightColX + 86, rightColX + 100, rightColX + 114];
+  const rCols = [centerColX + 1.5, centerColX + 36, centerColX + 48, centerColX + 60, centerColX + 73, centerColX + 85, centerColX + 97];
   ['REGION', 'L cm²', 'L %', 'L PEAK', 'R cm²', 'R %', 'R PEAK'].forEach((h, i) => doc.text(h, rCols[i], cy + 3.2));
   cy += 4.6;
 
@@ -842,12 +853,12 @@ async function buildComprehensive4PagePdf(
     const rr = data.right.regions[idx];
     if (idx % 2 === 1) {
       doc.setFillColor(248, 250, 252);
-      doc.rect(rightColX, cy, rightColW, 4.5, 'F');
+      doc.rect(centerColX, cy, centerColW, 4.5, 'F');
     }
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.0);
+    doc.setFontSize(6.5);
     doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 40);
+    drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 33);
     doc.text(lr.areaCm2.toFixed(1), rCols[1], cy + 3.1);
     doc.text(lr.sharePct.toFixed(1), rCols[2], cy + 3.1);
     drawCategoryPill(doc, lr.peakCategory, rCols[3], cy + 3.4);

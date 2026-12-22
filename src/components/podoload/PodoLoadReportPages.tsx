@@ -832,28 +832,18 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </tbody>
             </table>
 
-            {/* B & C Row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: '0.55rem', alignItems: 'stretch' }}>
+            {/* B & C Row: Left Foot | Zone-wise & Plantar Regions | Right Foot */}
+            <div style={{ display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 132px', gap: '0.5rem', alignItems: 'stretch' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <TealSectionBar title="B FOOT DIAGRAM" />
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.4rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ fontSize: '0.70rem', color: '#475569', alignSelf: 'flex-start' }}>
-                    <strong>MEASUREMENT DIAGRAM</strong><br />Dimensions in mm
-                  </div>
-                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.25rem 0' }}>
-                    {(rightHeatmapUrl || leftHeatmapUrl) && (
-                      <img src={rightHeatmapUrl || leftHeatmapUrl || ''} alt="Foot Diagram" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <TealSectionBar title="LEFT FOOT" />
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.35rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>
+                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.15rem 0' }}>
+                    {(leftRawUrl || leftHeatmapUrl) && (
+                      <img src={leftRawUrl || leftHeatmapUrl || ''} alt="Left Foot Captured" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                     )}
-                    <div style={{ position: 'absolute', left: '4px', top: '45%', fontSize: '0.70rem', fontWeight: 800, color: '#0f172a', background: 'rgba(255,255,255,0.85)', padding: '1px 3px', borderRadius: '2px' }}>
-                      LEN {data.right.footLengthMm.toFixed(1)}
-                    </div>
                   </div>
-                  <div style={{ width: '100%', fontSize: '0.66rem', color: '#64748b' }}>
-                    <div style={{ height: '6px', borderRadius: '2px', background: 'linear-gradient(90deg, #1d4ed8, #06b6d4, #22c55e, #f59e0b, #dc2626)' }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2px' }}>
-                      <span>Low pressure</span>
-                      <span>High pressure</span>
-                    </div>
+                  <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#0f172a' }}>
+                    LEN {data.left.footLengthMm.toFixed(1)} mm
                   </div>
                 </div>
               </div>
@@ -937,6 +927,20 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     })}
                   </tbody>
                 </table>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <TealSectionBar title="RIGHT FOOT" />
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.35rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>
+                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.15rem 0' }}>
+                    {(rightRawUrl || rightHeatmapUrl) && (
+                      <img src={rightRawUrl || rightHeatmapUrl || ''} alt="Right Foot Captured" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#0f172a' }}>
+                    LEN {data.right.footLengthMm.toFixed(1)} mm
+                  </div>
+                </div>
               </div>
             </div>
 

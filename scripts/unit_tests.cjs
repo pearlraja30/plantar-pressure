@@ -5981,7 +5981,7 @@ it("Enforces Two-Tier Header Architecture, Clean Scanner Naming & Bounded Cell T
 
   // 4. Verification that Table Rendering Calls drawSafeCellText across 4-Page PDF Tables
   expect(pdfSource.includes("drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 48)")).toBe(true);
-  expect(pdfSource.includes("drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 40)")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 33)")).toBe(true);
   expect(pdfSource.includes("drawSafeCellText(doc, label, tc[1], y + 2.9, tableW - 58)")).toBe(true);
 });
 
@@ -6674,7 +6674,8 @@ it("Verifies reportMetricsService, PodoLoadReportPages, PodoLoadReport, and repo
     '2 LOAD DISTRIBUTION & CONTACT SUMMARY',
     'KEY FINDINGS (AUTOMATIC SUMMARY)',
     'A FOOT DIMENSIONS, GIRTH, HEIGHT & ANGLES',
-    'B FOOT DIAGRAM',
+    'LEFT FOOT',
+    'RIGHT FOOT',
     'C ZONE-WISE MEASUREMENT',
     'PLANTAR REGIONS',
     'D ARCH TYPE ANALYSIS',
