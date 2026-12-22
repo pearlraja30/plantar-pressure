@@ -508,26 +508,26 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     return () => { active = false; };
   }, [bilateral3DSnapshot]);
 
-  const [leftSideTrimmed, setLeftSideTrimmed] = useState<string | null>(leftRawUrl || leftHeatmapUrl || null);
-  const [rightSideTrimmed, setRightSideTrimmed] = useState<string | null>(rightRawUrl || rightHeatmapUrl || null);
+  const [leftSideTrimmed, setLeftSideTrimmed] = useState<string | null>(leftHeatmapUrl || leftRawUrl || null);
+  const [rightSideTrimmed, setRightSideTrimmed] = useState<string | null>(rightHeatmapUrl || rightRawUrl || null);
 
   useEffect(() => {
     let active = true;
-    const src = leftRawUrl || leftHeatmapUrl || null;
+    const src = leftHeatmapUrl || leftRawUrl || null;
     if (!src) { setLeftSideTrimmed(null); return; }
     setLeftSideTrimmed(src);
     trimWhiteMarginsFromDataUrl(src, 4).then((t) => { if (active) setLeftSideTrimmed(t); });
     return () => { active = false; };
-  }, [leftRawUrl, leftHeatmapUrl]);
+  }, [leftHeatmapUrl, leftRawUrl]);
 
   useEffect(() => {
     let active = true;
-    const src = rightRawUrl || rightHeatmapUrl || null;
+    const src = rightHeatmapUrl || rightRawUrl || null;
     if (!src) { setRightSideTrimmed(null); return; }
     setRightSideTrimmed(src);
     trimWhiteMarginsFromDataUrl(src, 4).then((t) => { if (active) setRightSideTrimmed(t); });
     return () => { active = false; };
-  }, [rightRawUrl, rightHeatmapUrl]);
+  }, [rightHeatmapUrl, rightRawUrl]);
 
   const totalPages = include3dInPrint ? 5 : 4;
   const showPage = (n: number) => visiblePage === 'all' || visiblePage === n;
@@ -900,7 +900,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </table>
 
             {/* B & C Row: Left Foot | Zone-wise & Plantar Regions | Right Foot */}
-            <div style={{ display: 'grid', gridTemplateColumns: '168px minmax(0, 1fr) 168px', gap: '0.5rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '156px minmax(0, 1fr) 156px', gap: '0.5rem', alignItems: 'stretch' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <TealSectionBar title="LEFT FOOT" />
                 <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.2rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>

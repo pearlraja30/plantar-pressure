@@ -795,20 +795,15 @@ async function buildComprehensive4PagePdf(
   });
 
   y += 3;
-  // Section B & C: Left captured foot | Center Zone-wise & Plantar Regions | Right captured foot
-  const sideFootW = 42;
+  // Section B & C: Left processed foot | Center Zone-wise & Plantar Regions | Right processed foot
+  const sideFootW = 35;
   const centerColX = margin + sideFootW + 2.5;
   const centerColW = contentWidth - (sideFootW + 2.5) * 2;
   const rightFootX = pageWidth - margin - sideFootW;
 
-  const rawLeftSrc = leftCase?.rawScanDataUrl || leftImg;
-  const rawRightSrc =
-    rightCase?.rightRawScanDataUrl ||
-    (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') ||
-    rightImg;
-  const [leftCapturedImg, rightCapturedImg] = await Promise.all([
-    rawLeftSrc ? trimWhiteMarginsFromDataUrl(rawLeftSrc, 4) : Promise.resolve(''),
-    rawRightSrc ? trimWhiteMarginsFromDataUrl(rawRightSrc, 4) : Promise.resolve(''),
+  const [leftProcessedSideImg, rightProcessedSideImg] = await Promise.all([
+    leftImg ? trimWhiteMarginsFromDataUrl(leftImg, 4) : Promise.resolve(''),
+    rightImg ? trimWhiteMarginsFromDataUrl(rightImg, 4) : Promise.resolve(''),
   ]);
 
   const drawSideFootBox = (bx: number, title: string, imgSrc: string, lenMm: number) => {
@@ -821,7 +816,7 @@ async function buildComprehensive4PagePdf(
     doc.setDrawColor(203, 213, 225);
     doc.rect(bx, y + 6.5, sideFootW, 74);
     if (imgSrc) {
-      safeAddImageToDoc(doc, imgSrc, bx + 1, y + 7.2, sideFootW - 2, 66.5);
+      safeAddImageToDoc(doc, imgSrc, bx + 1.5, y + 7.5, sideFootW - 3, 66);
     }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.2);
@@ -829,23 +824,23 @@ async function buildComprehensive4PagePdf(
     doc.text(`LEN ${lenMm.toFixed(1)} mm`, bx + sideFootW / 2, y + 78.2, { align: 'center' });
   };
 
-  drawSideFootBox(margin, 'LEFT FOOT', leftCapturedImg, data.left.footLengthMm);
-  drawSideFootBox(rightFootX, 'RIGHT FOOT', rightCapturedImg, data.right.footLengthMm);
+  drawSideFootBox(margin, 'LEFT FOOT', leftProcessedSideImg, data.left.footLengthMm);
+  drawSideFootBox(rightFootX, 'RIGHT FOOT', rightProcessedSideImg, data.right.footLengthMm);
 
   // C Zone-wise & Plantar regions (Center)
   doc.setFillColor(13, 148, 136);
   doc.roundedRect(centerColX, y, centerColW, 5.5, 1, 1, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
+  doc.setFontSize(7.4);
   doc.setTextColor(255, 255, 255);
   doc.text('C ZONE-WISE MEASUREMENT – FOREFOOT · MIDFOOT · HINDFOOT', centerColX + 1.5, y + 3.8);
 
   let cy = y + 6.5;
   doc.setFillColor(11, 25, 44);
   doc.rect(centerColX, cy, centerColW, 4.8, 'F');
-  doc.setFontSize(6.0);
+  doc.setFontSize(6.2);
   doc.setTextColor(255, 255, 255);
-  const cCols = [centerColX + 1, centerColX + 27, centerColX + 37, centerColX + 50, centerColX + 65, centerColX + 80];
+  const cCols = [centerColX + 1.5, centerColX + 32, centerColX + 44, centerColX + 59, centerColX + 75, centerColX + 91];
   ['ZONE', 'FOOT', 'LEN. mm', 'WIDTH mm', 'AREA cm²', 'SHARE %'].forEach((h, i) => doc.text(h, cCols[i], cy + 3.3));
   cy += 4.8;
 
@@ -862,7 +857,7 @@ async function buildComprehensive4PagePdf(
       doc.setFillColor(248, 250, 252);
       doc.rect(centerColX, cy, centerColW, 4.2, 'F');
     }
-    doc.setFontSize(6.6);
+    doc.setFontSize(6.8);
     doc.setTextColor(15, 23, 42);
     zr.forEach((val, i) => doc.text(String(val), cCols[i], cy + 3));
     cy += 4.2;
@@ -870,7 +865,7 @@ async function buildComprehensive4PagePdf(
 
   cy += 2;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.5);
+  doc.setFontSize(6.6);
   doc.setTextColor(13, 148, 136);
   doc.text('PLANTAR REGIONS (area, share of foot contact, peak category)', centerColX, cy + 2.5);
   cy += 3.5;
@@ -879,7 +874,7 @@ async function buildComprehensive4PagePdf(
   doc.rect(centerColX, cy, centerColW, 4.6, 'F');
   doc.setFontSize(5.8);
   doc.setTextColor(255, 255, 255);
-  const rCols = [centerColX + 1, centerColX + 34.5, centerColX + 45.5, centerColX + 56.5, centerColX + 67.5, centerColX + 78.5, centerColX + 89.5];
+  const rCols = [centerColX + 1, centerColX + 34, centerColX + 44, centerColX + 53, centerColX + 71, centerColX + 81.5, centerColX + 91.5];
   ['REGION', 'L cm²', 'L %', 'L PEAK', 'R cm²', 'R %', 'R PEAK'].forEach((h, i) => doc.text(h, rCols[i], cy + 3.2));
   cy += 4.6;
 
