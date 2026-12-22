@@ -172,6 +172,35 @@ export async function extract3DIntensityGrid(
     }
   }
 
+  // Strip thin horizontal overlay lines (L:/W:/HW:) and heel/paper-edge spurs (<= 8px tall) from rawMask
+  for (let y = 1; y < h - 1; y++) {
+    const row = y * w;
+    let spurStart = -1;
+    for (let x = 0; x <= w; x++) {
+      let isThin = false;
+      if (x < w && rawMask[row + x] === 1) {
+        let up = 0;
+        while (up < 10 && y - up - 1 >= 0 && rawMask[(y - up - 1) * w + x] === 1) up++;
+        let down = 0;
+        while (down < 10 && y + down + 1 < h && rawMask[(y + down + 1) * w + x] === 1) down++;
+        isThin = (1 + up + down) <= 8;
+      }
+      if (isThin && spurStart === -1) {
+        spurStart = x;
+      } else if (!isThin && spurStart !== -1) {
+        if (x - spurStart >= 10) {
+          for (let rx = spurStart; rx < x; rx++) {
+            for (let dy = -4; dy <= 4; dy++) {
+              const yy = y + dy;
+              if (yy >= 0 && yy < h) rawMask[yy * w + rx] = 0;
+            }
+          }
+        }
+        spurStart = -1;
+      }
+    }
+  }
+
   const erodeRadius = hasAlphaBg ? 0 : Math.min(w, h) >= 260 ? 1 : 0;
   const mask = erodeRadius > 0 ? erodeBinary5x5(rawMask, w, h, erodeRadius) : rawMask;
 

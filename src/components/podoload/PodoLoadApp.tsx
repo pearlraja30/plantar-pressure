@@ -1487,8 +1487,8 @@ export function PodoLoadApp() {
           {/* SCREEN 4: 3D Surface View */}
           {currentUser.role === 'technician' && currentSection === 'view3d' && (
             <PodoLoad3DView
-              leftHeatmapUrl={leftAnalysis?.heatmapDataUrl || leftHeatmapUrl}
-              rightHeatmapUrl={rightAnalysis?.heatmapDataUrl || rightHeatmapUrl}
+              leftHeatmapUrl={leftHeatmapUrl || leftAnalysis?.heatmapDataUrl}
+              rightHeatmapUrl={rightHeatmapUrl || rightAnalysis?.heatmapDataUrl}
               selectedPatient={selectedPatient}
               currentCase={currentCase}
               include3dInPrint={include3dInPrint}
