@@ -450,24 +450,26 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   useEffect(() => {
     let cancelled = false;
     if (!include3dInPrint) return;
+    const cleanLeft3D = baseLeftHeatmap || leftHeatmap;
+    const cleanRight3D = baseRightHeatmap || rightHeatmap;
     const buildSnaps = async () => {
       try {
-        if (leftHeatmap) {
-          const lSnap = await render3DSnapshotDataUrl(leftHeatmap, threeDOpts);
+        if (cleanLeft3D) {
+          const lSnap = await render3DSnapshotDataUrl(cleanLeft3D, threeDOpts);
           if (!cancelled) setLeft3DSnapshot(lSnap);
         } else if (!cancelled) {
           setLeft3DSnapshot(null);
         }
-        if (rightHeatmap) {
-          const rSnap = await render3DSnapshotDataUrl(rightHeatmap, threeDOpts);
+        if (cleanRight3D) {
+          const rSnap = await render3DSnapshotDataUrl(cleanRight3D, threeDOpts);
           if (!cancelled) setRight3DSnapshot(rSnap);
         } else if (!cancelled) {
           setRight3DSnapshot(null);
         }
         if (savedBilateral3DSnap) {
           if (!cancelled) setBilateral3DSnapshot(savedBilateral3DSnap);
-        } else if (leftHeatmap || rightHeatmap) {
-          const bSnap = await renderBilateral3DSnapshotDataUrl(leftHeatmap || null, rightHeatmap || null, threeDOpts);
+        } else if (cleanLeft3D || cleanRight3D) {
+          const bSnap = await renderBilateral3DSnapshotDataUrl(cleanLeft3D || null, cleanRight3D || null, threeDOpts);
           if (!cancelled) setBilateral3DSnapshot(bSnap || null);
         }
       } catch {
@@ -607,15 +609,17 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
       let lSnap = left3DSnapshot;
       let rSnap = right3DSnapshot;
       let bSnap = bilateral3DSnapshot;
+      const cleanLeft3D = baseLeftHeatmap || leftHeatmap;
+      const cleanRight3D = baseRightHeatmap || rightHeatmap;
       if (include3dInPrint) {
-        if (!lSnap && leftHeatmap) {
-          lSnap = await render3DSnapshotDataUrl(leftHeatmap, threeDOpts).catch(() => null);
+        if (!lSnap && cleanLeft3D) {
+          lSnap = await render3DSnapshotDataUrl(cleanLeft3D, threeDOpts).catch(() => null);
         }
-        if (!rSnap && rightHeatmap) {
-          rSnap = await render3DSnapshotDataUrl(rightHeatmap, threeDOpts).catch(() => null);
+        if (!rSnap && cleanRight3D) {
+          rSnap = await render3DSnapshotDataUrl(cleanRight3D, threeDOpts).catch(() => null);
         }
-        if (!bSnap && (leftHeatmap || rightHeatmap)) {
-          bSnap = await renderBilateral3DSnapshotDataUrl(leftHeatmap || null, rightHeatmap || null, threeDOpts).catch(() => null);
+        if (!bSnap && (cleanLeft3D || cleanRight3D)) {
+          bSnap = await renderBilateral3DSnapshotDataUrl(cleanLeft3D || null, cleanRight3D || null, threeDOpts).catch(() => null);
         }
       }
 
