@@ -508,6 +508,27 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     return () => { active = false; };
   }, [bilateral3DSnapshot]);
 
+  const [leftSideTrimmed, setLeftSideTrimmed] = useState<string | null>(leftRawUrl || leftHeatmapUrl || null);
+  const [rightSideTrimmed, setRightSideTrimmed] = useState<string | null>(rightRawUrl || rightHeatmapUrl || null);
+
+  useEffect(() => {
+    let active = true;
+    const src = leftRawUrl || leftHeatmapUrl || null;
+    if (!src) { setLeftSideTrimmed(null); return; }
+    setLeftSideTrimmed(src);
+    trimWhiteMarginsFromDataUrl(src, 4).then((t) => { if (active) setLeftSideTrimmed(t); });
+    return () => { active = false; };
+  }, [leftRawUrl, leftHeatmapUrl]);
+
+  useEffect(() => {
+    let active = true;
+    const src = rightRawUrl || rightHeatmapUrl || null;
+    if (!src) { setRightSideTrimmed(null); return; }
+    setRightSideTrimmed(src);
+    trimWhiteMarginsFromDataUrl(src, 4).then((t) => { if (active) setRightSideTrimmed(t); });
+    return () => { active = false; };
+  }, [rightRawUrl, rightHeatmapUrl]);
+
   const totalPages = include3dInPrint ? 5 : 4;
   const showPage = (n: number) => visiblePage === 'all' || visiblePage === n;
 
@@ -879,16 +900,16 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </table>
 
             {/* B & C Row: Left Foot | Zone-wise & Plantar Regions | Right Foot */}
-            <div style={{ display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr) 132px', gap: '0.5rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '168px minmax(0, 1fr) 168px', gap: '0.5rem', alignItems: 'stretch' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <TealSectionBar title="LEFT FOOT" />
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.35rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>
-                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.15rem 0' }}>
-                    {(leftRawUrl || leftHeatmapUrl) && (
-                      <img src={leftRawUrl || leftHeatmapUrl || ''} alt="Left Foot Captured" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.2rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>
+                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '280px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {leftSideTrimmed && (
+                      <img src={leftSideTrimmed} alt="Left Foot Captured" style={{ width: '100%', height: '100%', maxHeight: '340px', objectFit: 'contain' }} />
                     )}
                   </div>
-                  <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#0f172a' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', paddingBottom: '2px' }}>
                     LEN {data.left.footLengthMm.toFixed(1)} mm
                   </div>
                 </div>
@@ -977,13 +998,13 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <TealSectionBar title="RIGHT FOOT" />
-                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.35rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>
-                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0.15rem 0' }}>
-                    {(rightRawUrl || rightHeatmapUrl) && (
-                      <img src={rightRawUrl || rightHeatmapUrl || ''} alt="Right Foot Captured" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.2rem', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff' }}>
+                  <div style={{ position: 'relative', width: '100%', flex: 1, minHeight: '280px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {rightSideTrimmed && (
+                      <img src={rightSideTrimmed} alt="Right Foot Captured" style={{ width: '100%', height: '100%', maxHeight: '340px', objectFit: 'contain' }} />
                     )}
                   </div>
-                  <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#0f172a' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', paddingBottom: '2px' }}>
                     LEN {data.right.footLengthMm.toFixed(1)} mm
                   </div>
                 </div>
