@@ -335,11 +335,13 @@ export async function detectAndCropImpression(
 }
 
 /**
- * Renders the detected foot outline directly onto a raw captured impression data URL (default Red #dc2626 for report).
+ * Renders the detected foot outline directly onto a raw captured impression data URL (default Red #dc2626 for report),
+ * and optionally draws Length (L), Forefoot Width (W), and Heel Width (HW) measurement lines & badges.
  */
 export async function renderRawImpressionWithOutline(
   rawDataUrl: string,
-  strokeColor: string = '#dc2626'
+  strokeColor: string = '#dc2626',
+  dimensions?: { lengthMm?: number; widthMm?: number; heelWidthMm?: number }
 ): Promise<string> {
   if (!rawDataUrl || typeof document === 'undefined') return rawDataUrl;
   try {
@@ -378,6 +380,112 @@ export async function renderRawImpressionWithOutline(
           ctx.closePath();
           ctx.stroke();
         }
+
+        // Draw Height (Length), Forefoot Width, and Heel Width lines & labels if dimensions provided
+        const mainPoly = res.outlinePolygons![0];
+        if (dimensions && mainPoly && mainPoly.length >= 10) {
+          const pts = mainPoly.map((p) => ({ x: (p.x / 100) * w, y: (p.y / 100) * h }));
+          let topPt = pts[0];
+          let botPt = pts[0];
+          for (const pt of pts) {
+            if (pt.y < topPt.y) topPt = pt;
+            if (pt.y > botPt.y) botPt = pt;
+          }
+          const footH = Math.max(1, botPt.y - topPt.y);
+
+          const findWidestSpanInBand = (yFracMin: number, yFracMax: number) => {
+            const y0 = topPt.y + footH * yFracMin;
+            const y1 = topPt.y + footH * yFracMax;
+            let bestSpan = 0;
+            let bestY = (y0 + y1) / 2;
+            let bestL = topPt.x;
+            let bestR = topPt.x;
+            const steps = 28;
+            for (let s = 0; s <= steps; s++) {
+              const sy = y0 + ((y1 - y0) * s) / steps;
+              let minX = Infinity;
+              let maxX = -Infinity;
+              for (let i = 0; i < pts.length; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % pts.length];
+                if ((a.y <= sy && b.y >= sy) || (b.y <= sy && a.y >= sy)) {
+                  const dy = b.y - a.y;
+                  const ix = Math.abs(dy) < 1e-4 ? a.x : a.x + ((sy - a.y) / dy) * (b.x - a.x);
+                  if (ix < minX) minX = ix;
+                  if (ix > maxX) maxX = ix;
+                }
+              }
+              if (maxX > minX && maxX - minX > bestSpan) {
+                bestSpan = maxX - minX;
+                bestY = sy;
+                bestL = minX;
+                bestR = maxX;
+              }
+            }
+            return { x1: bestL, y1: bestY, x2: bestR, y2: bestY, span: bestSpan };
+          };
+
+          const ballSpan = findWidestSpanInBand(0.22, 0.48);
+          const heelSpan = findWidestSpanInBand(0.72, 0.94);
+
+          const lw = Math.max(1.5, Math.min(w, h) * 0.0045);
+          const dotR = Math.max(3, lw * 1.4);
+          const drawBlueSeg = (x1: number, y1: number, x2: number, y2: number) => {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+            ctx.lineWidth = lw * 2.2;
+            ctx.stroke();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = lw * 1.25;
+            ctx.stroke();
+            [[x1, y1], [x2, y2]].forEach(([px, py]) => {
+              ctx.beginPath();
+              ctx.arc(px, py, dotR * 1.1, 0, Math.PI * 2);
+              ctx.fillStyle = '#0f172a';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(px, py, dotR * 0.85, 0, Math.PI * 2);
+              ctx.fillStyle = '#38bdf8';
+              ctx.fill();
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            });
+          };
+
+          drawBlueSeg(botPt.x, botPt.y, topPt.x, topPt.y);
+          if (ballSpan.span >= 10) drawBlueSeg(ballSpan.x1, ballSpan.y1, ballSpan.x2, ballSpan.y2);
+          if (heelSpan.span >= 8) drawBlueSeg(heelSpan.x1, heelSpan.y1, heelSpan.x2, heelSpan.y2);
+
+          const dimFontSize = Math.max(10, Math.round(w * 0.036));
+          ctx.font = `bold ${dimFontSize}px sans-serif`;
+          const drawDimTag = (text: string, tx: number, ty: number) => {
+            const wTag = ctx.measureText(text).width + 8;
+            const hTag = dimFontSize + 6;
+            const cx = Math.max(2, Math.min(w - wTag - 2, tx - wTag / 2));
+            const cy = Math.max(2, Math.min(h - hTag - 2, ty - hTag / 2));
+            ctx.fillStyle = 'rgba(30, 58, 138, 0.88)';
+            ctx.fillRect(cx, cy, wTag, hTag);
+            ctx.strokeStyle = '#93c5fd';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(cx, cy, wTag, hTag);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(text, cx + 4, cy + dimFontSize + 1);
+          };
+
+          if (dimensions.lengthMm) {
+            drawDimTag(`L: ${Math.round(dimensions.lengthMm)} mm`, (botPt.x + topPt.x) / 2, (botPt.y + topPt.y) / 2 + 16);
+          }
+          if (dimensions.widthMm && ballSpan.span >= 10) {
+            drawDimTag(`W: ${Math.round(dimensions.widthMm)} mm`, (ballSpan.x1 + ballSpan.x2) / 2, ballSpan.y1 - 12);
+          }
+          if (dimensions.heelWidthMm && heelSpan.span >= 8) {
+            drawDimTag(`HW: ${Math.round(dimensions.heelWidthMm)} mm`, (heelSpan.x1 + heelSpan.x2) / 2, heelSpan.y1 + 14);
+          }
+        }
+
         resolve(canvas.toDataURL('image/png'));
       };
       img.onerror = () => resolve(baseUrl);

@@ -463,11 +463,15 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
       return;
     }
     setLeftRawOutlined(leftRawUrl);
-    renderRawImpressionWithOutline(leftRawUrl, reportOutlineColor).then((out) => {
+    renderRawImpressionWithOutline(leftRawUrl, reportOutlineColor, {
+      lengthMm: data.left.footLengthMm,
+      widthMm: data.left.forefootWidthMm,
+      heelWidthMm: data.left.heelWidthMm,
+    }).then((out) => {
       if (active) setLeftRawOutlined(out);
     });
     return () => { active = false; };
-  }, [leftRawUrl, reportOutlineColor]);
+  }, [leftRawUrl, reportOutlineColor, data.left.footLengthMm, data.left.forefootWidthMm, data.left.heelWidthMm]);
 
   useEffect(() => {
     let active = true;
@@ -476,11 +480,15 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
       return;
     }
     setRightRawOutlined(rightRawUrl);
-    renderRawImpressionWithOutline(rightRawUrl, reportOutlineColor).then((out) => {
+    renderRawImpressionWithOutline(rightRawUrl, reportOutlineColor, {
+      lengthMm: data.right.footLengthMm,
+      widthMm: data.right.forefootWidthMm,
+      heelWidthMm: data.right.heelWidthMm,
+    }).then((out) => {
       if (active) setRightRawOutlined(out);
     });
     return () => { active = false; };
-  }, [rightRawUrl, reportOutlineColor]);
+  }, [rightRawUrl, reportOutlineColor, data.right.footLengthMm, data.right.forefootWidthMm, data.right.heelWidthMm]);
 
   const [left3DTrimmed, setLeft3DTrimmed] = useState<string | null>(left3DSnapshot ?? null);
   const [right3DTrimmed, setRight3DTrimmed] = useState<string | null>(right3DSnapshot ?? null);

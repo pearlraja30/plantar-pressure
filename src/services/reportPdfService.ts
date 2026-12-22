@@ -351,9 +351,21 @@ async function appendDimensionsSummaryPage(
   const lImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
   const rImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
   const outlineColor = dbService.getSettingsSync().clinical?.reportOutlineColor || '#dc2626';
-  const lRawImg = leftCase?.rawScanDataUrl ? await renderRawImpressionWithOutline(leftCase.rawScanDataUrl, outlineColor) : '';
+  const lRawImg = leftCase?.rawScanDataUrl
+    ? await renderRawImpressionWithOutline(leftCase.rawScanDataUrl, outlineColor, {
+        lengthMm: data.left.footLengthMm,
+        widthMm: data.left.forefootWidthMm,
+        heelWidthMm: data.left.heelWidthMm,
+      })
+    : '';
   const rawRightSrc = rightCase?.rightRawScanDataUrl || (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') || '';
-  const rRawImg = rawRightSrc ? await renderRawImpressionWithOutline(rawRightSrc, outlineColor) : '';
+  const rRawImg = rawRightSrc
+    ? await renderRawImpressionWithOutline(rawRightSrc, outlineColor, {
+        lengthMm: data.right.footLengthMm,
+        widthMm: data.right.forefootWidthMm,
+        heelWidthMm: data.right.heelWidthMm,
+      })
+    : '';
 
   const drawDimImageRow = (rowY: number, leftTitle: string, leftSrc: string, rightTitle: string, rightSrc: string) => {
     [
