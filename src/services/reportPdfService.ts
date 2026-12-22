@@ -5,6 +5,13 @@ import { computeComprehensiveReportData, MeasurementSourceTag } from './reportMe
 import { cropFootZoneDataUrl } from './imageProcessingService';
 import { renderRawImpressionWithOutline } from './impressionDetectionService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../assets/toeTypesReferenceDataUrl';
+import {
+  ARCH_MID_HIGH_DATA_URL,
+  ARCH_NORMAL_DATA_URL,
+  ARCH_MILD_FLAT_DATA_URL,
+  ARCH_MODERATE_FLAT_DATA_URL,
+  ARCH_SEVERE_FLAT_DATA_URL,
+} from '../assets/archTypesReferenceDataUrl';
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/lengthMeasurementReferenceDataUrl';
 import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/widthMeasurementReferenceDataUrl';
 import { HEIGHT_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/heightMeasurementReferenceDataUrl';
@@ -1010,6 +1017,24 @@ async function buildComprehensive4PagePdf(
     leftArchImg,
     rightArchImg
   );
+
+  // 5 separate Arch Type Reference Cards spaced evenly from left to right
+  const archRefCardH = 20;
+  const archRefCardW = 13;
+  const archRefStartX = margin + 4;
+  const archRefEndX = pageWidth - margin - archRefCardW - 4;
+  const archRefStepX = (archRefEndX - archRefStartX) / 4;
+  const archRefCards: [string, string][] = [
+    [ARCH_MID_HIGH_DATA_URL, '[Mid High Arch]'],
+    [ARCH_NORMAL_DATA_URL, '[Normal Arch]'],
+    [ARCH_MILD_FLAT_DATA_URL, '[Mild Flat Foot]'],
+    [ARCH_MODERATE_FLAT_DATA_URL, '[Moderate Flat Foot]'],
+    [ARCH_SEVERE_FLAT_DATA_URL, '[Severe Flat Foot]'],
+  ];
+  archRefCards.forEach(([imgUrl, label], idx) => {
+    safeAddImageToDoc(doc, imgUrl, archRefStartX + idx * archRefStepX, y, archRefCardW, archRefCardH, label);
+  });
+  y += archRefCardH + 2;
 
   drawPage3Block(
     'HEEL ANALYSIS',

@@ -4,6 +4,13 @@ import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
 import { renderRawImpressionWithOutline } from '../../services/impressionDetectionService';
 import { dbService } from '../../services/dbService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
+import {
+  ARCH_MID_HIGH_DATA_URL,
+  ARCH_NORMAL_DATA_URL,
+  ARCH_MILD_FLAT_DATA_URL,
+  ARCH_MODERATE_FLAT_DATA_URL,
+  ARCH_SEVERE_FLAT_DATA_URL,
+} from '../../assets/archTypesReferenceDataUrl';
 import { LENGTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/lengthMeasurementReferenceDataUrl';
 import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/widthMeasurementReferenceDataUrl';
 import { HEIGHT_MEASUREMENT_REFERENCE_DATA_URL } from '../../assets/heightMeasurementReferenceDataUrl';
@@ -1084,6 +1091,22 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     Arch (navicular) height needs a side view: see H01 on page 4.
                   </div>
                 </div>
+              </div>
+              <div style={{ padding: '0.35rem 0.75rem 0.45rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                {[
+                  [ARCH_MID_HIGH_DATA_URL, 'Mid High Arch'],
+                  [ARCH_NORMAL_DATA_URL, 'Normal Arch'],
+                  [ARCH_MILD_FLAT_DATA_URL, 'Mild Flat Foot'],
+                  [ARCH_MODERATE_FLAT_DATA_URL, 'Moderate Flat Foot'],
+                  [ARCH_SEVERE_FLAT_DATA_URL, 'Severe Flat Foot'],
+                ].map(([src, alt]) => (
+                  <img
+                    key={alt}
+                    src={src}
+                    alt={alt}
+                    style={{ maxHeight: '100px', width: 'auto', maxWidth: '18%', objectFit: 'contain', display: 'block', borderRadius: '4px' }}
+                  />
+                ))}
               </div>
             </div>
 
