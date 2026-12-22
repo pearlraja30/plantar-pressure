@@ -1742,32 +1742,34 @@ export async function processHarrisMatScan(
     return { x: oriented.x / len, y: oriented.y / len };
   };
 
-  // Strip thin horizontal scanner/paper-edge lines (e.g. touching bottom of heel) from cleanMaskBin before geometry
-  for (let y = 2; y < height - 2; y++) {
+  // Strip thin horizontal scanner/paper-edge lines & spurs (e.g. sticking out from bottom of heel)
+  // Unlike the rounded heel body (which extends >10px vertically), paper-edge spurs are <=8px tall with empty space above & below.
+  for (let y = 1; y < height - 1; y++) {
     const row = y * width;
-    let runStart = -1;
+    let spurRunStart = -1;
     for (let x = 0; x <= width; x++) {
-      const active = x < width && cleanMaskBin[row + x] === 1;
-      if (active && runStart === -1) {
-        runStart = x;
-      } else if (!active && runStart !== -1) {
-        const runLen = x - runStart;
-        if (runLen >= 18) {
-          let supported = 0;
-          for (let rx = runStart; rx < x; rx++) {
-            if (cleanMaskBin[(y - 2) * width + rx] === 1 || cleanMaskBin[(y + 2) * width + rx] === 1) {
-              supported++;
-            }
-          }
-          if (supported < runLen * 0.25) {
-            for (let rx = runStart; rx < x; rx++) {
-              cleanMaskBin[row + rx] = 0;
-              if (cleanMaskBin[(y - 1) * width + rx] === 1 && cleanMaskBin[(y - 2) * width + rx] === 0) cleanMaskBin[(y - 1) * width + rx] = 0;
-              if (cleanMaskBin[(y + 1) * width + rx] === 1 && cleanMaskBin[(y + 2) * width + rx] === 0) cleanMaskBin[(y + 1) * width + rx] = 0;
+      let isThinAtX = false;
+      if (x < width && cleanMaskBin[row + x] === 1) {
+        let up = 0;
+        while (up < 10 && y - up - 1 >= 0 && cleanMaskBin[(y - up - 1) * width + x] === 1) up++;
+        let down = 0;
+        while (down < 10 && y + down + 1 < height && cleanMaskBin[(y + down + 1) * width + x] === 1) down++;
+        isThinAtX = (1 + up + down) <= 8;
+      }
+      if (isThinAtX && spurRunStart === -1) {
+        spurRunStart = x;
+      } else if (!isThinAtX && spurRunStart !== -1) {
+        if (x - spurRunStart >= 12) {
+          for (let rx = spurRunStart; rx < x; rx++) {
+            for (let dy = -4; dy <= 4; dy++) {
+              const yy = y + dy;
+              if (yy >= 0 && yy < height) {
+                cleanMaskBin[yy * width + rx] = 0;
+              }
             }
           }
         }
-        runStart = -1;
+        spurRunStart = -1;
       }
     }
   }
