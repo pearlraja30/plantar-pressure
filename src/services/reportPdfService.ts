@@ -350,9 +350,10 @@ async function appendDimensionsSummaryPage(
   const imgBoxH = 94;
   const lImg = leftCase?.processedHeatMapDataUrl || leftCase?.rawScanDataUrl || '';
   const rImg = rightCase?.processedHeatMapDataUrl || rightCase?.rightProcessedHeatMapDataUrl || rightCase?.rightRawScanDataUrl || '';
-  const lRawImg = leftCase?.rawScanDataUrl ? await renderRawImpressionWithOutline(leftCase.rawScanDataUrl) : '';
+  const outlineColor = dbService.getSettingsSync().clinical?.reportOutlineColor || '#dc2626';
+  const lRawImg = leftCase?.rawScanDataUrl ? await renderRawImpressionWithOutline(leftCase.rawScanDataUrl, outlineColor) : '';
   const rawRightSrc = rightCase?.rightRawScanDataUrl || (rightCase?.footSide === 'Right' ? rightCase?.rawScanDataUrl : '') || '';
-  const rRawImg = rawRightSrc ? await renderRawImpressionWithOutline(rawRightSrc) : '';
+  const rRawImg = rawRightSrc ? await renderRawImpressionWithOutline(rawRightSrc, outlineColor) : '';
 
   const drawDimImageRow = (rowY: number, leftTitle: string, leftSrc: string, rightTitle: string, rightSrc: string) => {
     [

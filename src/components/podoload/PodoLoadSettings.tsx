@@ -138,6 +138,9 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
   const [reportHeaderFontStyle, setReportHeaderFontStyle] = useState<'bold' | 'normal' | 'italic' | 'bolditalic'>(
     dbService.getSettingsSync().clinical?.reportHeaderFontStyle || 'bold'
   );
+  const [reportOutlineColor, setReportOutlineColor] = useState<string>(
+    dbService.getSettingsSync().clinical?.reportOutlineColor || '#dc2626'
+  );
   const [brandingSaveSuccess, setBrandingSaveSuccess] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -185,6 +188,7 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
       reportHeaderFont,
       reportHeaderFontSizePt,
       reportHeaderFontStyle,
+      reportOutlineColor,
     };
     await dbService.saveSettings(currSettings);
 
@@ -927,6 +931,20 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                         <option value="normal">Regular</option>
                         <option value="italic">Italic</option>
                         <option value="bolditalic">Bold Italic</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="podoload-label">Report Impression Outline Color</label>
+                      <select
+                        className="podoload-input"
+                        value={reportOutlineColor}
+                        onChange={(e) => setReportOutlineColor(e.target.value)}
+                      >
+                        <option value="#dc2626">Red (Default)</option>
+                        <option value="#0d9488">Teal</option>
+                        <option value="#2563eb">Blue</option>
+                        <option value="#16a34a">Green</option>
+                        <option value="#0f172a">Dark Slate</option>
                       </select>
                     </div>
                   </div>

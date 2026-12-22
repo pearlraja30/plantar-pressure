@@ -335,9 +335,12 @@ export async function detectAndCropImpression(
 }
 
 /**
- * Renders the detected foot outline (#0d9488) directly onto a raw captured impression data URL.
+ * Renders the detected foot outline directly onto a raw captured impression data URL (default Red #dc2626 for report).
  */
-export async function renderRawImpressionWithOutline(rawDataUrl: string): Promise<string> {
+export async function renderRawImpressionWithOutline(
+  rawDataUrl: string,
+  strokeColor: string = '#dc2626'
+): Promise<string> {
   if (!rawDataUrl || typeof document === 'undefined') return rawDataUrl;
   try {
     const res = await detectAndCropImpression(rawDataUrl, 12);
@@ -362,8 +365,7 @@ export async function renderRawImpressionWithOutline(rawDataUrl: string): Promis
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        ctx.fillStyle = 'rgba(13, 148, 136, 0.04)';
-        ctx.strokeStyle = '#0d9488';
+        ctx.strokeStyle = strokeColor || '#dc2626';
         ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.006));
         ctx.lineJoin = 'round';
         for (const poly of res.outlinePolygons!) {
@@ -374,7 +376,6 @@ export async function renderRawImpressionWithOutline(rawDataUrl: string): Promis
             ctx.lineTo((poly[i].x / 100) * w, (poly[i].y / 100) * h);
           }
           ctx.closePath();
-          ctx.fill();
           ctx.stroke();
         }
         resolve(canvas.toDataURL('image/png'));

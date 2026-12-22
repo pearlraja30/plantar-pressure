@@ -303,6 +303,7 @@ export interface SystemSettings {
     reportHeaderFont?: 'helvetica' | 'times' | 'courier';
     reportHeaderFontSizePt?: number;
     reportHeaderFontStyle?: 'bold' | 'normal' | 'italic' | 'bolditalic';
+    reportOutlineColor?: string;
     toeSampleAlign?: 'left' | 'center' | 'right';
   };
   stationSecurity?: {

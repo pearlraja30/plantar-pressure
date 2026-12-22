@@ -454,6 +454,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
   const [leftRawOutlined, setLeftRawOutlined] = useState<string | null>(leftRawUrl ?? null);
   const [rightRawOutlined, setRightRawOutlined] = useState<string | null>(rightRawUrl ?? null);
 
+  const reportOutlineColor = dbService.getSettingsSync().clinical?.reportOutlineColor || '#dc2626';
+
   useEffect(() => {
     let active = true;
     if (!leftRawUrl) {
@@ -461,11 +463,11 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
       return;
     }
     setLeftRawOutlined(leftRawUrl);
-    renderRawImpressionWithOutline(leftRawUrl).then((out) => {
+    renderRawImpressionWithOutline(leftRawUrl, reportOutlineColor).then((out) => {
       if (active) setLeftRawOutlined(out);
     });
     return () => { active = false; };
-  }, [leftRawUrl]);
+  }, [leftRawUrl, reportOutlineColor]);
 
   useEffect(() => {
     let active = true;
@@ -474,11 +476,11 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
       return;
     }
     setRightRawOutlined(rightRawUrl);
-    renderRawImpressionWithOutline(rightRawUrl).then((out) => {
+    renderRawImpressionWithOutline(rightRawUrl, reportOutlineColor).then((out) => {
       if (active) setRightRawOutlined(out);
     });
     return () => { active = false; };
-  }, [rightRawUrl]);
+  }, [rightRawUrl, reportOutlineColor]);
 
   const [left3DTrimmed, setLeft3DTrimmed] = useState<string | null>(left3DSnapshot ?? null);
   const [right3DTrimmed, setRight3DTrimmed] = useState<string | null>(right3DSnapshot ?? null);
