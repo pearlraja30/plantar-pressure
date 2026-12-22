@@ -5926,7 +5926,7 @@ it("Enforces Two-Tier Header Architecture, Clean Scanner Naming & Bounded Cell T
   // 1. Two-Tier Header Architecture Verification (Zero Y-Collision)
   // Dark Navy Header with Title & Subtitle on Left and Clinic Name & Report/Page on Right
   expect(pdfSource.includes("const drawHeader = (pageNum: number, title: string)")).toBe(true);
-  expect(pdfSource.includes("drawSafeCellText(doc, title, margin, 10, 128)")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, title, pageWidth / 2, 27.2, contentWidth, { align: 'center' })")).toBe(true);
   expect(pdfSource.includes("doc.text(`Page ${pageNum} of ${totalPages}`")).toBe(true);
   expect(pdfSource.includes("reportHeaderFontSizePt")).toBe(true);
   expect(pdfSource.includes("buildComprehensive4PagePdf")).toBe(true);
@@ -6670,7 +6670,7 @@ it("Verifies reportMetricsService, PodoLoadReportPages, PodoLoadReport, and repo
 
   // 2. All 4 clinical report pages in PodoLoadReportPages & reportPdfService
   const requiredSections = [
-    '1 BILATERAL PLANTAR PRESSURE MAP',
+    '1 PLANTAR PRESSURE MAP',
     '2 LOAD DISTRIBUTION & CONTACT SUMMARY',
     'KEY FINDINGS (AUTOMATIC SUMMARY)',
     'A FOOT DIMENSIONS, GIRTH, HEIGHT & ANGLES',

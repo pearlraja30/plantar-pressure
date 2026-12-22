@@ -426,25 +426,38 @@ async function buildComprehensive4PagePdf(
     const hdrSizePt = clinicalCfg?.reportHeaderFontSizePt || 11;
     const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
 
+    const hospitalName = clinicalCfg?.clinicName || clinicName;
+    const hospitalAddress = [clinicalCfg?.clinicAddress, clinicalCfg?.clinicContact].filter(Boolean).join(' · ');
+    const logoUrl = clinicalCfg?.clinicLogoUrl || '';
+
+    let textStartX = margin;
+    if (logoUrl && logoUrl.startsWith('data:image')) {
+      safeAddImageToDoc(doc, logoUrl, margin, 3, 15, 15, '');
+      textStartX = margin + 18;
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(255, 255, 255);
+    drawSafeCellText(doc, hospitalName, textStartX, 9.5, 132);
+
+    if (hospitalAddress) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(148, 163, 184);
+      drawSafeCellText(doc, hospitalAddress, textStartX, 15.5, 132);
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(45, 212, 191);
+    doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin, 12.5, { align: 'right' });
+
+    // Report title centered below header, above patient info
     doc.setFont(hdrFont, hdrStyle);
     doc.setFontSize(hdrSizePt);
-    doc.setTextColor(255, 255, 255);
-    drawSafeCellText(doc, title, margin, 10, 128);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(148, 163, 184);
-    doc.text('PodoPress · Bilateral plantar pressure & foot measurement system', margin, 15.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(255, 255, 255);
-    drawSafeCellText(doc, clinicName, pageWidth - margin, 9, 68, { align: 'right' });
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(45, 212, 191);
-    doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin, 15.5, { align: 'right' });
+    doc.setTextColor(15, 23, 42);
+    drawSafeCellText(doc, title, pageWidth / 2, 27.2, contentWidth, { align: 'center' });
   };
 
   const drawFooter = (pageNum: number) => {
@@ -490,9 +503,15 @@ async function buildComprehensive4PagePdf(
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(margin, startY, contentWidth, h, 1.5, 1.5, 'FD');
 
-    const colW = contentWidth / 4;
+    const colWidths = [contentWidth * 0.34, contentWidth * 0.23, contentWidth * 0.23, contentWidth * 0.20];
+    const colOffsets = [
+      0,
+      colWidths[0],
+      colWidths[0] + colWidths[1],
+      colWidths[0] + colWidths[1] + colWidths[2],
+    ];
     const drawCell = (col: number, row: number, label: string, val: string) => {
-      const cx = margin + col * colW + 2.5;
+      const cx = margin + colOffsets[col] + 2.5;
       const cy = startY + (row === 0 ? 3.8 : 12.2);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(6.9);
@@ -501,7 +520,7 @@ async function buildComprehensive4PagePdf(
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.6);
       doc.setTextColor(15, 23, 42);
-      drawSafeCellText(doc, val, cx, cy + 4.2, colW - 4);
+      drawSafeCellText(doc, val, cx, cy + 4.2, colWidths[col] - 4);
     };
 
     drawCell(0, 0, 'PATIENT NAME', patient.name || 'Clinical Patient');
@@ -541,11 +560,11 @@ async function buildComprehensive4PagePdf(
 
   // ==================== PAGE 1 ====================
   drawHeader(1, 'PLANTAR PRESSURE ANALYSIS REPORT');
-  let y = drawPatientStrip(25.5, true);
-  y = drawSectionBar(y, '1 BILATERAL PLANTAR PRESSURE MAP', 'Colour = relative plantar load (image-derived intensity)');
+  let y = drawPatientStrip(30, true);
+  y = drawSectionBar(y, '1 PLANTAR PRESSURE MAP');
 
   // White clinical showcase (Print-ready white background, expanded for clinician visibility)
-  const mapH = 136;
+  const mapH = 131;
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'FD');
@@ -713,7 +732,7 @@ async function buildComprehensive4PagePdf(
   // ==================== PAGE 2 ====================
   doc.addPage();
   drawHeader(2, 'PLANTAR PRESSURE ANALYSIS REPORT');
-  y = drawPatientStrip(25.5, false);
+  y = drawPatientStrip(30, false);
   y = drawSectionBar(y, 'A FOOT DIMENSIONS, GIRTH, HEIGHT & ANGLES', 'Source tag shows how each value was obtained');
 
   const delta = (l: number, r: number, dec = 1) => `${r - l >= 0 ? '+' : ''}${(r - l).toFixed(dec)}`;
@@ -919,7 +938,7 @@ async function buildComprehensive4PagePdf(
   // ==================== PAGE 3 ====================
   doc.addPage();
   drawHeader(3, 'PLANTAR PRESSURE & FOOT ANALYSIS REPORT');
-  y = drawPatientStrip(25.5, false);
+  y = drawPatientStrip(30, false);
 
   const [leftToeImg, rightToeImg, leftArchImg, rightArchImg, leftHeelImg, rightHeelImg] = await Promise.all([
     leftImg ? cropFootZoneDataUrl(leftImg, 'toe') : Promise.resolve(''),
@@ -1099,7 +1118,7 @@ async function buildComprehensive4PagePdf(
   // ==================== PAGE 4 ====================
   doc.addPage();
   drawHeader(4, 'PLANTAR PRESSURE & FOOT ANALYSIS REPORT');
-  y = drawPatientStrip(25.5, false);
+  y = drawPatientStrip(30, false);
 
   const drawParamTable = (
     heading: string,

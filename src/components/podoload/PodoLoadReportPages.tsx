@@ -181,6 +181,7 @@ const PageHeader: React.FC<{
   const hdrFont = clinicalCfg?.reportHeaderFont || 'helvetica';
   const hdrSizePt = clinicalCfg?.reportHeaderFontSizePt || 11;
   const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
+  const hospitalAddress = [clinicalCfg?.clinicAddress, clinicContact].filter(Boolean).join(' · ');
   const fontFamily =
     hdrFont === 'times'
       ? 'Georgia, "Times New Roman", serif'
@@ -190,45 +191,48 @@ const PageHeader: React.FC<{
   const fontWeight = hdrStyle.includes('bold') ? 800 : 500;
   const fontStyle = hdrStyle.includes('italic') ? 'italic' : 'normal';
   return (
-    <div
-      style={{
-        backgroundColor: '#0b192c',
-        color: '#ffffff',
-        padding: '0.55rem 0.85rem',
-        borderBottom: '3px solid #0d9488',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: '0.75rem',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
-        {logoUrl && (
-          <img
-            src={logoUrl}
-            alt="Clinic Logo"
-            style={{ maxHeight: '32px', maxWidth: '56px', objectFit: 'contain', background: '#fff', borderRadius: '4px', padding: '2px' }}
-          />
-        )}
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily, fontSize: `${(hdrSizePt / 13.5).toFixed(2)}rem`, fontWeight, fontStyle, letterSpacing: '0.02em', lineHeight: 1.15 }}>
-            {title}
+    <>
+      <div
+        style={{
+          backgroundColor: '#0b192c',
+          color: '#ffffff',
+          padding: '0.55rem 0.85rem',
+          borderBottom: '3px solid #0d9488',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '0.75rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt="Hospital Logo"
+              style={{ maxHeight: '34px', maxWidth: '58px', objectFit: 'contain', background: '#fff', borderRadius: '4px', padding: '2px' }}
+            />
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#ffffff', lineHeight: 1.15 }}>
+              {clinicName || 'Technomind Healthcare Systems'}
+            </div>
+            {hospitalAddress && (
+              <div style={{ fontSize: '0.62rem', color: '#94a3b8', marginTop: '2px' }}>{hospitalAddress}</div>
+            )}
           </div>
-          <div style={{ fontSize: '0.6rem', color: '#94a3b8', marginTop: '2px' }}>{subtitle}</div>
+        </div>
+        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          <div style={{ fontSize: '0.66rem', color: '#2dd4bf', fontWeight: 700 }}>
+            Page {pageNum} of {totalPages}
+          </div>
         </div>
       </div>
-      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff' }}>
-          {clinicName || 'Technomind Healthcare Systems'}
-        </div>
-        {clinicContact && (
-          <div style={{ fontSize: '0.56rem', color: '#94a3b8' }}>{clinicContact}</div>
-        )}
-        <div style={{ fontSize: '0.6rem', color: '#2dd4bf', fontWeight: 700, marginTop: '1px' }}>
-          Page {pageNum} of {totalPages}
+      <div style={{ textAlign: 'center', padding: '0.32rem 0.85rem 0.1rem', backgroundColor: '#ffffff' }}>
+        <div style={{ fontFamily, fontSize: `${(hdrSizePt / 13.5).toFixed(2)}rem`, fontWeight, fontStyle, color: '#0f172a', letterSpacing: '0.02em', lineHeight: 1.2 }}>
+          {title}
         </div>
       </div>
-    </div>
+    </>
   );
 };
 
@@ -303,7 +307,7 @@ const PatientStrip: React.FC<{
         borderRadius: '4px',
         padding: '0.4rem 0.65rem',
         display: 'grid',
-        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+        gridTemplateColumns: '1.55fr 1fr 1fr 0.85fr',
         gap: '0.35rem 0.65rem',
       }}
     >
@@ -594,8 +598,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             />
 
             <TealSectionBar
-              title="1 BILATERAL PLANTAR PRESSURE MAP"
-              rightNote="Colour = relative plantar load (image-derived intensity)"
+              title="1 PLANTAR PRESSURE MAP"
             />
 
             {/* White Background Heatmap Showcase (Clinical Print Standard) */}
