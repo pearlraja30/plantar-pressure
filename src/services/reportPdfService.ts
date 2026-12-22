@@ -1189,7 +1189,7 @@ async function buildComprehensive4PagePdf(
       ['L15', 'Heel to widest forefoot row', data.left.lengths.L15, data.right.lengths.L15, 'Measured'],
     ],
     'mm',
-    contentWidth - 86
+    contentWidth - 76
   );
 
   const drawRightSideDiagramBox = (
@@ -1199,14 +1199,14 @@ async function buildComprehensive4PagePdf(
     dataUrl: string,
     fallback: string
   ) => {
-    const boxX = pageWidth - margin - 84;
+    const boxX = pageWidth - margin - 74;
     const boxY = startY + 1;
-    const boxW = 84;
+    const boxW = 74;
     const boxH = Math.max(minH, endY - startY - 4);
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(boxX, boxY, boxW, boxH, 1.5, 1.5, 'FD');
-    safeAddImageToDoc(doc, dataUrl, boxX + 1, boxY + 1, boxW - 2, boxH - 2, fallback);
+    safeAddImageToDoc(doc, dataUrl, boxX + 1.5, boxY + 1.5, boxW - 3, boxH - 3, fallback);
   };
 
   // Side diagram for Length — boxed & sized to fill the full right-hand space beside L01–L15
@@ -1227,7 +1227,7 @@ async function buildComprehensive4PagePdf(
       ['W09', 'Foot waist width (full midfoot)', data.left.widths.W09, data.right.widths.W09, 'Measured'],
     ],
     'mm',
-    contentWidth - 86
+    contentWidth - 76
   );
 
   // Side diagram for Width — boxed & sized to fill the full right-hand space beside W01–W09
@@ -1247,7 +1247,7 @@ async function buildComprehensive4PagePdf(
       ['H08', 'Medial malleolus lower-edge height', data.left.heights.H08, data.right.heights.H08, 'Manual'],
     ],
     'mm',
-    contentWidth - 86
+    contentWidth - 76
   );
 
   // Side diagram for Height — boxed & sized to fill the full right-hand space beside H01–H08
@@ -1269,7 +1269,7 @@ async function buildComprehensive4PagePdf(
       ['A04', "Clarke's arch angle (°)", data.left.angles.A04, data.right.angles.A04, 'Measured'],
     ],
     'mm / °',
-    contentWidth - 86
+    contentWidth - 76
   );
 
   // Side diagram for Girth & Angle — boxed & sized to fill the full right-hand space beside G01–A04

@@ -1270,7 +1270,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* Length Measurement */}
             <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: '0.45rem', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
                   <tr><th>ID</th><th>PARAMETER (mm)</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
@@ -1289,7 +1289,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
               </table>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem', height: '100%', boxSizing: 'border-box' }}>
                 <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
-                  <img src={LENGTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                  <img src={LENGTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '280px', objectFit: 'contain' }} />
                 </div>
                 <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>L01–L15 referenced to heel baseline</div>
               </div>
