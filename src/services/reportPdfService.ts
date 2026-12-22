@@ -1197,7 +1197,8 @@ async function buildComprehensive4PagePdf(
     endY: number,
     minH: number,
     dataUrl: string,
-    fallback: string
+    fallback: string,
+    stretchHeight = false
   ) => {
     const boxX = pageWidth - margin - 74;
     const boxY = startY + 1;
@@ -1206,11 +1207,19 @@ async function buildComprehensive4PagePdf(
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(boxX, boxY, boxW, boxH, 1.5, 1.5, 'FD');
-    safeAddImageToDoc(doc, dataUrl, boxX + 1.5, boxY + 1.5, boxW - 3, boxH - 3, fallback);
+    if (stretchHeight) {
+      try {
+        doc.addImage(dataUrl, 'JPEG', boxX + 1.5, boxY + 1.5, boxW - 3, boxH - 3);
+      } catch {
+        safeAddImageToDoc(doc, dataUrl, boxX + 1.5, boxY + 1.5, boxW - 3, boxH - 3, fallback);
+      }
+    } else {
+      safeAddImageToDoc(doc, dataUrl, boxX + 1.5, boxY + 1.5, boxW - 3, boxH - 3, fallback);
+    }
   };
 
-  // Side diagram for Length — boxed & sized to fill the full right-hand space beside L01–L15
-  drawRightSideDiagramBox(lengthStartY, y, 56, LENGTH_MEASUREMENT_REFERENCE_DATA_URL, '[Length Reference Diagram]');
+  // Side diagram for Length — stretched vertically to fill box height without widening box
+  drawRightSideDiagramBox(lengthStartY, y, 56, LENGTH_MEASUREMENT_REFERENCE_DATA_URL, '[Length Reference Diagram]', true);
 
   const widthStartY = y;
   drawParamTable(

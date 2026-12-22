@@ -1288,8 +1288,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                 </tbody>
               </table>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem', height: '100%', boxSizing: 'border-box' }}>
-                <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
-                  <img src={LENGTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '280px', objectFit: 'contain' }} />
+                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
+                  <img src={LENGTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Length Reference Diagram" style={{ width: '100%', height: '100%', objectFit: 'fill' }} />
                 </div>
                 <div style={{ fontSize: '0.66rem', color: '#64748b', marginTop: '4px', flexShrink: 0 }}>L01–L15 referenced to heel baseline</div>
               </div>
