@@ -172,7 +172,7 @@ export async function detectAndCropImpression(
       cropCtx.fillRect(0, 0, cropW, cropH);
       cropCtx.drawImage(canvas, rawCropX, rawCropY, rawCropW, rawCropH, dstX, dstY, rawCropW, rawCropH);
 
-      const croppedDataUrl = cropCanvas.toDataURL('image/png');
+      let croppedDataUrl = cropCanvas.toDataURL('image/png');
 
       // Extract tight foot + toe outline polygons (normalized 0..100) hugging actual ink pixels
       let outlinePolygons: Array<Array<{ x: number; y: number }>> = [];
@@ -202,32 +202,31 @@ export async function detectAndCropImpression(
                 inkBin[i] = 1;
               }
             }
-            // 0. Strip thin 1-2px horizontal paper/scanner lines (even touching the bottom of the heel) before closing
-            for (let y = 2; y < oh - 2; y++) {
+            // 0. Strip thin horizontal paper/scanner lines & spurs (<=6px tall, even touching bottom of heel) before closing
+            for (let y = 1; y < oh - 1; y++) {
               const row = y * ow;
-              let runStart = -1;
+              let spurStart = -1;
               for (let x = 0; x <= ow; x++) {
-                const active = x < ow && inkBin[row + x] === 1;
-                if (active && runStart === -1) {
-                  runStart = x;
-                } else if (!active && runStart !== -1) {
-                  const runLen = x - runStart;
-                  if (runLen >= 18) {
-                    let supportedAboveOrBelow = 0;
-                    for (let rx = runStart; rx < x; rx++) {
-                      if (inkBin[(y - 2) * ow + rx] === 1 || inkBin[(y + 2) * ow + rx] === 1) {
-                        supportedAboveOrBelow++;
-                      }
-                    }
-                    if (supportedAboveOrBelow < runLen * 0.25) {
-                      for (let rx = runStart; rx < x; rx++) {
-                        inkBin[row + rx] = 0;
-                        if (inkBin[(y - 1) * ow + rx] === 1 && inkBin[(y - 2) * ow + rx] === 0) inkBin[(y - 1) * ow + rx] = 0;
-                        if (inkBin[(y + 1) * ow + rx] === 1 && inkBin[(y + 2) * ow + rx] === 0) inkBin[(y + 1) * ow + rx] = 0;
+                let isThin = false;
+                if (x < ow && inkBin[row + x] === 1) {
+                  let up = 0;
+                  while (up < 8 && y - up - 1 >= 0 && inkBin[(y - up - 1) * ow + x] === 1) up++;
+                  let down = 0;
+                  while (down < 8 && y + down + 1 < oh && inkBin[(y + down + 1) * ow + x] === 1) down++;
+                  isThin = (1 + up + down) <= 6;
+                }
+                if (isThin && spurStart === -1) {
+                  spurStart = x;
+                } else if (!isThin && spurStart !== -1) {
+                  if (x - spurStart >= 10) {
+                    for (let rx = spurStart; rx < x; rx++) {
+                      for (let dy = -3; dy <= 3; dy++) {
+                        const yy = y + dy;
+                        if (yy >= 0 && yy < oh) inkBin[yy * ow + rx] = 0;
                       }
                     }
                   }
-                  runStart = -1;
+                  spurStart = -1;
                 }
               }
             }
@@ -279,6 +278,28 @@ export async function detectAndCropImpression(
                   y: Number((Math.max(0, Math.min(100, ((pt.y - mPad) / oh) * 100))).toFixed(2)),
                 })),
               ];
+
+              // Clean background outside the detected foot outline (removes blue paper lines, '+' marks, stray specks)
+              const cleanCanvas = document.createElement('canvas');
+              cleanCanvas.width = cropW;
+              cleanCanvas.height = cropH;
+              const cleanCtx = cleanCanvas.getContext('2d');
+              if (cleanCtx) {
+                cleanCtx.fillStyle = '#ffffff';
+                cleanCtx.fillRect(0, 0, cropW, cropH);
+                cleanCtx.save();
+                cleanCtx.beginPath();
+                const poly = outlinePolygons[0];
+                cleanCtx.moveTo((poly[0].x / 100) * cropW, (poly[0].y / 100) * cropH);
+                for (let i = 1; i < poly.length; i++) {
+                  cleanCtx.lineTo((poly[i].x / 100) * cropW, (poly[i].y / 100) * cropH);
+                }
+                cleanCtx.closePath();
+                cleanCtx.clip();
+                cleanCtx.drawImage(cropCanvas, 0, 0);
+                cleanCtx.restore();
+                croppedDataUrl = cleanCanvas.toDataURL('image/png');
+              }
             }
             recordScanPattern(bgVal, preBridgePolys.length > 1);
           }
