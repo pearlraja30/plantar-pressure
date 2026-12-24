@@ -369,23 +369,6 @@ const TealSectionBar: React.FC<{ title: string; rightNote?: string }> = ({ title
   </div>
 );
 
-const NavySectionBar: React.FC<{ title: string }> = ({ title }) => (
-  <div
-    style={{
-      backgroundColor: '#0b192c',
-      color: '#ffffff',
-      padding: '0.28rem 0.6rem',
-      borderRadius: '3px 3px 0 0',
-      fontSize: '0.82rem',
-      fontWeight: 800,
-      letterSpacing: '0.02em',
-      textTransform: 'uppercase',
-    }}
-  >
-    {title}
-  </div>
-);
-
 const ArchIndexScaleBar: React.FC<{ value: number; compact?: boolean }> = ({ value, compact }) => {
   const clamped = Math.max(0.14, Math.min(0.36, value));
   const pct = ((clamped - 0.14) / (0.36 - 0.14)) * 100;
@@ -1083,7 +1066,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* HALLUX ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
-              <NavySectionBar title="HALLUX (BIG TOE) ANALYSIS" />
+              <TealSectionBar title="HALLUX (BIG TOE) ANALYSIS" />
               <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '114px minmax(0, 1fr) 156px', gap: '0.65rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', justifySelf: 'start', width: '100%' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
@@ -1124,7 +1107,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* ARCH ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
-              <NavySectionBar title="ARCH ANALYSIS" />
+              <TealSectionBar title="ARCH ANALYSIS" />
               <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '114px minmax(0, 1fr) 156px', gap: '0.65rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', justifySelf: 'start', width: '100%' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
@@ -1192,7 +1175,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* HEEL ANALYSIS */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
-              <NavySectionBar title="HEEL ANALYSIS" />
+              <TealSectionBar title="HEEL ANALYSIS" />
               <div style={{ padding: '0.45rem', display: 'grid', gridTemplateColumns: '114px minmax(0, 1fr) 156px', gap: '0.65rem', alignItems: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', justifySelf: 'start', width: '100%' }}>
                   {[['LEFT', leftHeatmapUrl], ['RIGHT', rightHeatmapUrl]].map(([lbl, url]) => (
@@ -1229,7 +1212,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
 
             {/* AUTOMATIC INTERPRETATION & RECOMMENDATION */}
             <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
-              <NavySectionBar title="AUTOMATIC INTERPRETATION & RECOMMENDATION" />
+              <TealSectionBar title="AUTOMATIC INTERPRETATION & RECOMMENDATION" />
               <div style={{ padding: '0.45rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.74rem' }}>
                 {[
                   ['Load distribution', '#0d9488', data.interpretation.loadDistribution],

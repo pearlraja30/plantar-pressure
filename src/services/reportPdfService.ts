@@ -1017,7 +1017,7 @@ async function buildComprehensive4PagePdf(
     lZoneImg: string,
     rZoneImg: string
   ) => {
-    y = drawSectionBar(y, title, undefined, true);
+    y = drawSectionBar(y, title);
     const blockH = rows.length * 5.2 + 8;
     doc.setDrawColor(203, 213, 225);
     doc.rect(margin, y - 1.5, contentWidth, blockH);
@@ -1140,7 +1140,7 @@ async function buildComprehensive4PagePdf(
     rightHeelImg
   );
 
-  y = drawSectionBar(y, 'AUTOMATIC INTERPRETATION & RECOMMENDATION', undefined, true);
+  y = drawSectionBar(y, 'AUTOMATIC INTERPRETATION & RECOMMENDATION');
   doc.setDrawColor(203, 213, 225);
   doc.rect(margin, y - 1.5, contentWidth, 40);
   const p3Interp = [
