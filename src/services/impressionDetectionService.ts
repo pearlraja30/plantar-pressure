@@ -191,9 +191,9 @@ export async function detectAndCropImpression(
           const oRes = detectFootBoundsFromImageData(oData, ow, oh, 0.10, 0);
           if (oRes.found && oRes.mask) {
             const learned = getScanLearningProfile();
-            // Use oRes.mask only as an ROI gate; threshold actual ink luminance using learned scanner profile
+            // Use oRes.mask as ROI gate; use sensitive ink threshold (<=12 below bg) so faint heel/arch/toes are never lost
             const inkBin = new Uint8Array(ow * oh);
-            const inkThresh = Math.max(40, bgVal - learned.learnedInkDelta);
+            const inkThresh = Math.max(40, bgVal - Math.min(12, learned.learnedInkDelta));
             for (let i = 0; i < ow * oh; i++) {
               if (oRes.mask[i] <= 0.5) continue;
               const p = i * 4;
@@ -232,16 +232,9 @@ export async function detectAndCropImpression(
             }
             // 1. Bridge sparse grid-mesh lines at toe tips (r = 3)
             const baseClosed = morphologicalCloseDisk(inkBin, ow, oh, 3);
-            // 2. Strip thin lines/specks: r=1 in upper 38% (toe zone), learnedNoiseOpenRadius in lower 62% (midfoot & heel)
-            const openedToes = morphologicalOpenDisk(baseClosed, ow, oh, 1);
-            const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, learned.learnedNoiseOpenRadius);
+            // 2. Gentle r=1 opening only so faint heel/midfoot/toe grid lines are never erased
+            const cleaned = morphologicalOpenDisk(baseClosed, ow, oh, 1);
             const toeCutY = Math.round(oRes.minY + 0.38 * Math.max(1, oRes.maxY - oRes.minY));
-            for (let y = 0; y <= toeCutY && y < oh; y++) {
-              const row = y * ow;
-              for (let x = 0; x < ow; x++) {
-                cleaned[row + x] = openedToes[row + x];
-              }
-            }
             const preBridgePolys = traceAllOutlines(cleaned, ow, oh);
             // 3. Pad binary mask by (toeBridgeR + 2) zeros on all 4 sides so closing never clips or sticks to borders
             const toeBridgeR = Math.max(10, Math.round(oh * learned.learnedToeBridgeRatio));
@@ -281,85 +274,58 @@ export async function detectAndCropImpression(
                 }))
               );
 
-              // Clean background outside all detected foot/toe/heel outlines (removes blue paper lines, '+' marks, stray specks)
-              const cleanCanvas = document.createElement('canvas');
-              cleanCanvas.width = cropW;
-              cleanCanvas.height = cropH;
-              const cleanCtx = cleanCanvas.getContext('2d');
-              if (cleanCtx) {
-                cleanCtx.fillStyle = '#ffffff';
-                cleanCtx.fillRect(0, 0, cropW, cropH);
-                cleanCtx.save();
-                cleanCtx.beginPath();
-                for (const poly of outlinePolygons) {
-                  if (poly.length < 3) continue;
-                  cleanCtx.moveTo((poly[0].x / 100) * cropW, (poly[0].y / 100) * cropH);
-                  for (let i = 1; i < poly.length; i++) {
-                    cleanCtx.lineTo((poly[i].x / 100) * cropW, (poly[i].y / 100) * cropH);
-                  }
-                  cleanCtx.closePath();
+              // Re-center & tighten cropCanvas (preserving all original scanned foot pixels without destructive clipping)
+              let pMinX = cropW, pMaxX = 0, pMinY = cropH, pMaxY = 0;
+              for (const poly of outlinePolygons) {
+                for (const pt of poly) {
+                  const px = (pt.x / 100) * cropW;
+                  const py = (pt.y / 100) * cropH;
+                  if (px < pMinX) pMinX = px;
+                  if (px > pMaxX) pMaxX = px;
+                  if (py < pMinY) pMinY = py;
+                  if (py > pMaxY) pMaxY = py;
                 }
-                cleanCtx.clip();
-                cleanCtx.drawImage(cropCanvas, 0, 0);
-                cleanCtx.restore();
+              }
+              const polyW = pMaxX - pMinX;
+              const polyH = pMaxY - pMinY;
+              if (
+                polyW >= 20 &&
+                polyH >= 20 &&
+                (pMinY > cropH * 0.14 || cropH - pMaxY > cropH * 0.14 || polyH < cropH * 0.78)
+              ) {
+                const tightPad = Math.max(12, Math.round(Math.min(polyW, polyH) * 0.04));
+                const srcX = Math.max(0, Math.floor(pMinX - tightPad));
+                const srcY = Math.max(0, Math.floor(pMinY - tightPad));
+                const srcX1 = Math.min(cropW, Math.ceil(pMaxX + tightPad));
+                const srcY1 = Math.min(cropH, Math.ceil(pMaxY + tightPad));
+                const srcW = Math.max(1, srcX1 - srcX);
+                const srcH = Math.max(1, srcY1 - srcY);
+                const finalW = Math.max(srcW, Math.round(srcH * targetAspect));
+                const finalH = Math.max(srcH, Math.round(finalW / targetAspect));
+                const finalDstX = Math.round((finalW - srcW) / 2);
+                const finalDstY = Math.round((finalH - srcH) / 2);
 
-                // Re-center & tighten around the union of cleaned foot outlines if noise expanded the initial bounds
-                let pMinX = cropW, pMaxX = 0, pMinY = cropH, pMaxY = 0;
-                for (const poly of outlinePolygons) {
-                  for (const pt of poly) {
-                    const px = (pt.x / 100) * cropW;
-                    const py = (pt.y / 100) * cropH;
-                    if (px < pMinX) pMinX = px;
-                    if (px > pMaxX) pMaxX = px;
-                    if (py < pMinY) pMinY = py;
-                    if (py > pMaxY) pMaxY = py;
-                  }
-                }
-                const polyW = pMaxX - pMinX;
-                const polyH = pMaxY - pMinY;
-                if (
-                  polyW >= 20 &&
-                  polyH >= 20 &&
-                  (pMinY > cropH * 0.14 || cropH - pMaxY > cropH * 0.14 || polyH < cropH * 0.78)
-                ) {
-                  const tightPad = Math.max(12, Math.round(Math.min(polyW, polyH) * 0.04));
-                  const srcX = Math.max(0, Math.floor(pMinX - tightPad));
-                  const srcY = Math.max(0, Math.floor(pMinY - tightPad));
-                  const srcX1 = Math.min(cropW, Math.ceil(pMaxX + tightPad));
-                  const srcY1 = Math.min(cropH, Math.ceil(pMaxY + tightPad));
-                  const srcW = Math.max(1, srcX1 - srcX);
-                  const srcH = Math.max(1, srcY1 - srcY);
-                  const finalW = Math.max(srcW, Math.round(srcH * targetAspect));
-                  const finalH = Math.max(srcH, Math.round(finalW / targetAspect));
-                  const finalDstX = Math.round((finalW - srcW) / 2);
-                  const finalDstY = Math.round((finalH - srcH) / 2);
-
-                  const finalCanvas = document.createElement('canvas');
-                  finalCanvas.width = finalW;
-                  finalCanvas.height = finalH;
-                  const finalCtx = finalCanvas.getContext('2d');
-                  if (finalCtx) {
-                    finalCtx.fillStyle = '#ffffff';
-                    finalCtx.fillRect(0, 0, finalW, finalH);
-                    finalCtx.drawImage(cleanCanvas, srcX, srcY, srcW, srcH, finalDstX, finalDstY, srcW, srcH);
-                    croppedDataUrl = finalCanvas.toDataURL('image/png');
-                    outlinePolygons = outlinePolygons.map((poly) =>
-                      poly.map((pt) => {
-                        const px = (pt.x / 100) * cropW;
-                        const py = (pt.y / 100) * cropH;
-                        return {
-                          x: Number((Math.max(0, Math.min(100, ((px - srcX + finalDstX) / finalW) * 100))).toFixed(2)),
-                          y: Number((Math.max(0, Math.min(100, ((py - srcY + finalDstY) / finalH) * 100))).toFixed(2)),
-                        };
-                      })
-                    );
-                    cropW = finalW;
-                    cropH = finalH;
-                  } else {
-                    croppedDataUrl = cleanCanvas.toDataURL('image/png');
-                  }
-                } else {
-                  croppedDataUrl = cleanCanvas.toDataURL('image/png');
+                const finalCanvas = document.createElement('canvas');
+                finalCanvas.width = finalW;
+                finalCanvas.height = finalH;
+                const finalCtx = finalCanvas.getContext('2d');
+                if (finalCtx) {
+                  finalCtx.fillStyle = `rgb(${bgVal}, ${bgVal}, ${bgVal})`;
+                  finalCtx.fillRect(0, 0, finalW, finalH);
+                  finalCtx.drawImage(cropCanvas, srcX, srcY, srcW, srcH, finalDstX, finalDstY, srcW, srcH);
+                  croppedDataUrl = finalCanvas.toDataURL('image/png');
+                  outlinePolygons = outlinePolygons.map((poly) =>
+                    poly.map((pt) => {
+                      const px = (pt.x / 100) * cropW;
+                      const py = (pt.y / 100) * cropH;
+                      return {
+                        x: Number((Math.max(0, Math.min(100, ((px - srcX + finalDstX) / finalW) * 100))).toFixed(2)),
+                        y: Number((Math.max(0, Math.min(100, ((py - srcY + finalDstY) / finalH) * 100))).toFixed(2)),
+                      };
+                    })
+                  );
+                  cropW = finalW;
+                  cropH = finalH;
                 }
               }
             }
