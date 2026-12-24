@@ -1710,6 +1710,11 @@ export async function processHarrisMatScan(
           (cH > 18 && cW <= maxThinSpan && cH / Math.max(1, cW) >= 3.2) ||
           (Math.min(cW, cH) <= maxThinSpan &&
             Math.max(cW / Math.max(1, cH), cH / Math.max(1, cW)) >= 3.8));
+      const isLowerNoiseIsland =
+        comp !== largestComp &&
+        largestComp !== null &&
+        comp.minY > largestComp.minY + mainH * 0.45 &&
+        (comp.pixels.length < largestCompLen * 0.05 || cW < mainW * 0.20);
       const inAnatomicalEnvelope =
         comp.minX >= envMinX &&
         comp.maxX <= envMaxX &&
@@ -1717,6 +1722,7 @@ export async function processHarrisMatScan(
         comp.maxY <= envMaxY;
       const keepComponent =
         !isThinLine &&
+        !isLowerNoiseIsland &&
         (comp.pixels.length >= minCompArea || (inAnatomicalEnvelope && comp.pixels.length >= 10));
       if (keepComponent) {
         for (const idx of comp.pixels) cleanMaskBin[idx] = 1;
@@ -1748,9 +1754,9 @@ export async function processHarrisMatScan(
     return { x: oriented.x / len, y: oriented.y / len };
   };
 
-  // Strip thin horizontal scanner/paper-edge lines & spurs (e.g. sticking out from bottom of heel)
+  // Strip thin horizontal scanner/paper-edge lines & spurs (e.g. sticking out from bottom of heel, including y=0 and y=height-1)
   // Unlike the rounded heel body (which extends >10px vertically), paper-edge spurs are <=8px tall with empty space above & below.
-  for (let y = 1; y < height - 1; y++) {
+  for (let y = 0; y < height; y++) {
     const row = y * width;
     let spurRunStart = -1;
     for (let x = 0; x <= width; x++) {
@@ -1765,7 +1771,7 @@ export async function processHarrisMatScan(
       if (isThinAtX && spurRunStart === -1) {
         spurRunStart = x;
       } else if (!isThinAtX && spurRunStart !== -1) {
-        if (x - spurRunStart >= 12) {
+        if (x - spurRunStart >= 8) {
           for (let rx = spurRunStart; rx < x; rx++) {
             for (let dy = -4; dy <= 4; dy++) {
               const yy = y + dy;
