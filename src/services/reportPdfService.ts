@@ -590,7 +590,7 @@ async function buildComprehensive4PagePdf(
   y = drawSectionBar(y, '1 PLANTAR PRESSURE MAP');
 
   // White clinical showcase (Print-ready white background, expanded for clinician visibility)
-  const mapH = 131;
+  const mapH = 136;
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(margin, y, contentWidth, mapH, 1.5, 1.5, 'FD');
@@ -613,19 +613,24 @@ async function buildComprehensive4PagePdf(
   if (rightImg) safeAddImageToDoc(doc, rightImg, margin + 91, y + 9, 60, 108, '[Right Scan]');
 
   // Peak / High Impression circle callout badges
-  doc.setFillColor(254, 249, 195);
-  doc.setDrawColor(234, 179, 8);
-  doc.roundedRect(margin + 27, y + 117.2, 56, 5.2, 1, 1, 'FD');
-  doc.roundedRect(margin + 93, y + 117.2, 56, 5.2, 1, 1, 'FD');
-  doc.setDrawColor(202, 138, 4);
-  doc.setFillColor(255, 255, 255);
-  doc.circle(margin + 30.2, y + 119.8, 1.3, 'FD');
-  doc.circle(margin + 96.2, y + 119.8, 1.3, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
-  doc.setTextColor(133, 77, 14);
-  doc.text(`HIGH IMPRESSION: ${data.left.peakRegion}`, margin + 33, y + 120.7);
-  doc.text(`HIGH IMPRESSION: ${data.right.peakRegion}`, margin + 99, y + 120.7);
+  doc.setFontSize(6.4);
+  const drawHighImpBadge = (centerX: number, label: string) => {
+    const text = `HIGH IMPRESSION: ${label}`;
+    const textW = doc.getTextWidth(text);
+    const pillW = Math.min(64, Math.max(54, textW + 8));
+    const pillX = centerX - pillW / 2;
+    doc.setFillColor(254, 249, 195);
+    doc.setDrawColor(234, 179, 8);
+    doc.roundedRect(pillX, y + 117.2, pillW, 5.2, 1, 1, 'FD');
+    doc.setDrawColor(202, 138, 4);
+    doc.setFillColor(255, 255, 255);
+    doc.circle(pillX + 3.2, y + 119.8, 1.3, 'FD');
+    doc.setTextColor(133, 77, 14);
+    drawSafeCellText(doc, text, pillX + 6, y + 120.7, pillW - 7.5);
+  };
+  drawHighImpBadge(margin + 55, data.left.peakRegion);
+  drawHighImpBadge(margin + 121, data.right.peakRegion);
 
   // Pressure intensity bar (clean intensity labels without C1-C6 tags)
   const barX = pageWidth - margin - 26;
