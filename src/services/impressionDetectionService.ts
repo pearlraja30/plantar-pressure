@@ -272,14 +272,16 @@ export async function detectAndCropImpression(
               }
             }
             if (largestPoly.length >= 20) {
-              outlinePolygons = [
-                smoothClosedPolygon(largestPoly, 3).map((pt) => ({
+              const minKeepPts = Math.max(16, Math.round(largestPoly.length * 0.08));
+              const keptPolys = rawPolys.filter((p) => p.length >= minKeepPts);
+              outlinePolygons = keptPolys.map((p) =>
+                smoothClosedPolygon(p, 3).map((pt) => ({
                   x: Number((Math.max(0, Math.min(100, ((pt.x - mPad) / ow) * 100))).toFixed(2)),
                   y: Number((Math.max(0, Math.min(100, ((pt.y - mPad) / oh) * 100))).toFixed(2)),
-                })),
-              ];
+                }))
+              );
 
-              // Clean background outside the detected foot outline (removes blue paper lines, '+' marks, stray specks)
+              // Clean background outside all detected foot/toe/heel outlines (removes blue paper lines, '+' marks, stray specks)
               const cleanCanvas = document.createElement('canvas');
               cleanCanvas.width = cropW;
               cleanCanvas.height = cropH;
@@ -289,25 +291,29 @@ export async function detectAndCropImpression(
                 cleanCtx.fillRect(0, 0, cropW, cropH);
                 cleanCtx.save();
                 cleanCtx.beginPath();
-                const poly = outlinePolygons[0];
-                cleanCtx.moveTo((poly[0].x / 100) * cropW, (poly[0].y / 100) * cropH);
-                for (let i = 1; i < poly.length; i++) {
-                  cleanCtx.lineTo((poly[i].x / 100) * cropW, (poly[i].y / 100) * cropH);
+                for (const poly of outlinePolygons) {
+                  if (poly.length < 3) continue;
+                  cleanCtx.moveTo((poly[0].x / 100) * cropW, (poly[0].y / 100) * cropH);
+                  for (let i = 1; i < poly.length; i++) {
+                    cleanCtx.lineTo((poly[i].x / 100) * cropW, (poly[i].y / 100) * cropH);
+                  }
+                  cleanCtx.closePath();
                 }
-                cleanCtx.closePath();
                 cleanCtx.clip();
                 cleanCtx.drawImage(cropCanvas, 0, 0);
                 cleanCtx.restore();
 
-                // Re-center & tighten around the cleaned foot outline if noise expanded the initial bounds
+                // Re-center & tighten around the union of cleaned foot outlines if noise expanded the initial bounds
                 let pMinX = cropW, pMaxX = 0, pMinY = cropH, pMaxY = 0;
-                for (const pt of poly) {
-                  const px = (pt.x / 100) * cropW;
-                  const py = (pt.y / 100) * cropH;
-                  if (px < pMinX) pMinX = px;
-                  if (px > pMaxX) pMaxX = px;
-                  if (py < pMinY) pMinY = py;
-                  if (py > pMaxY) pMaxY = py;
+                for (const poly of outlinePolygons) {
+                  for (const pt of poly) {
+                    const px = (pt.x / 100) * cropW;
+                    const py = (pt.y / 100) * cropH;
+                    if (px < pMinX) pMinX = px;
+                    if (px > pMaxX) pMaxX = px;
+                    if (py < pMinY) pMinY = py;
+                    if (py > pMaxY) pMaxY = py;
+                  }
                 }
                 const polyW = pMaxX - pMinX;
                 const polyH = pMaxY - pMinY;
@@ -337,7 +343,7 @@ export async function detectAndCropImpression(
                     finalCtx.fillRect(0, 0, finalW, finalH);
                     finalCtx.drawImage(cleanCanvas, srcX, srcY, srcW, srcH, finalDstX, finalDstY, srcW, srcH);
                     croppedDataUrl = finalCanvas.toDataURL('image/png');
-                    outlinePolygons = [
+                    outlinePolygons = outlinePolygons.map((poly) =>
                       poly.map((pt) => {
                         const px = (pt.x / 100) * cropW;
                         const py = (pt.y / 100) * cropH;
@@ -345,8 +351,8 @@ export async function detectAndCropImpression(
                           x: Number((Math.max(0, Math.min(100, ((px - srcX + finalDstX) / finalW) * 100))).toFixed(2)),
                           y: Number((Math.max(0, Math.min(100, ((py - srcY + finalDstY) / finalH) * 100))).toFixed(2)),
                         };
-                      }),
-                    ];
+                      })
+                    );
                     cropW = finalW;
                     cropH = finalH;
                   } else {
