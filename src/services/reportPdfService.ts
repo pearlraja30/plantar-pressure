@@ -455,16 +455,29 @@ async function buildComprehensive4PagePdf(
       textStartX = margin + 18;
     }
 
+    const maxNameW = pageWidth - margin - 24 - textStartX;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
     doc.setTextColor(255, 255, 255);
-    drawSafeCellText(doc, hospitalName, textStartX, 9.5, 132);
+    let nameFontSize = 10.5;
+    doc.setFontSize(nameFontSize);
+    while (nameFontSize > 7.5 && doc.getTextWidth(hospitalName) > maxNameW) {
+      nameFontSize -= 0.5;
+      doc.setFontSize(nameFontSize);
+    }
+    const nameLines = doc.splitTextToSize(hospitalName, maxNameW) as string[];
+    if (nameLines.length === 1) {
+      doc.text(nameLines[0], textStartX, 9.5);
+    } else {
+      doc.setFontSize(Math.min(nameFontSize, 8.8));
+      doc.text(nameLines.slice(0, 2), textStartX, 7.2);
+    }
 
     if (hospitalAddress) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7);
       doc.setTextColor(148, 163, 184);
-      drawSafeCellText(doc, hospitalAddress, textStartX, 15.5, 132);
+      const addrY = nameLines.length > 1 ? 17.5 : 15.5;
+      drawSafeCellText(doc, hospitalAddress, textStartX, addrY, maxNameW);
     }
 
     doc.setFont('helvetica', 'bold');
