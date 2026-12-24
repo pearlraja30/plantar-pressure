@@ -935,8 +935,6 @@ async function buildComprehensive4PagePdf(
 
   y += 20.5;
   y = drawSectionBar(y, 'E AUTOMATIC INTERPRETATION', 'Rule-based, generated from the measurements above');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, y, contentWidth, 29, 1, 1, 'D');
   const interpRows = [
     ['LOAD DISTRIBUTION', data.interpretation.loadDistribution],
     ['LEFT ARCH', data.interpretation.leftArch],
@@ -944,8 +942,24 @@ async function buildComprehensive4PagePdf(
     ['SYMMETRY', data.interpretation.symmetry],
     ['SUGGESTED CONSIDERATIONS', stripCategoryCodes(primaryCase.signOff?.comments || data.interpretation.suggestedConsiderations)],
   ];
-  interpRows.forEach(([k, v], idx) => {
-    const iy = y + 4.5 + idx * 5.2;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.4);
+  const interpLineH = 3.5;
+  const interpRowGap = 1.5;
+  const wrappedInterpRows = interpRows.map(([k, v]) => ({
+    k,
+    lines: doc.splitTextToSize(String(v || '—'), contentWidth - 47) as string[],
+  }));
+  const computedBoxH = wrappedInterpRows.reduce(
+    (acc, row) => acc + Math.max(1, row.lines.length) * interpLineH + interpRowGap,
+    4.5,
+  );
+  const interpBoxH = Math.max(29, Math.min(computedBoxH, pageHeight - 18 - y));
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, contentWidth, interpBoxH, 1, 1, 'D');
+  let iy = y + 4.5;
+  wrappedInterpRows.forEach(({ k, lines }) => {
+    if (iy > y + interpBoxH - 2) return;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.9);
     doc.setTextColor(13, 148, 136);
@@ -953,7 +967,12 @@ async function buildComprehensive4PagePdf(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.4);
     doc.setTextColor(30, 41, 59);
-    drawSafeCellText(doc, v, margin + 42, iy, contentWidth - 45);
+    lines.forEach((line, li) => {
+      if (iy + li * interpLineH <= y + interpBoxH - 1.5) {
+        doc.text(line, margin + 44, iy + li * interpLineH);
+      }
+    });
+    iy += Math.max(1, lines.length) * interpLineH + interpRowGap;
   });
   drawFooter(2);
 
