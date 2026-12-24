@@ -158,8 +158,8 @@ export async function detectAndCropImpression(
       const rawCropH = Math.max(1, rawCropY1 - rawCropY);
 
       const targetAspect = preferredAspect && preferredAspect > 0.25 && preferredAspect < 2.0 ? preferredAspect : 0.65;
-      const cropW = Math.max(rawCropW, Math.round(rawCropH * targetAspect));
-      const cropH = Math.max(rawCropH, Math.round(cropW / targetAspect));
+      let cropW = Math.max(rawCropW, Math.round(rawCropH * targetAspect));
+      let cropH = Math.max(rawCropH, Math.round(cropW / targetAspect));
       const dstX = Math.round((cropW - rawCropW) / 2);
       const dstY = Math.round((cropH - rawCropH) / 2);
 
@@ -298,7 +298,63 @@ export async function detectAndCropImpression(
                 cleanCtx.clip();
                 cleanCtx.drawImage(cropCanvas, 0, 0);
                 cleanCtx.restore();
-                croppedDataUrl = cleanCanvas.toDataURL('image/png');
+
+                // Re-center & tighten around the cleaned foot outline if noise expanded the initial bounds
+                let pMinX = cropW, pMaxX = 0, pMinY = cropH, pMaxY = 0;
+                for (const pt of poly) {
+                  const px = (pt.x / 100) * cropW;
+                  const py = (pt.y / 100) * cropH;
+                  if (px < pMinX) pMinX = px;
+                  if (px > pMaxX) pMaxX = px;
+                  if (py < pMinY) pMinY = py;
+                  if (py > pMaxY) pMaxY = py;
+                }
+                const polyW = pMaxX - pMinX;
+                const polyH = pMaxY - pMinY;
+                if (
+                  polyW >= 20 &&
+                  polyH >= 20 &&
+                  (pMinY > cropH * 0.14 || cropH - pMaxY > cropH * 0.14 || polyH < cropH * 0.78)
+                ) {
+                  const tightPad = Math.max(12, Math.round(Math.min(polyW, polyH) * 0.04));
+                  const srcX = Math.max(0, Math.floor(pMinX - tightPad));
+                  const srcY = Math.max(0, Math.floor(pMinY - tightPad));
+                  const srcX1 = Math.min(cropW, Math.ceil(pMaxX + tightPad));
+                  const srcY1 = Math.min(cropH, Math.ceil(pMaxY + tightPad));
+                  const srcW = Math.max(1, srcX1 - srcX);
+                  const srcH = Math.max(1, srcY1 - srcY);
+                  const finalW = Math.max(srcW, Math.round(srcH * targetAspect));
+                  const finalH = Math.max(srcH, Math.round(finalW / targetAspect));
+                  const finalDstX = Math.round((finalW - srcW) / 2);
+                  const finalDstY = Math.round((finalH - srcH) / 2);
+
+                  const finalCanvas = document.createElement('canvas');
+                  finalCanvas.width = finalW;
+                  finalCanvas.height = finalH;
+                  const finalCtx = finalCanvas.getContext('2d');
+                  if (finalCtx) {
+                    finalCtx.fillStyle = '#ffffff';
+                    finalCtx.fillRect(0, 0, finalW, finalH);
+                    finalCtx.drawImage(cleanCanvas, srcX, srcY, srcW, srcH, finalDstX, finalDstY, srcW, srcH);
+                    croppedDataUrl = finalCanvas.toDataURL('image/png');
+                    outlinePolygons = [
+                      poly.map((pt) => {
+                        const px = (pt.x / 100) * cropW;
+                        const py = (pt.y / 100) * cropH;
+                        return {
+                          x: Number((Math.max(0, Math.min(100, ((px - srcX + finalDstX) / finalW) * 100))).toFixed(2)),
+                          y: Number((Math.max(0, Math.min(100, ((py - srcY + finalDstY) / finalH) * 100))).toFixed(2)),
+                        };
+                      }),
+                    ];
+                    cropW = finalW;
+                    cropH = finalH;
+                  } else {
+                    croppedDataUrl = cleanCanvas.toDataURL('image/png');
+                  }
+                } else {
+                  croppedDataUrl = cleanCanvas.toDataURL('image/png');
+                }
               }
             }
             recordScanPattern(bgVal, preBridgePolys.length > 1);

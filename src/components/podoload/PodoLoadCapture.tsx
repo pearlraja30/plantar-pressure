@@ -1093,9 +1093,10 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                           leftFoot.isShowingImpressionOnly && leftFoot.impressionBounds
                             ? `${leftFoot.impressionBounds.width} / ${leftFoot.impressionBounds.height}`
                             : undefined,
+                        width: leftFoot.isShowingImpressionOnly && leftFoot.impressionBounds ? 'auto' : '100%',
                         maxWidth: '100%',
                         maxHeight: '100%',
-                        height: leftFoot.isShowingImpressionOnly && leftFoot.impressionBounds ? '100%' : '100%',
+                        height: '100%',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1596,9 +1597,10 @@ export const PodoLoadCapture: React.FC<PodoLoadCaptureProps> = ({
                           rightFoot.isShowingImpressionOnly && rightFoot.impressionBounds
                             ? `${rightFoot.impressionBounds.width} / ${rightFoot.impressionBounds.height}`
                             : undefined,
+                        width: rightFoot.isShowingImpressionOnly && rightFoot.impressionBounds ? 'auto' : '100%',
                         maxWidth: '100%',
                         maxHeight: '100%',
-                        height: rightFoot.isShowingImpressionOnly && rightFoot.impressionBounds ? '100%' : '100%',
+                        height: '100%',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
