@@ -557,8 +557,9 @@ async function renderFootMeshesSnapshot(
   const fovRad = THREE.MathUtils.degToRad(camera.fov);
   const fovH = 2 * Math.atan(Math.tan(fovRad / 2) * (renderW / renderH));
   const minFov = Math.min(fovRad, fovH);
-  const dist = options.dist ?? (radius / Math.sin(minFov / 2)) * 0.88;
-  const targetY = center.y * 0.72;
+  const fitDist = (radius / Math.sin(minFov / 2)) * 1.18;
+  const dist = Math.max(options.dist ?? 0, fitDist);
+  const targetY = center.y * 0.85;
 
   camera.position.set(
     center.x + dist * Math.cos(pitch) * Math.sin(yaw),
