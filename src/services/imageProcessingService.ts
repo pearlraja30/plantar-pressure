@@ -839,9 +839,10 @@ function segmentPlantarFootAndToes(
       if (area < majorBlockMinArea) return;
 
       if (
-        (compW > 15 && compH <= 4) ||
-        (compH > 15 && compW <= 4) ||
-        (compW / Math.max(1, compH) > 4.5 && compH <= 6)
+        (compW > 15 && compH <= 14 && compW / Math.max(1, compH) >= 3.5) ||
+        (compH > 15 && compW <= 14 && compH / Math.max(1, compW) >= 3.5) ||
+        (Math.min(compW, compH) <= Math.max(18, Math.round(mainW * 0.14)) &&
+          Math.max(compW / Math.max(1, compH), compH / Math.max(1, compW)) >= 4.0)
       ) {
         return;
       }
@@ -880,10 +881,12 @@ function segmentPlantarFootAndToes(
         if (isEdgeStrip) return; // Exclude scanner glass frame lines, keep cropped toes
       }
 
-      // Filter out thin linear artifacts (accounting for r=4 dilation turning 1-2px lines into 9-12px bands)
+      // Filter out thin linear artifacts (accounting for r=4 dilation turning 1-2px lines into 9-16px bands)
       if (
-        (compW > 24 && compH <= 13 && compW / Math.max(1, compH) >= 3.0) ||
-        (compH > 24 && compW <= 13 && compH / Math.max(1, compW) >= 3.0)
+        (compW > 20 && compH <= 18 && compW / Math.max(1, compH) >= 3.0) ||
+        (compH > 20 && compW <= 18 && compH / Math.max(1, compW) >= 3.0) ||
+        (Math.min(compW, compH) <= Math.max(20, Math.round(mainW * 0.14)) &&
+          Math.max(compW / Math.max(1, compH), compH / Math.max(1, compW)) >= 3.8)
       ) {
         return;
       }
@@ -1700,10 +1703,13 @@ export async function processHarrisMatScan(
     for (const comp of components) {
       const cW = comp.maxX - comp.minX + 1;
       const cH = comp.maxY - comp.minY + 1;
+      const maxThinSpan = Math.max(18, Math.round(mainW * 0.14));
       const isThinLine =
         comp !== largestComp &&
-        ((cW > 18 && cH <= 8 && cW / Math.max(1, cH) >= 3.5) ||
-          (cH > 18 && cW <= 8 && cH / Math.max(1, cW) >= 3.5));
+        ((cW > 18 && cH <= maxThinSpan && cW / Math.max(1, cH) >= 3.2) ||
+          (cH > 18 && cW <= maxThinSpan && cH / Math.max(1, cW) >= 3.2) ||
+          (Math.min(cW, cH) <= maxThinSpan &&
+            Math.max(cW / Math.max(1, cH), cH / Math.max(1, cW)) >= 3.8));
       const inAnatomicalEnvelope =
         comp.minX >= envMinX &&
         comp.maxX <= envMaxX &&
