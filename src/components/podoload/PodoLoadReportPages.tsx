@@ -1260,7 +1260,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             />
 
             {/* Length Measurement */}
-            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Length measurement</div>
+            <TealSectionBar title="Length measurement" />
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
@@ -1287,7 +1287,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </div>
 
             {/* Width Measurement */}
-            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Width measurement</div>
+            <TealSectionBar title="Width measurement" />
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
@@ -1314,7 +1314,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </div>
 
             {/* Height Measurement */}
-            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Height measurement</div>
+            <TealSectionBar title="Height measurement" />
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>
@@ -1341,7 +1341,7 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             </div>
 
             {/* Girth & Angle Measurements */}
-            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Girth &amp; Angle measurements</div>
+            <TealSectionBar title="Girth & Angle measurements" />
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
                 <thead>

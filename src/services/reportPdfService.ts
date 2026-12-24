@@ -1185,11 +1185,13 @@ async function buildComprehensive4PagePdf(
     unitSuffix: string,
     tableW: number
   ) => {
+    doc.setFillColor(13, 148, 136);
+    doc.roundedRect(margin, y - 2, tableW, 5.2, 0.8, 0.8, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.6);
-    doc.setTextColor(15, 23, 42);
-    doc.text(heading, margin, y);
-    y += 2;
+    doc.setFontSize(8.2);
+    doc.setTextColor(255, 255, 255);
+    doc.text(heading.toUpperCase(), margin + 2.2, y + 1.8);
+    y += 3.6;
 
     doc.setFillColor(11, 25, 44);
     doc.rect(margin, y, tableW, 4.5, 'F');
@@ -1215,7 +1217,7 @@ async function buildComprehensive4PagePdf(
       drawSourcePill(doc, src, tc[4], y + 3.2);
       y += 4.1;
     });
-    y += 3;
+    y += 2.2;
   };
 
   const lengthStartY = y;
