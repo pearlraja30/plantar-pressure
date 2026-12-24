@@ -5980,7 +5980,7 @@ it("Enforces Two-Tier Header Architecture, Clean Scanner Naming & Bounded Cell T
   expect(drawSafeCellSim(null, 30)).toBe('—');
 
   // 4. Verification that Table Rendering Calls drawSafeCellText across 4-Page PDF Tables
-  expect(pdfSource.includes("drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 48)")).toBe(true);
+  expect(pdfSource.includes("drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 58)")).toBe(true);
   expect(pdfSource.includes("drawSafeCellText(doc, lr.label, rCols[0], cy + 3.1, 33)")).toBe(true);
   expect(pdfSource.includes("drawSafeCellText(doc, label, tc[1], y + 2.9, tableW - 58)")).toBe(true);
 });

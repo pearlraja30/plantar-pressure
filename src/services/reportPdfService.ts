@@ -782,8 +782,8 @@ async function buildComprehensive4PagePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.2);
   doc.setTextColor(255, 255, 255);
-  const colsA = [margin + 2, margin + 52, margin + 70, margin + 88, margin + 104, margin + 138, margin + 158];
-  ['PARAMETER', 'LEFT', 'RIGHT', 'Diff (R-L)', 'METHOD', 'SOURCE', 'REFERENCE'].forEach((h, i) => {
+  const colsA = [margin + 2, margin + 62, margin + 84, margin + 106, margin + 130, margin + 156];
+  ['PARAMETER', 'LEFT', 'RIGHT', 'Diff (R-L)', 'SOURCE', 'REFERENCE'].forEach((h, i) => {
     doc.text(h, colsA[i], y + 3.6);
   });
   y += 5.2;
@@ -796,16 +796,14 @@ async function buildComprehensive4PagePdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.4);
     doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 48);
+    drawSafeCellText(doc, r[0], colsA[0], y + 3.4, 58);
     doc.setFont('helvetica', 'normal');
-    drawSafeCellText(doc, r[1], colsA[1], y + 3.4, 17);
-    drawSafeCellText(doc, r[2], colsA[2], y + 3.4, 17);
-    drawSafeCellText(doc, r[3], colsA[3], y + 3.4, 15);
+    drawSafeCellText(doc, r[1], colsA[1], y + 3.4, 20);
+    drawSafeCellText(doc, r[2], colsA[2], y + 3.4, 20);
+    drawSafeCellText(doc, r[3], colsA[3], y + 3.4, 22);
+    drawSourcePill(doc, r[5], colsA[4], y + 3.7);
     doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[4], colsA[4], y + 3.4, 32);
-    drawSourcePill(doc, r[5], colsA[5], y + 3.7);
-    doc.setTextColor(71, 85, 105);
-    drawSafeCellText(doc, r[6], colsA[6], y + 3.4, 26);
+    drawSafeCellText(doc, r[6], colsA[5], y + 3.4, 28);
     y += 4.8;
   });
 

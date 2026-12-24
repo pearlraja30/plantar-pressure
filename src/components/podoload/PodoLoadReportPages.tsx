@@ -895,7 +895,6 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                   <th>LEFT</th>
                   <th>RIGHT</th>
                   <th>Δ (R-L)</th>
-                  <th>METHOD</th>
                   <th>SOURCE</th>
                   <th>REFERENCE</th>
                 </tr>
@@ -907,7 +906,6 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     <td>{r.left}</td>
                     <td>{r.right}</td>
                     <td>{r.diff}</td>
-                    <td style={{ color: '#475569' }}>{r.method}</td>
                     <td><SourceBadge source={r.source} /></td>
                     <td style={{ color: '#475569' }}>{r.ref}</td>
                   </tr>
