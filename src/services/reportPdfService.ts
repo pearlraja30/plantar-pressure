@@ -472,11 +472,13 @@ async function buildComprehensive4PagePdf(
     doc.setTextColor(45, 212, 191);
     doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin, 12.5, { align: 'right' });
 
-    // Report title centered below header, above patient info
+    // Report title aligned (left / center / right) below header, above patient info
+    const hdrAlign = clinicalCfg?.reportHeaderAlign || clinicalCfg?.toeSampleAlign || 'center';
+    const titleX = hdrAlign === 'left' ? margin : hdrAlign === 'right' ? pageWidth - margin : pageWidth / 2;
     doc.setFont(hdrFont, hdrStyle);
     doc.setFontSize(hdrSizePt);
     doc.setTextColor(15, 23, 42);
-    drawSafeCellText(doc, title, pageWidth / 2, 27.2, contentWidth, { align: 'center' });
+    drawSafeCellText(doc, title, titleX, 27.2, contentWidth, { align: hdrAlign });
   };
 
   const drawFooter = (pageNum: number) => {

@@ -181,6 +181,7 @@ const PageHeader: React.FC<{
   const hdrFont = clinicalCfg?.reportHeaderFont || 'helvetica';
   const hdrSizePt = clinicalCfg?.reportHeaderFontSizePt || 11;
   const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
+  const hdrAlign = clinicalCfg?.reportHeaderAlign || clinicalCfg?.toeSampleAlign || 'center';
   const hospitalAddress = [clinicalCfg?.clinicAddress, clinicContact].filter(Boolean).join(' · ');
   const fontFamily =
     hdrFont === 'times'
@@ -227,7 +228,7 @@ const PageHeader: React.FC<{
           </div>
         </div>
       </div>
-      <div style={{ textAlign: 'center', padding: '0.32rem 0.85rem 0.1rem', backgroundColor: '#ffffff' }}>
+      <div style={{ textAlign: hdrAlign, padding: '0.32rem 0.85rem 0.1rem', backgroundColor: '#ffffff' }}>
         <div style={{ fontFamily, fontSize: `${(hdrSizePt / 13.5).toFixed(2)}rem`, fontWeight, fontStyle, color: '#0f172a', letterSpacing: '0.02em', lineHeight: 1.2 }}>
           {title}
         </div>
@@ -1362,30 +1363,30 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
             <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>Girth &amp; Angle measurements</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: '0.45rem', alignItems: 'stretch' }}>
               <table className="podoload-report-table">
-                  <thead>
-                    <tr><th>ID</th><th>PARAMETER</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
-                  </thead>
-                  <tbody>
-                    {girthRows.map(([id, label, key, src]) => (
-                      <tr key={id}>
-                        <td style={{ fontWeight: 700 }}>{id}</td>
-                        <td>{label} (mm)</td>
-                        <td>{data.left.girths[key] !== null ? data.left.girths[key]!.toFixed(1) : '—'}</td>
-                        <td>{data.right.girths[key] !== null ? data.right.girths[key]!.toFixed(1) : '—'}</td>
-                        <td><SourceBadge source={src} /></td>
-                      </tr>
-                    ))}
-                    {angleRows.map(([id, label, key, src]) => (
-                      <tr key={id}>
-                        <td style={{ fontWeight: 700 }}>{id}</td>
-                        <td>{label} (°)</td>
-                        <td>{data.left.angles[key] !== null ? data.left.angles[key]!.toFixed(1) : '—'}</td>
-                        <td>{data.right.angles[key] !== null ? data.right.angles[key]!.toFixed(1) : '—'}</td>
-                        <td><SourceBadge source={src} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <thead>
+                  <tr><th>ID</th><th>PARAMETER</th><th>LEFT</th><th>RIGHT</th><th>SOURCE</th></tr>
+                </thead>
+                <tbody>
+                  {girthRows.map(([id, label, key, src]) => (
+                    <tr key={id}>
+                      <td style={{ fontWeight: 700 }}>{id}</td>
+                      <td>{label} (mm)</td>
+                      <td>{data.left.girths[key] !== null ? data.left.girths[key]!.toFixed(1) : '—'}</td>
+                      <td>{data.right.girths[key] !== null ? data.right.girths[key]!.toFixed(1) : '—'}</td>
+                      <td><SourceBadge source={src} /></td>
+                    </tr>
+                  ))}
+                  {angleRows.map(([id, label, key, src]) => (
+                    <tr key={id}>
+                      <td style={{ fontWeight: 700 }}>{id}</td>
+                      <td>{label} (°)</td>
+                      <td>{data.left.angles[key] !== null ? data.left.angles[key]!.toFixed(1) : '—'}</td>
+                      <td>{data.right.angles[key] !== null ? data.right.angles[key]!.toFixed(1) : '—'}</td>
+                      <td><SourceBadge source={src} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '0.35rem', height: '100%', boxSizing: 'border-box' }}>
                 <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0 }}>
                   <img src={GIRTH_MEASUREMENT_REFERENCE_DATA_URL} alt="Girth Reference Diagram" style={{ width: '100%', height: '100%', maxHeight: '240px', objectFit: 'contain' }} />

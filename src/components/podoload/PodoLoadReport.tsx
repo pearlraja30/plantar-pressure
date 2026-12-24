@@ -194,7 +194,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     savedSettings.clinical?.reportHeaderFontStyle || 'bold'
   );
   const [toeSampleAlign, setToeSampleAlign] = useState<'left' | 'center' | 'right'>(
-    savedSettings.clinical?.toeSampleAlign || 'center'
+    savedSettings.clinical?.reportHeaderAlign || savedSettings.clinical?.toeSampleAlign || 'center'
   );
   const [headerStyleSavedToast, setHeaderStyleSavedToast] = useState<boolean>(false);
 
@@ -207,6 +207,7 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         reportHeaderFont,
         reportHeaderFontSizePt,
         reportHeaderFontStyle,
+        reportHeaderAlign: toeSampleAlign,
         toeSampleAlign,
       },
     };
@@ -1120,7 +1121,7 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
                     className={`podoload-toggle-btn ${toeSampleAlign === al ? 'active' : ''}`}
                     style={{ fontSize: '0.68rem', padding: '0.22rem 0.3rem', textTransform: 'capitalize' }}
                     onClick={() => setToeSampleAlign(al)}
-                    title={`Align Toe Sample ${al === 'center' ? 'Middle' : al}`}
+                    title={`Align Report Header ${al === 'center' ? 'Middle' : al}`}
                   >
                     {al === 'center' ? 'Middle' : al}
                   </button>
