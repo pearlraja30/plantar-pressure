@@ -274,7 +274,6 @@ export async function detectAndCropImpression(
                 }))
               );
 
-              // Re-center & tighten cropCanvas (preserving all original scanned foot pixels without destructive clipping)
               let pMinX = cropW, pMaxX = 0, pMinY = cropH, pMaxY = 0;
               for (const poly of outlinePolygons) {
                 for (const pt of poly) {
@@ -288,6 +287,48 @@ export async function detectAndCropImpression(
               }
               const polyW = pMaxX - pMinX;
               const polyH = pMaxY - pMinY;
+
+              // Strip background noise (stray marks, paper margin lines) outside the foot/toe/heel outlines + 3px safety halo
+              let sourceCanvasForCrop = cropCanvas;
+              if (polyW >= 20 && polyH >= cropH * 0.35) {
+                const maskCanvas = document.createElement('canvas');
+                maskCanvas.width = cropW;
+                maskCanvas.height = cropH;
+                const maskCtx = maskCanvas.getContext('2d');
+                if (maskCtx) {
+                  maskCtx.fillStyle = '#000000';
+                  maskCtx.strokeStyle = '#000000';
+                  maskCtx.lineWidth = 6;
+                  maskCtx.lineJoin = 'round';
+                  maskCtx.beginPath();
+                  for (const poly of outlinePolygons) {
+                    if (poly.length < 3) continue;
+                    maskCtx.moveTo((poly[0].x / 100) * cropW, (poly[0].y / 100) * cropH);
+                    for (let i = 1; i < poly.length; i++) {
+                      maskCtx.lineTo((poly[i].x / 100) * cropW, (poly[i].y / 100) * cropH);
+                    }
+                    maskCtx.closePath();
+                  }
+                  maskCtx.fill();
+                  maskCtx.stroke();
+                  maskCtx.globalCompositeOperation = 'source-in';
+                  maskCtx.drawImage(cropCanvas, 0, 0);
+
+                  const cleanCanvas = document.createElement('canvas');
+                  cleanCanvas.width = cropW;
+                  cleanCanvas.height = cropH;
+                  const cleanCtx = cleanCanvas.getContext('2d');
+                  if (cleanCtx) {
+                    cleanCtx.fillStyle = '#ffffff';
+                    cleanCtx.fillRect(0, 0, cropW, cropH);
+                    cleanCtx.drawImage(maskCanvas, 0, 0);
+                    sourceCanvasForCrop = cleanCanvas;
+                    croppedDataUrl = cleanCanvas.toDataURL('image/png');
+                  }
+                }
+              }
+
+              // Re-center & tighten around the cleaned foot outlines if noise expanded the initial bounds
               if (
                 polyW >= 20 &&
                 polyH >= 20 &&
@@ -310,9 +351,9 @@ export async function detectAndCropImpression(
                 finalCanvas.height = finalH;
                 const finalCtx = finalCanvas.getContext('2d');
                 if (finalCtx) {
-                  finalCtx.fillStyle = `rgb(${bgVal}, ${bgVal}, ${bgVal})`;
+                  finalCtx.fillStyle = '#ffffff';
                   finalCtx.fillRect(0, 0, finalW, finalH);
-                  finalCtx.drawImage(cropCanvas, srcX, srcY, srcW, srcH, finalDstX, finalDstY, srcW, srcH);
+                  finalCtx.drawImage(sourceCanvasForCrop, srcX, srcY, srcW, srcH, finalDstX, finalDstY, srcW, srcH);
                   croppedDataUrl = finalCanvas.toDataURL('image/png');
                   outlinePolygons = outlinePolygons.map((poly) =>
                     poly.map((pt) => {
