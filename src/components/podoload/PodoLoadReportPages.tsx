@@ -3,6 +3,7 @@ import { ComprehensiveReportData, FootSideMetrics, MeasurementSourceTag } from '
 import { cropFootZoneDataUrl } from '../../services/imageProcessingService';
 import { renderRawImpressionWithOutline, trimWhiteMarginsFromDataUrl } from '../../services/impressionDetectionService';
 import { dbService } from '../../services/dbService';
+import { resolveCssFontFamily } from '../../services/systemFontsService';
 import { EGYPTIAN_TOE_DATA_URL, ROMAN_TOE_DATA_URL, GREEK_TOE_DATA_URL } from '../../assets/toeTypesReferenceDataUrl';
 import {
   ARCH_MID_HIGH_DATA_URL,
@@ -185,12 +186,7 @@ const PageHeader: React.FC<{
   const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
   const hdrAlign = clinicalCfg?.reportHeaderAlign || clinicalCfg?.toeSampleAlign || 'center';
   const hospitalAddress = [clinicalCfg?.clinicAddress, clinicContact].filter(Boolean).join(' · ');
-  const fontFamily =
-    hdrFont === 'times'
-      ? 'Georgia, "Times New Roman", serif'
-      : hdrFont === 'courier'
-        ? '"Courier New", monospace'
-        : 'system-ui, -apple-system, sans-serif';
+  const fontFamily = resolveCssFontFamily(hdrFont);
   const fontWeight = hdrStyle.includes('bold') ? 800 : 500;
   const fontStyle = hdrStyle.includes('italic') ? 'italic' : 'normal';
   return (

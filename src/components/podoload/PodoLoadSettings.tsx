@@ -5,6 +5,7 @@ import { dbService } from '../../services/dbService';
 import { deviceBindingService } from '../../services/deviceBindingService';
 import { PatientIdConfig, PatientIdMode, HospitalProfile } from '../../types';
 import { hardwareScannerService, DiscoveredScanner } from '../../services/hardwareScannerService';
+import { DEFAULT_SYSTEM_FONTS, getInstalledSystemFonts, HEADER_FONT_SIZES } from '../../services/systemFontsService';
 import { PodoLoadDatabaseViewer } from './PodoLoadDatabaseViewer';
 
 interface VerificationResult {
@@ -129,9 +130,13 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
   const [hospitalFooter, setHospitalFooter] = useState(activeHospital?.footerText || '');
   const [defaultDoctor, setDefaultDoctor] = useState(activeHospital?.defaultDoctor || 'Dr. Specialist');
   const [defaultTechnician, setDefaultTechnician] = useState(activeHospital?.defaultTechnician || '');
-  const [reportHeaderFont, setReportHeaderFont] = useState<'helvetica' | 'times' | 'courier'>(
-    dbService.getSettingsSync().clinical?.reportHeaderFont || 'helvetica'
+  const [reportHeaderFont, setReportHeaderFont] = useState<string>(
+    dbService.getSettingsSync().clinical?.reportHeaderFont || 'Helvetica'
   );
+  const [systemFonts, setSystemFonts] = useState<string[]>(DEFAULT_SYSTEM_FONTS);
+  useEffect(() => {
+    getInstalledSystemFonts().then(setSystemFonts);
+  }, []);
   const [reportHeaderFontSizePt, setReportHeaderFontSizePt] = useState<number>(
     dbService.getSettingsSync().clinical?.reportHeaderFontSizePt || 11
   );
@@ -899,11 +904,16 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                       <select
                         className="podoload-input"
                         value={reportHeaderFont}
-                        onChange={(e) => setReportHeaderFont(e.target.value as 'helvetica' | 'times' | 'courier')}
+                        onChange={(e) => setReportHeaderFont(e.target.value)}
                       >
-                        <option value="helvetica">Sans-serif (Helvetica)</option>
-                        <option value="times">Serif (Times)</option>
-                        <option value="courier">Monospace (Courier)</option>
+                        {!systemFonts.some((f) => f.toLowerCase() === reportHeaderFont.toLowerCase()) && (
+                          <option value={reportHeaderFont}>{reportHeaderFont}</option>
+                        )}
+                        {systemFonts.map((fontName) => (
+                          <option key={fontName} value={fontName} style={{ fontFamily: fontName }}>
+                            {fontName}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
@@ -913,11 +923,11 @@ export const PodoLoadSettings: React.FC<PodoLoadSettingsProps> = ({ onPurgeAllDa
                         value={reportHeaderFontSizePt}
                         onChange={(e) => setReportHeaderFontSizePt(Number(e.target.value))}
                       >
-                        <option value={10}>10 pt (Compact)</option>
-                        <option value={11}>11 pt (Default)</option>
-                        <option value={12}>12 pt (Medium)</option>
-                        <option value={13}>13 pt (Large)</option>
-                        <option value={14}>14 pt (Extra Large)</option>
+                        {HEADER_FONT_SIZES.map((pt) => (
+                          <option key={pt} value={pt}>
+                            {pt} pt{pt === 11 ? ' (Default)' : ''}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>

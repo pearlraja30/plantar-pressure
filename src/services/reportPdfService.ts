@@ -17,6 +17,7 @@ import { WIDTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/widthMeasurement
 import { HEIGHT_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/heightMeasurementReferenceDataUrl';
 import { GIRTH_MEASUREMENT_REFERENCE_DATA_URL } from '../assets/girthMeasurementReferenceDataUrl';
 import { dbService } from './dbService';
+import { resolvePdfFont } from './systemFontsService';
 
 const CAT_LABEL: Record<ClinicalCategory, string> = {
   C1: 'Minimal',
@@ -441,7 +442,7 @@ async function buildComprehensive4PagePdf(
     doc.rect(0, 21, pageWidth, 1.4, 'F');
 
     const clinicalCfg = dbService.getSettingsSync().clinical;
-    const hdrFont = clinicalCfg?.reportHeaderFont || 'helvetica';
+    const hdrFont = resolvePdfFont(clinicalCfg?.reportHeaderFont);
     const hdrSizePt = clinicalCfg?.reportHeaderFontSizePt || 11;
     const hdrStyle = clinicalCfg?.reportHeaderFontStyle || 'bold';
 

@@ -8,6 +8,7 @@ import { FootCaptureData } from './PodoLoadCapture';
 import { dbService, SETTINGS_UPDATED_EVENT } from '../../services/dbService';
 import { render3DSnapshotDataUrl, renderBilateral3DSnapshotDataUrl } from '../../services/heatmap3DService';
 import { processHarrisMatScan } from '../../services/imageProcessingService';
+import { DEFAULT_SYSTEM_FONTS, getInstalledSystemFonts, HEADER_FONT_SIZES } from '../../services/systemFontsService';
 import { Download, Printer, Share2, FolderArchive, Sliders, Building2, Save } from 'lucide-react';
 
 interface PodoLoadReportProps {
@@ -184,9 +185,13 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
   const [logoPosition, setLogoPosition] = useState<'Left' | 'Centre' | 'Right'>(
     activeHospital?.logoPosition || savedSettings.clinical?.logoPosition || 'Left'
   );
-  const [reportHeaderFont, setReportHeaderFont] = useState<'helvetica' | 'times' | 'courier'>(
-    savedSettings.clinical?.reportHeaderFont || 'helvetica'
+  const [reportHeaderFont, setReportHeaderFont] = useState<string>(
+    savedSettings.clinical?.reportHeaderFont || 'Helvetica'
   );
+  const [systemFonts, setSystemFonts] = useState<string[]>(DEFAULT_SYSTEM_FONTS);
+  useEffect(() => {
+    getInstalledSystemFonts().then(setSystemFonts);
+  }, []);
   const [reportHeaderFontSizePt, setReportHeaderFontSizePt] = useState<number>(
     savedSettings.clinical?.reportHeaderFontSizePt || 11
   );
@@ -1092,12 +1097,17 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
                 className="podoload-input"
                 style={{ fontSize: '0.72rem', padding: '0.28rem 0.45rem' }}
                 value={reportHeaderFont}
-                onChange={(e) => setReportHeaderFont(e.target.value as 'helvetica' | 'times' | 'courier')}
+                onChange={(e) => setReportHeaderFont(e.target.value)}
                 aria-label="Report Header Font"
               >
-                <option value="helvetica">Font: Sans-serif (Helvetica)</option>
-                <option value="times">Font: Serif (Times)</option>
-                <option value="courier">Font: Monospace (Courier)</option>
+                {!systemFonts.some((f) => f.toLowerCase() === reportHeaderFont.toLowerCase()) && (
+                  <option value={reportHeaderFont}>{reportHeaderFont}</option>
+                )}
+                {systemFonts.map((fontName) => (
+                  <option key={fontName} value={fontName} style={{ fontFamily: fontName }}>
+                    {fontName}
+                  </option>
+                ))}
               </select>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.3rem' }}>
                 <select
@@ -1107,11 +1117,9 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
                   onChange={(e) => setReportHeaderFontSizePt(Number(e.target.value))}
                   aria-label="Report Header Size"
                 >
-                  <option value={10}>10 pt</option>
-                  <option value={11}>11 pt</option>
-                  <option value={12}>12 pt</option>
-                  <option value={13}>13 pt</option>
-                  <option value={14}>14 pt</option>
+                  {HEADER_FONT_SIZES.map((pt) => (
+                    <option key={pt} value={pt}>{pt} pt</option>
+                  ))}
                 </select>
                 <select
                   className="podoload-input"

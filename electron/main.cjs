@@ -776,6 +776,51 @@ ipcMain.handle('scanner:open-file-dialog', async () => {
   };
 });
 
+ipcMain.handle('system:get-fonts', async () => {
+  const fontFamilies = new Set();
+  const os = require('os');
+  const home = os.homedir();
+  const dirs =
+    process.platform === 'darwin'
+      ? ['/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts', path.join(home, 'Library/Fonts')]
+      : process.platform === 'win32'
+        ? [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts')]
+        : ['/usr/share/fonts', path.join(home, '.local/share/fonts'), path.join(home, '.fonts')];
+
+  const cleanFontName = (filename) => {
+    let base = filename.replace(/\.(ttf|otf|ttc|dfont|woff2?)$/i, '');
+    base = base
+      .replace(/[-_](Regular|Bold|Italic|Oblique|Light|Medium|SemiBold|ExtraBold|Black|Thin|Heavy|Condensed|Narrow|Book|Roman|MT|PS|Std|Pro)$/i, '')
+      .replace(/\s+(Regular|Bold|Italic|Oblique|Light|Medium|SemiBold|ExtraBold|Black|Thin|Heavy)$/i, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .trim();
+    return base;
+  };
+
+  const scanDir = (dir, depth) => {
+    if (depth > 2 || !fs.existsSync(dir)) return;
+    try {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory()) {
+          scanDir(path.join(dir, entry.name), depth + 1);
+        } else if (/\.(ttf|otf|ttc|dfont)$/i.test(entry.name) && !entry.name.startsWith('.')) {
+          const cleaned = cleanFontName(entry.name);
+          if (cleaned && cleaned.length >= 2 && !/^SF[A-Z]/.test(cleaned) && !/^LastResort/i.test(cleaned)) {
+            fontFamilies.add(cleaned);
+          }
+        }
+      }
+    } catch {
+      // Ignore unreadable system font folders
+    }
+  };
+
+  for (const d of dirs) scanDir(d, 0);
+  return Array.from(fontFamilies).sort((a, b) => a.localeCompare(b));
+});
+
 ipcMain.handle('app:get-version', () => {
   return {
     version: '1.0.58',

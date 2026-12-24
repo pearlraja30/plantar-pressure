@@ -300,7 +300,7 @@ export interface SystemSettings {
     defaultTechnician: string;
     hospitalId?: string;
     role?: 'admin' | 'doctor' | 'technician';
-    reportHeaderFont?: 'helvetica' | 'times' | 'courier';
+    reportHeaderFont?: string;
     reportHeaderFontSizePt?: number;
     reportHeaderFontStyle?: 'bold' | 'normal' | 'italic' | 'bolditalic';
     reportHeaderAlign?: 'left' | 'center' | 'right';
