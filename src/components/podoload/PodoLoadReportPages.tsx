@@ -109,6 +109,8 @@ export interface ReportPagesProps {
   comments: string;
   leftHeatmapUrl: string | null;
   rightHeatmapUrl: string | null;
+  leftCleanHeatmapUrl?: string | null;
+  rightCleanHeatmapUrl?: string | null;
   leftRawUrl?: string | null;
   rightRawUrl?: string | null;
   leftConfidence?: number;
@@ -441,6 +443,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
     comments,
     leftHeatmapUrl,
     rightHeatmapUrl,
+    leftCleanHeatmapUrl,
+    rightCleanHeatmapUrl,
     leftRawUrl,
     rightRawUrl,
     leftConfidence,
@@ -704,8 +708,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     LEFT FOOT
                   </div>
                   <div style={{ position: 'relative', height: '268px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
-                    {leftHeatmapUrl ? (
-                      <img src={leftHeatmapUrl} alt="Left Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
+                    {(leftCleanHeatmapUrl || leftHeatmapUrl) ? (
+                      <img src={(leftCleanHeatmapUrl || leftHeatmapUrl)!} alt="Left Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                     )}
@@ -723,8 +727,8 @@ export const PodoLoadReportPages: React.FC<ReportPagesProps> = (props) => {
                     RIGHT FOOT
                   </div>
                   <div style={{ position: 'relative', height: '268px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
-                    {rightHeatmapUrl ? (
-                      <img src={rightHeatmapUrl} alt="Right Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
+                    {(rightCleanHeatmapUrl || rightHeatmapUrl) ? (
+                      <img src={(rightCleanHeatmapUrl || rightHeatmapUrl)!} alt="Right Foot Map" style={{ maxHeight: '262px', maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Not Scanned</span>
                     )}

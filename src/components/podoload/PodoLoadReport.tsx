@@ -426,6 +426,15 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
     ? (rightRawScan || rightHeatmap)
     : (rightHeatmap || rightRawScan);
 
+  const leftCleanHeatmap =
+    reportViewMode === 'raw'
+      ? (leftRawScan || baseLeftHeatmap)
+      : (effectiveLeftAnalysis?.annotatedPeakOnlyDataUrl || baseLeftHeatmap || leftHeatmap);
+  const rightCleanHeatmap =
+    reportViewMode === 'raw'
+      ? (rightRawScan || baseRightHeatmap)
+      : (effectiveRightAnalysis?.annotatedPeakOnlyDataUrl || baseRightHeatmap || rightHeatmap);
+
   const [localInclude3d, setLocalInclude3d] = useState<boolean>(false);
   const include3dInPrint = include3dProp !== undefined ? include3dProp : localInclude3d;
   const setInclude3dInPrint = (val: boolean) => {
@@ -587,7 +596,8 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         operatorName: technicianName,
         footSide: 'Left',
         rawScanDataUrl: leftRawScan || activeCase.rawScanDataUrl,
-        processedHeatMapDataUrl: leftHeatmap || activeCase.processedHeatMapDataUrl,
+        processedHeatMapDataUrl: leftCleanHeatmap || leftHeatmap || activeCase.processedHeatMapDataUrl,
+        annotatedHeatMapDataUrl: leftHeatmap || activeCase.annotatedHeatMapDataUrl,
         regionalAnalysis: leftAnalysis?.regionalAnalysis || activeCase.regionalAnalysis,
         orthoticMeasurements: leftAnalysis?.orthoticMeasurements || activeCase.orthoticMeasurements,
         manualMeasurements,
@@ -600,7 +610,8 @@ export const PodoLoadReport: React.FC<PodoLoadReportProps> = ({
         operatorName: technicianName,
         footSide: 'Right',
         rawScanDataUrl: rightRawScan || activeCase.rightRawScanDataUrl || '',
-        processedHeatMapDataUrl: rightHeatmap || activeCase.rightProcessedHeatMapDataUrl || '',
+        processedHeatMapDataUrl: rightCleanHeatmap || rightHeatmap || activeCase.rightProcessedHeatMapDataUrl || '',
+        annotatedHeatMapDataUrl: rightHeatmap || activeCase.rightAnnotatedHeatMapDataUrl || '',
         regionalAnalysis: rightAnalysis?.regionalAnalysis || (hasRightData ? activeCase.regionalAnalysis : undefined),
         orthoticMeasurements: rightAnalysis?.orthoticMeasurements || (hasRightData ? activeCase.orthoticMeasurements : undefined),
         manualMeasurements,
@@ -963,6 +974,8 @@ ${savedComments ? `\nDoctor Comments:\n${deduplicateSentences(savedComments)}` :
             comments={deduplicateSentences(savedComments)}
             leftHeatmapUrl={leftImg ?? null}
             rightHeatmapUrl={rightImg ?? null}
+            leftCleanHeatmapUrl={leftCleanHeatmap ?? null}
+            rightCleanHeatmapUrl={rightCleanHeatmap ?? null}
             leftRawUrl={leftRawScan ?? null}
             rightRawUrl={rightRawScan ?? null}
             leftConfidence={leftAnalysis?.qcResult?.score || currentCase?.qcResult?.score}
